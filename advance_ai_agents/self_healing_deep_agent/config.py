@@ -27,10 +27,11 @@ def cost_usd(prompt: int, cached: int, output: int) -> float:
 
 
 def make_model():
-    from langchain_openai import ChatOpenAI
+    from langchain_nebius import ChatNebius
 
     key = os.getenv("NEBIUS_API_KEY")
     if not key:
         raise RuntimeError("Set NEBIUS_API_KEY in .env (see .env.example)")
-    return ChatOpenAI(model=MODEL, base_url=BASE_URL, api_key=key,
+    # ChatNebius defaults to Nebius's older endpoint, so pass the Token Factory URL explicitly.
+    return ChatNebius(model=MODEL, base_url=BASE_URL, api_key=key,
                       temperature=0, max_tokens=4096, streaming=True, stream_usage=True)

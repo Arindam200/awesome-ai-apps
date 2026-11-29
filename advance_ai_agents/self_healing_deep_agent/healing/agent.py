@@ -49,7 +49,8 @@ PERMISSIONS = [
 ]
 
 # No default general-purpose subagent, and no write tools: the only way to change code is repair_tool.
-register_harness_profile("openai", HarnessProfile(
+# Registered under "nebius", the provider name ChatNebius reports to Deep Agents.
+register_harness_profile("nebius", HarnessProfile(
     general_purpose_subagent=GeneralPurposeSubagentProfile(enabled=False),
     excluded_tools=frozenset({"write_file", "edit_file", "delete", "execute", "write_todos"}),
 ))

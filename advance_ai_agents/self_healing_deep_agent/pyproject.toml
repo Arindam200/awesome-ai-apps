@@ -5,7 +5,7 @@ description = "A LangChain Deep Agents agent that repairs its own broken tools, 
 requires-python = ">=3.11"
 dependencies = [
     "deepagents>=0.7.42",
-    "langchain-openai>=1.8.5",
+    "langchain-nebius>=0.1.3",
     "python-dotenv>=1.2.4",
     "rich>=15.0.0",
 ]
