@@ -11,6 +11,9 @@ from typing import Any
 
 from .tracing import load_spans
 
+DEFAULT_NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
+DEFAULT_NEBIUS_MODEL = "Qwen/Qwen3-30B-A3B-Instruct-2507"
+
 
 class TraceAnalysisAgent:
     """Summarize failures, slow spans, tool use, and retrieval quality across runs."""
@@ -59,10 +62,10 @@ class TraceAnalysisAgent:
 
         client = OpenAI(
             api_key=api_key,
-            base_url=os.getenv("NEBIUS_BASE_URL", "https://api.studio.nebius.ai/v1"),
+            base_url=os.getenv("NEBIUS_BASE_URL", DEFAULT_NEBIUS_BASE_URL),
         )
         response = client.chat.completions.create(
-            model=os.getenv("NEBIUS_MODEL", "meta-llama/Llama-3.3-70B-Instruct"),
+            model=os.getenv("NEBIUS_MODEL", DEFAULT_NEBIUS_MODEL),
             messages=[
                 {
                     "role": "system",

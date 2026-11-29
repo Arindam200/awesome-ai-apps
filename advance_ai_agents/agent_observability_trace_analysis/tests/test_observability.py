@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -86,3 +87,37 @@ def test_main_preserves_an_existing_trace_without_overwrite(tmp_path, monkeypatc
         main()
 
     assert trace_file.read_text(encoding="utf-8") == "existing\n"
+
+
+def test_nebius_analysis_uses_current_defaults_and_sends_only_summary(monkeypatch):
+    captured = {}
+
+    class FakeCompletions:
+        def create(self, **kwargs):
+            captured["request"] = kwargs
+            message = SimpleNamespace(
+                content="1. Fix the recurring failure.\n2. Improve retrieval.\n3. Profile latency."
+            )
+            return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+    class FakeOpenAI:
+        def __init__(self, **kwargs):
+            captured["client"] = kwargs
+            self.chat = SimpleNamespace(completions=FakeCompletions())
+
+    monkeypatch.setenv("NEBIUS_API_KEY", "test-key")
+    monkeypatch.delenv("NEBIUS_BASE_URL", raising=False)
+    monkeypatch.delenv("NEBIUS_MODEL", raising=False)
+    monkeypatch.setattr("openai.OpenAI", FakeOpenAI)
+    summary = {"trace_count": 3, "failure_patterns": {"RuntimeError": 2}}
+
+    result = TraceAnalysisAgent().analyze_with_nebius(summary)
+
+    assert captured["client"] == {
+        "api_key": "test-key",
+        "base_url": "https://api.tokenfactory.nebius.com/v1/",
+    }
+    assert captured["request"]["model"] == "Qwen/Qwen3-30B-A3B-Instruct-2507"
+    assert json.loads(captured["request"]["messages"][1]["content"]) == summary
+    assert "raw spans" not in captured["request"]["messages"][1]["content"]
+    assert result.startswith("1. Fix the recurring failure.")

@@ -61,8 +61,8 @@ Only `NEBIUS_API_KEY` is normally changed:
 
 ```env
 NEBIUS_API_KEY="your_nebius_api_key"
-NEBIUS_BASE_URL="https://api.studio.nebius.ai/v1"
-NEBIUS_MODEL="meta-llama/Llama-3.3-70B-Instruct"
+NEBIUS_BASE_URL="https://api.tokenfactory.nebius.com/v1/"
+NEBIUS_MODEL="Qwen/Qwen3-30B-A3B-Instruct-2507"
 ```
 
 Prompts and tool values can contain sensitive information. Review or redact trace attributes before sending trace data to a third-party collector or model. The optional LLM path in this example sends the aggregated summary, not raw spans.
