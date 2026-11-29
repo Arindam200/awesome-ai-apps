@@ -26,7 +26,7 @@ It runs on [LangChain Deep Agents](https://docs.langchain.com/oss/python/deepage
 ## 🛠️ Tech Stack
 
 - **[LangChain Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview)** (`deepagents`): agent harness, `task` sub-agents, middleware, filesystem tools and permissions
-- **[LangChain OpenAI](https://docs.langchain.com/oss/python/integrations/chat/openai)**: `ChatOpenAI` pointed at Nebius's OpenAI-compatible endpoint
+- **[langchain-nebius](https://github.com/nebius/langchain-nebius)**: `ChatNebius`, Nebius's LangChain chat model, pointed at the Token Factory endpoint
 - **[Nebius Token Factory](https://tokenfactory.nebius.com)**: `deepseek-ai/DeepSeek-V4.1-Flash-1017-fast`
 - **[Rich](https://github.com/Textualize/rich)**: live terminal view
 - **Python standard library** (`http.server`, server-sent events): the optional browser view, no extra packages
