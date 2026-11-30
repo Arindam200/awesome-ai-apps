@@ -84,7 +84,7 @@ def main() -> int:
         parser.error("Set LLM_MODEL and LLM_API_KEY for live mode, or use --demo")
     try:
         try:
-            pricing = project_path(os.getenv("LLM_PRICING_FILE", "pricing.json"))
+            pricing = project_path(os.getenv("LLM_PRICING_FILE", "pricing.nebius.json"))
         except (RuntimeError, ValueError, OSError):
             print(
                 "Pricing configuration path could not be resolved; check LLM_PRICING_FILE. "
@@ -99,10 +99,9 @@ def main() -> int:
                 tracker = CostTracker(client, database, provider, pricing)
             except PricingFileNotFoundError:
                 print(
-                    "Pricing file not found. Copy pricing.example.json to pricing.json, replace "
-                    "the synthetic entries with your provider's current model rates, or set "
-                    "LLM_PRICING_FILE to an existing pricing file. Relative paths use this "
-                    "example's directory. No request was sent."
+                    "Pricing file not found. Restore pricing.nebius.json or set "
+                    "LLM_PRICING_FILE to an existing file with your provider's current model "
+                    "rates. Relative paths use this example's directory. No request was sent."
                 )
                 return 1
             except PricingConfigurationError:
@@ -119,14 +118,16 @@ def main() -> int:
                 return 1
             if (provider, model) not in tracker.prices:
                 print("No configured rate for this provider/model; recorded costs will be unknown.")
-            tracker.create(
+            response = tracker.create(
                 model=model, tag=args.tag, messages=[{"role": "user", "content": args.prompt}]
             )
     except Exception as error:
         # SDK exception bodies may contain sensitive request or provider context.
         print(f"Request failed ({type(error).__name__}); check provider and pricing configuration.")
         return 1
-    print(f"Request completed; inspect metadata in {database}. Response text was not logged.")
+    if response.choices and (reply := response.choices[0].message.content):
+        print(reply)
+    print(f"Request completed. Inspect recorded metadata in {database}.")
     return 0
 
 

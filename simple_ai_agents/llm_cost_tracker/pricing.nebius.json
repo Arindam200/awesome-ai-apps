@@ -1,0 +1,12 @@
+{
+  "nebius": {
+    "Qwen/Qwen3-30B-A3B-Instruct-2507": {
+      "input_per_million_usd": "0.10",
+      "output_per_million_usd": "0.30"
+    },
+    "openai/gpt-oss-120b": {
+      "input_per_million_usd": "0.15",
+      "output_per_million_usd": "0.60"
+    }
+  }
+}

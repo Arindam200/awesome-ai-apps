@@ -73,7 +73,7 @@ def test_live_missing_prices_explains_setup_before_request(monkeypatch, tmp_path
             assert main.main() == 1
     output = capsys.readouterr().out
     assert "Pricing file not found" in output
-    assert "LLM_PRICING_FILE" in output and "pricing.example.json" in output
+    assert "LLM_PRICING_FILE" in output and "pricing.nebius.json" in output
     assert "offline-test-key" not in output
     assert not (tmp_path / "usage.sqlite3").exists()
     assert not calls
@@ -122,7 +122,7 @@ def test_live_cli_uses_project_pricing_and_database(
     monkeypatch.setenv("LLM_API_KEY", "offline-test-key")
     monkeypatch.setenv("LLM_MODEL", "fixture-model")
     monkeypatch.setenv("LLM_PROVIDER", "test")
-    pricing = example / ("pricing.json" if path_mode == "defaults" else "custom.json")
+    pricing = example / ("pricing.nebius.json" if path_mode == "defaults" else "custom.json")
     pricing.write_text(
         json.dumps(
             {}
@@ -188,3 +188,49 @@ def test_live_default_never_falls_back_to_demo_prices(example, monkeypatch, caps
             assert main.main() == 1
     assert "Pricing file not found" in capsys.readouterr().out
     assert not calls
+
+
+def test_copied_nebius_config_prices_request_and_displays_reply(
+    example, tmp_path, monkeypatch, capsys
+):
+    """Exercise the documented setup through the SDK and real temporary SQLite storage."""
+    for name in (
+        "LLM_API_KEY",
+        "LLM_BASE_URL",
+        "LLM_PROVIDER",
+        "LLM_MODEL",
+        "LLM_COST_DB",
+        "LLM_PRICING_FILE",
+    ):
+        monkeypatch.setenv(name, "")
+        monkeypatch.delenv(name)
+    shutil.copyfile(PROJECT / "pricing.nebius.json", example / "pricing.nebius.json")
+    (example / ".env").write_text(
+        (PROJECT / ".env.example")
+        .read_text(encoding="utf-8")
+        .replace("LLM_API_KEY=", "LLM_API_KEY=offline-test-key"),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(tracker, "PROJECT_DIR", example)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["main.py", "--prompt", "private prompt"])
+
+    def respond(request):
+        assert request.url.host == "api.tokenfactory.nebius.com"
+        assert json.loads(request.content)["model"] == "Qwen/Qwen3-30B-A3B-Instruct-2507"
+        return main.demo_reply(request)
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as http:
+        monkeypatch.setattr(main, "OpenAI", lambda **kwargs: OpenAI(http_client=http, **kwargs))
+        assert main.main() == 0
+
+    output = capsys.readouterr().out
+    assert "Offline fixture reply" in output
+    assert "costs will be unknown" not in output
+    database = example / ".data/usage.sqlite3"
+    rows = load_rows(database)
+    assert len(rows) == 1
+    assert rows[0]["estimated_cost_usd"] == "0.00016"
+    stored = database.read_bytes()
+    assert b"Offline fixture reply" not in stored
+    assert b"private prompt" not in stored

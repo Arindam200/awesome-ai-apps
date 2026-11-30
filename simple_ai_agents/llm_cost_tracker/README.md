@@ -7,8 +7,10 @@ metadata store and a Streamlit dashboard. Built for maintainer-requested [issue 
 
 ![Offline dashboard demo](assets/demo.png)
 
-The screenshot uses three offline HTTP fixtures and synthetic prices. It is not evidence
-of live provider billing or inference quality.
+The screenshot shows three offline HTTP fixtures with synthetic prices. In a
+[separate live verification](https://github.com/Arindam200/awesome-ai-apps/pull/385#issuecomment-6882533942),
+the maintainer ran Qwen3-30B-A3B-Instruct-2507 on Nebius Token Factory and confirmed
+that the dashboard showed the request, its token counts and its estimated cost.
 
 ## Features
 
@@ -54,32 +56,32 @@ uv sync --python 3.12
 
 ### Environment Variables
 
-For live mode, copy `.env.example` to `.env` in this directory, then configure the values
-below. Create a live pricing file before sending requests:
+For live mode with Nebius Token Factory, copy `.env.example` to `.env` in this directory
+and fill in `LLM_API_KEY`. The example selects Qwen3-30B-A3B-Instruct-2507.
 
 ```bash
 cp .env.example .env
-cp pricing.example.json pricing.json
 ```
 
-Replace the copied synthetic `demo` entries with your provider's current model rates,
-following the format below. `LLM_PRICING_FILE` defaults to `pricing.json`:
+The copied configuration uses the following settings:
 
 ```dotenv
 LLM_API_KEY=your_key
 LLM_BASE_URL=https://api.tokenfactory.nebius.com/v1/
 LLM_PROVIDER=nebius
-LLM_MODEL=your_available_model
+LLM_MODEL=Qwen/Qwen3-30B-A3B-Instruct-2507
 LLM_COST_DB=.data/usage.sqlite3
-LLM_PRICING_FILE=pricing.json
+LLM_PRICING_FILE=pricing.nebius.json
 ```
 
 The environment takes precedence over `.env`. Keep secrets local. The database and `.env`
 are ignored by Git, and Streamlit usage telemetry is disabled in `.streamlit/config.toml`.
 
-Use your provider's current published rates, such as the
-[Nebius pricing catalog](https://tokenfactory.nebius.com/prices). Keys must match the
-provider label and **requested** model ID you pass to the tracker:
+The bundled `pricing.nebius.json` is a snapshot of standard USD rates per million
+tokens from the [public Token Factory catalog](https://tokenfactory.nebius.com/api/public/models_info)
+on 2026-11-30. It includes Qwen3-30B-A3B-Instruct-2507 and gpt-oss-120b.
+For another provider or an unlisted model, set `LLM_PRICING_FILE` to your own file with
+current rates. Keys must match the provider label and **requested** model ID:
 
 ```json
 {
@@ -92,14 +94,11 @@ provider label and **requested** model ID you pass to the tracker:
 }
 ```
 
-These numbers illustrate the file format; they are not real quotes for a model. Finite,
-non-negative JSON numbers or decimal strings are accepted. `pricing.example.json` contains
-synthetic demo rates only, so real models remain unpriced until you configure their rates.
-Correcting the pricing path affects new requests; existing unknown-cost rows stay unknown.
-Live mode never falls back to the synthetic demo pricing file. If the live file is missing,
-the CLI explains how to create it and exits before sending a request. A configured file
-without a rate for the selected provider/model produces a warning; the request can proceed
-with an unknown cost. No provider rates are bundled or fetched automatically.
+The JSON example uses illustrative rates. Use finite, non-negative JSON numbers or decimal
+strings. The offline demo reads its synthetic rates from `pricing.example.json`. The CLI
+reports missing pricing files before sending a request. A pricing file with no matching
+provider and model produces a warning, and the request can proceed with an unknown cost.
+Rate changes apply to future requests.
 
 CLI and operator-configured dashboard relative paths (pricing, databases and `--database`)
 are resolved against this example's directory. Absolute paths are
@@ -140,7 +139,7 @@ uv run streamlit run dashboard.py
 
 Live calls may incur provider charges. The dashboard reads `LLM_COST_DB` when configured;
 otherwise select **Live requests** to inspect the default live database, `.data/usage.sqlite3`.
-Only metadata is recorded; this example does not print or persist the generated answer.
+The CLI prints the generated answer to the terminal. SQLite stores only request metadata.
 
 ### Wrap an Existing Client
 
@@ -192,8 +191,9 @@ uv run pytest -q
 Tests use temporary SQLite databases, real SDK request serialization with mock HTTP
 transports and a loopback HTTP fixture server, concurrent writes, and Streamlit AppTest
 interactions. They check unknown versus zero costs, decimal rates, provider separation,
-failed writes/calls, secret-free
-metadata and dashboard filters. No live-provider billing or inference was tested.
+failed writes and calls, metadata-only storage and dashboard filters. The maintainer's live
+verification above used an earlier revision. Local regression tests exercise current startup
+and response display with mocked HTTP through the OpenAI SDK.
 Startup regressions also run the CLI from the project, its parent and an unrelated directory,
 and verify dashboard paths, missing live prices, custom paths and unknown-price warnings.
 
@@ -205,7 +205,7 @@ llm_cost_tracker/
 ├── main.py                # Live request and offline fixture demo
 ├── dashboard.py           # Local read-only metadata dashboard
 ├── pricing.example.json   # Synthetic rates
-├── pricing.json           # Create locally with verified provider/model rates
+├── pricing.nebius.json    # Dated public Token Factory rates
 ├── tests/test_tracker.py  # Offline behavior and UI checks
 ├── tests/test_http_endpoint.py # Actual loopback HTTP/SDK checks
 ├── tests/test_startup.py  # CLI configuration and dashboard path regressions
