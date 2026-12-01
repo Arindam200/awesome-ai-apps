@@ -84,6 +84,8 @@ def test_missing_api_key_does_not_cut_off_page(monkeypatch):
     app = make_app(monkeypatch)
     app.run()
 
+    assert "Missing Nebius API key" in [node.value for node in app.sidebar.error]
+
     app.file_uploader[0].set_value(
         ("resume.pdf", b"%PDF-1.4 test resume", "application/pdf")
     ).run()
