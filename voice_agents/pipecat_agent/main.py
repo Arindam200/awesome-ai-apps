@@ -38,21 +38,21 @@ async def bot(runner_args: RunnerArguments):
     stt = SarvamSTTService(
         api_key=os.getenv("SARVAM_API_KEY"),
         settings=SarvamSTTService.Settings(
-            model="saaras:v3",  # or "saarika:v2.5" / "saaras:v2.5"
+            model="saaras:v4",  # Sarvam's current STT: 22 Indian languages + English
         ),
     )
 
     tts = SarvamTTSService(
         api_key=os.getenv("SARVAM_API_KEY"),
         settings=SarvamTTSService.Settings(
-            model="bulbul:v3",  # or "bulbul:v2" / "bulbul:v3-beta"
+            model="bulbul:v3",  # or "bulbul:v4-flash" for lower latency
             voice="shubh",
         ),
     )
     llm = NebiusLLMService(
         api_key=os.getenv("NEBIUS_API_KEY"),
         settings=NebiusLLMService.Settings(
-            model="meta-llama/Meta-Llama-3.1-8B-Instruct"
+            model="Qwen/Qwen3-30B-A3B-Instruct-2507"
         ),
     )
 

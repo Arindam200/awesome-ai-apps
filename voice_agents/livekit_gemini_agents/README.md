@@ -6,8 +6,8 @@ This quick-start project wires together **LiveKit Agents** and **Google Gemini's
 
 ## 🚀 Features
 
-- **Real-time voice conversation**: Sub-second, streaming audio exchange with Gemini using the `gemini-3.1-flash-live-preview` realtime model
-- **LiveKit-native transport**: Runs inside a LiveKit room — works with any LiveKit-compatible frontend, mobile app, or the hosted LiveKit Playground
+- **Real-time voice conversation**: Sub-second, streaming audio exchange with Gemini using the `gemini-3.8-live` realtime model
+- **LiveKit-native transport**: Runs inside a LiveKit room — works with any LiveKit-compatible frontend, mobile app, or the LiveKit Agent Console
 - **Pluggable voice**: Powered by the `Zephyr` voice by default; swap for any Gemini-supported voice in a single line
 - **Minimal boilerplate**: The entire agent fits in one `main.py` — easy to extend with tools, guardrails, or additional logic
 - **Auto-reconnect & room lifecycle**: LiveKit Agents framework handles participant joining/leaving, reconnections, and graceful shutdown
@@ -15,7 +15,7 @@ This quick-start project wires together **LiveKit Agents** and **Google Gemini's
 ## 🛠️ Tech Stack
 
 - **Python 3.11+**: Core programming language
-- **LiveKit Agents** (`livekit-agents[google,images]~=1.4`): Agent framework and WebRTC transport
+- **LiveKit Agents** (`livekit-agents[google]~=1.9`): Agent framework and WebRTC transport
 - **Google Gemini Live API** (`google-genai>=1.16.0`): Multimodal realtime language model
 - **LiveKit Cloud / Self-hosted**: Managed media server for the WebRTC room
 - **python-dotenv**: Environment variable management
@@ -30,7 +30,7 @@ User microphone
                           │
                           ▼
                Google Gemini Realtime API
-               (gemini-3.1-flash-live-preview)
+               (gemini-3.8-live)
                           │
                           ▼
                Synthesized audio response
@@ -39,7 +39,7 @@ User microphone
                  LiveKit Room  ──►  User speaker
 ```
 
-1. A participant joins a LiveKit room (via the Playground or your own frontend).
+1. A participant joins a LiveKit room (via the Agent Console or your own frontend) and the agent is dispatched to it.
 2. The LiveKit Agent framework invokes the `entrypoint` function and creates an `AgentSession`.
 3. Audio is streamed in real time to Gemini's Live API, which returns streamed audio back.
 4. The agent plays the response back into the room as the participant hears it.
@@ -72,8 +72,8 @@ GOOGLE_API_KEY=<your-google-ai-studio-api-key>
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/Arindam200/awesome-llm-apps.git
-   cd awesome-llm-apps/voice_agents/livekit_gemini_agents
+   git clone https://github.com/Arindam200/awesome-ai-apps.git
+   cd awesome-ai-apps/voice_agents/livekit_gemini_agents
    ```
 
 2. **Create and activate a virtual environment:**
@@ -97,23 +97,36 @@ GOOGLE_API_KEY=<your-google-ai-studio-api-key>
 
 ## ⚙️ Usage
 
-### Start the agent
+### Quickest test: talk to it in your terminal
+
+[Console mode](https://docs.livekit.io/agents/server/startup-modes.md#console-mode) runs the agent on your machine and uses your microphone and speakers directly, without connecting to LiveKit. Only `GOOGLE_API_KEY` is needed for this:
 
 ```bash
-python main.py start
+uv run python main.py console
 ```
 
-The agent registers itself with your LiveKit server and waits for participants.
+LiveKit is moving console mode into its CLI as `lk agent console`. With `livekit-agents` 1.9 (pinned here), both commands work.
 
-### Connect a client
+### Run it with LiveKit
 
-Open the [LiveKit Playground](https://playground.livekit.io) and enter your LiveKit URL + credentials to join the room as a participant. Once you're connected, the agent joins automatically and you can start talking.
-
-### Development mode (auto-reload)
+Start the agent in development mode (auto-reload):
 
 ```bash
-python main.py dev
+uv run python main.py dev
 ```
+
+The agent registers as `gemini-voice-agent` and uses [explicit dispatch](https://docs.livekit.io/agents/server/agent-dispatch/#explicit), so it only joins a room when it is dispatched. In a second terminal, use the [LiveKit CLI](https://docs.livekit.io/reference/cli/) to create a token with the dispatch built in and open the LiveKit Agent Console in your browser:
+
+```bash
+lk token create \
+  --room gemini-agent \
+  --identity me \
+  --agent gemini-voice-agent \
+  --join \
+  --open console
+```
+
+For production, use `uv run python main.py start` instead of `dev`.
 
 ## 📂 Project Structure
 
@@ -136,11 +149,11 @@ livekit_gemini_agents/
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request. See [CONTRIBUTING.md](https://github.com/Arindam200/awesome-llm-apps/blob/main/CONTRIBUTING.md) for details.
+Contributions are welcome! Please feel free to submit a Pull Request. See [CONTRIBUTING.md](https://github.com/Arindam200/awesome-ai-apps/blob/main/CONTRIBUTING.md) for details.
 
 ## 📄 License
 
-This project is licensed under the MIT License — see the [LICENSE](https://github.com/Arindam200/awesome-llm-apps/blob/main/LICENSE) file for details.
+This project is licensed under the MIT License — see the [LICENSE](https://github.com/Arindam200/awesome-ai-apps/blob/main/LICENSE) file for details.
 
 ## 🙏 Acknowledgments
 

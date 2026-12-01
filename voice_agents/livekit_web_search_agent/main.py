@@ -11,7 +11,7 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-REALTIME_MODEL = "gemini-3.1-flash-live-preview"
+REALTIME_MODEL = "gemini-3.8-live"
 VOICE = "Zephyr"
 
 INSTRUCTIONS = """You are a live voice assistant powered by Gemini, being demoed on stage
