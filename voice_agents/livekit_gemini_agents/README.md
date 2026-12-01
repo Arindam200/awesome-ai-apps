@@ -44,6 +44,8 @@ User microphone
 3. Audio is streamed in real time to Gemini's Live API, which returns streamed audio back.
 4. The agent plays the response back into the room as the participant hears it.
 
+As soon as it joins, the agent speaks first (`session.generate_reply()`), greeting the user the way `INSTRUCTIONS` says. Edit `INSTRUCTIONS` to change its personality and its greeting, for example to welcome the audience at your own event.
+
 ## 📦 Getting Started
 
 ### Prerequisites

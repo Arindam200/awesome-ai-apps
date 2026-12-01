@@ -23,7 +23,8 @@ NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
 LANGUAGE = "en-IN"  # try "hi-IN", "bn-IN", "ta-IN"... Sarvam covers 22 Indian languages + English
 
 INSTRUCTIONS = """You are a helpful voice assistant.
-Be concise, friendly, and conversational.
+Start every session by greeting the user in one short sentence and inviting them to ask you anything.
+After that, be concise, friendly, and conversational.
 Your replies are spoken aloud, so never use emojis, markdown or lists."""
 
 
@@ -46,6 +47,7 @@ async def entrypoint(ctx: agents.JobContext):
         room=ctx.room,
         agent=VoiceAgent(),
     )
+    await session.generate_reply()  # speak first: the greeting from INSTRUCTIONS
 
 if __name__ == "__main__":
     agents.cli.run_app(server)
