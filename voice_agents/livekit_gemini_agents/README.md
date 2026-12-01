@@ -56,7 +56,7 @@ User microphone
 
 ### Environment Variables
 
-Copy the example below into a `.env` file in the project directory:
+Copy `.env.example` to `.env` and fill in what you need (`cp .env.example .env`). For console mode with Gemini, only `GOOGLE_API_KEY` is required:
 
 ```env
 LIVEKIT_URL=wss://<your-livekit-project>.livekit.cloud
@@ -65,7 +65,6 @@ LIVEKIT_API_SECRET=<your-livekit-api-secret>
 GOOGLE_API_KEY=<your-google-ai-studio-api-key>
 ```
 
-> You can also use a `.env.local` file — it takes precedence over `.env`.
 
 ### Installation
 
@@ -128,11 +127,42 @@ lk token create \
 
 For production, use `uv run python main.py start` instead of `dev`.
 
+## 🔁 Same agent, pipeline version (STT → LLM → TTS)
+
+`pipeline_agent.py` is the same file as `main.py` with one block swapped. Instead of one speech-to-speech model, the `AgentSession` gets three models plus voice activity detection:
+
+```python
+# main.py: one model hears, thinks and talks
+session = AgentSession(
+    llm=google.realtime.RealtimeModel(model=REALTIME_MODEL, voice=VOICE)
+)
+
+# pipeline_agent.py: ears -> brain -> mouth
+session = AgentSession(
+    stt=sarvam.STT(model="saaras:v4", language=LANGUAGE),                    # ears
+    llm=openai.LLM.with_nebius(model=LLM_MODEL, base_url=NEBIUS_BASE_URL),   # brain
+    tts=sarvam.TTS(model="bulbul:v3", speaker="shubh", target_language_code=LANGUAGE),  # mouth
+    vad=silero.VAD.load(),                                                   # when you start/stop talking
+)
+```
+
+It needs `SARVAM_API_KEY` ([Sarvam](https://indus.sarvam.ai/key-management)) and `NEBIUS_API_KEY` ([Nebius Token Factory](https://tokenfactory.nebius.com/project/api-keys)) in `.env`, then:
+
+```bash
+uv run python pipeline_agent.py console
+```
+
+Set `LANGUAGE = "hi-IN"` (or `bn-IN`, `ta-IN`, ...) to talk to it in an Indian language: Sarvam covers 22 Indian languages plus English.
+
+Without LiveKit keys, console mode logs a couple of warnings about LiveKit's turn detector and interruption detector. They're harmless: the agent falls back to a local model.
+
 ## 📂 Project Structure
 
 ```
 livekit_gemini_agents/
-├── main.py          # Agent definition and entry point
+├── main.py          # Gemini Live agent (speech-to-speech)
+├── pipeline_agent.py  # The same agent as an STT -> LLM -> TTS pipeline (Sarvam + Nebius)
+├── .env.example     # The keys each file needs
 ├── pyproject.toml   # Project metadata and dependencies
 ├── .env             # Environment variables (never commit this)
 └── README.md        # This file
