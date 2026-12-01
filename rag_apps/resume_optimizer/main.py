@@ -153,12 +153,12 @@ def main():
                 if st.session_state.temp_dir:
                     shutil.rmtree(st.session_state.temp_dir)
                 st.session_state.temp_dir = tempfile.mkdtemp()
-                
+
                 # Save uploaded PDF to temp directory
                 file_path = os.path.join(st.session_state.temp_dir, uploaded_file.name)
                 with open(file_path, "wb") as f:
                     f.write(uploaded_file.getbuffer())
-                
+
                 with st.spinner("Loading Resume..."):
                     documents = SimpleDirectoryReader(st.session_state.temp_dir).load_data()
                     st.session_state.docs_loaded = True
