@@ -19,6 +19,15 @@ from langgraph.prebuilt import create_react_agent
 
 load_dotenv()
 
+# Token Factory endpoint. langchain-nebius 0.1.3 still defaults to the old
+# Nebius AI Studio URL, so pass it explicitly.
+NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
+DEFAULT_MODEL = "openai/gpt-oss-120b"
+
+# The DexPaprika MCP server version this example was tested against. Bump it
+# deliberately: tool arguments and keyless limits have changed between releases.
+DEXPAPRIKA_MCP = "dexpaprika-mcp@2.9.6"
+
 # create_react_agent is being renamed to langchain.agents.create_agent; the
 # prebuilt helper still works and is the clearest fit for this example.
 warnings.filterwarnings("ignore", message="create_react_agent has been moved")
@@ -53,28 +62,31 @@ DEFAULT_QUESTION = (
 async def main() -> None:
     question = " ".join(sys.argv[1:]).strip() or DEFAULT_QUESTION
 
-    # The keyless DexPaprika MCP server over stdio (needs Node.js). Pinning
-    # @latest keeps a stale npx cache from serving an old build.
-    client = MultiServerMCPClient(
-        {
-            "dexpaprika": {
-                "command": "npx",
-                "args": ["-y", "dexpaprika-mcp@latest"],
-                "transport": "stdio",
-            }
+    # The DexPaprika MCP server over stdio (needs Node.js). It works keyless.
+    # The stdio client passes only a minimal environment to the server, so an
+    # optional DEXPAPRIKA_API_KEY has to be handed over explicitly.
+    server = {
+        "command": "npx",
+        "args": ["-y", DEXPAPRIKA_MCP],
+        "transport": "stdio",
+    }
+    if os.environ.get("DEXPAPRIKA_API_KEY"):
+        server["env"] = {
+            "PATH": os.environ.get("PATH", ""),
+            "DEXPAPRIKA_API_KEY": os.environ["DEXPAPRIKA_API_KEY"],
         }
-    )
+    client = MultiServerMCPClient({"dexpaprika": server})
 
     # Keep one MCP server alive for the whole run instead of spawning a fresh
     # process on every tool call.
     async with client.session("dexpaprika") as session:
         tools = await load_mcp_tools(session)
-        # A large, capable model handles the multi-step tool use reliably. Very
-        # small models sometimes send numeric arguments as strings and stall, so
-        # this defaults to a strong one; set NEBIUS_MODEL to switch (for example
-        # openai/gpt-oss-120b also works well).
+        # A capable model handles the multi-step tool use reliably. Very small
+        # models sometimes send numeric arguments as strings and stall. Set
+        # NEBIUS_MODEL to switch, for example to Qwen/Qwen3-30B-A3B-Instruct-2507.
         model = ChatNebius(
-            model=os.environ.get("NEBIUS_MODEL", "Qwen/Qwen3-235B-A22B-Instruct-2507"),
+            model=os.environ.get("NEBIUS_MODEL", DEFAULT_MODEL),
+            base_url=NEBIUS_BASE_URL,
             temperature=0,
         )
         agent = create_react_agent(model, tools, prompt=SYSTEM_PROMPT)
