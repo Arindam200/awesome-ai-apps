@@ -91,6 +91,9 @@ def test_missing_api_key_does_not_cut_off_page(monkeypatch):
     ).run()
 
     assert "Missing Nebius API key" in [node.value for node in app.sidebar.error]
+    assert app.session_state["current_pdf"] is None
+    assert app.session_state["temp_dir"] is None
+    assert app.session_state["docs_loaded"] is False
     assert "Job Information" in subheaders(app)
     assert "Optimization Results" in subheaders(app)
     assert len(app.text_input) == 1
