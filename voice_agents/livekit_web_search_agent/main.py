@@ -69,6 +69,7 @@ async def entrypoint(ctx: agents.JobContext):
         llm=google.realtime.RealtimeModel(
             model=REALTIME_MODEL,
             voice=VOICE,
+            api_version="v1alpha",  # the Gemini Live endpoint that accepts AI Studio keys today
         ),
         tools=[web_search],
     )
