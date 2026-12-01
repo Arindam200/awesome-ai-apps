@@ -138,13 +138,11 @@ def main():
         
         # Handle PDF upload and processing
         if uploaded_file is not None:
-            if uploaded_file != st.session_state.current_pdf:
+            if not os.getenv("NEBIUS_API_KEY"):
+                st.error("Missing Nebius API key")
+            elif uploaded_file != st.session_state.current_pdf:
                 st.session_state.current_pdf = uploaded_file
                 try:
-                    if not os.getenv("NEBIUS_API_KEY"):
-                        st.error("Missing Nebius API key")
-                        st.stop()
-                    
                     # Create temporary directory for the PDF
                     if st.session_state.temp_dir:
                         shutil.rmtree(st.session_state.temp_dir)
@@ -189,39 +187,37 @@ def main():
         if st.button("Optimize Resume"):
             if not st.session_state.docs_loaded:
                 st.error("Please upload your resume first")
-                st.stop()
-            if not job_title or not job_description:
+            elif not job_title or not job_description:
                 st.error("Please provide both job title and description")
-                st.stop()
-            
-            # Generate optimization prompt based on selection
-            prompts = {
-                "ATS Keyword Optimizer": "Identify and optimize ATS keywords. Focus on exact matches and semantic variations from the job description.",
-                "Experience Section Enhancer": "Enhance experience section to align with job requirements. Focus on quantifiable achievements.",
-                "Skills Hierarchy Creator": "Organize skills based on job requirements. Identify gaps and development opportunities.",
-                "Professional Summary Crafter": "Create a targeted professional summary highlighting relevant experience and skills.",
-                "Education Optimizer": "Optimize education section to emphasize relevant qualifications for this position.",
-                "Technical Skills Showcase": "Organize technical skills based on job requirements. Highlight key competencies.",
-                "Career Gap Framing": "Address career gaps professionally. Focus on growth and relevant experience."
-            }
-            
-            with st.spinner("Analyzing resume and generating suggestions..."):
-                try:
-                    response = run_rag_completion(
-                        st.session_state.documents,
-                        prompts[optimization_type],
-                        job_title,
-                        job_description,
-                        "BAAI/bge-en-icl",
-                        generative_model
-                    )
-                    # Remove think tags from response
-                    response = response.replace("<think>", "").replace("</think>", "")
-                    st.session_state.messages.append({"role": "assistant", "content": response})
-                except Exception as e:
-                    st.error(f"Error: {str(e)}")
-            
-            st.divider()
+            elif os.getenv("NEBIUS_API_KEY"):
+                # Generate optimization prompt based on selection
+                prompts = {
+                    "ATS Keyword Optimizer": "Identify and optimize ATS keywords. Focus on exact matches and semantic variations from the job description.",
+                    "Experience Section Enhancer": "Enhance experience section to align with job requirements. Focus on quantifiable achievements.",
+                    "Skills Hierarchy Creator": "Organize skills based on job requirements. Identify gaps and development opportunities.",
+                    "Professional Summary Crafter": "Create a targeted professional summary highlighting relevant experience and skills.",
+                    "Education Optimizer": "Optimize education section to emphasize relevant qualifications for this position.",
+                    "Technical Skills Showcase": "Organize technical skills based on job requirements. Highlight key competencies.",
+                    "Career Gap Framing": "Address career gaps professionally. Focus on growth and relevant experience."
+                }
+
+                with st.spinner("Analyzing resume and generating suggestions..."):
+                    try:
+                        response = run_rag_completion(
+                            st.session_state.documents,
+                            prompts[optimization_type],
+                            job_title,
+                            job_description,
+                            "BAAI/bge-en-icl",
+                            generative_model
+                        )
+                        # Remove think tags from response
+                        response = response.replace("<think>", "").replace("</think>", "")
+                        st.session_state.messages.append({"role": "assistant", "content": response})
+                    except Exception as e:
+                        st.error(f"Error: {str(e)}")
+
+                st.divider()
     
     with col2:
         st.subheader("Optimization Results")
