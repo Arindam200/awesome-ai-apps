@@ -1,0 +1,11 @@
+[project]
+name = "nullclear-firewall-mcp-agent"
+version = "0.1.0"
+description = "Fail-closed 7-chain Web3 pre-sign transaction firewall agent over remote Streamable HTTP MCP"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "httpx>=0.28.0",
+    "openai>=1.70.0",
+    "python-dotenv>=1.0.1",
+]
