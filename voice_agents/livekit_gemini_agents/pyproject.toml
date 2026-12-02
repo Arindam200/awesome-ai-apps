@@ -5,7 +5,9 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "livekit-agents[google]~=1.4",
+    "livekit-agents[google,openai,sarvam,silero]~=1.9",
+    # livekit-plugins-google 1.9.0 imports httpx without declaring it (livekit/agents#8846)
+    "httpx>=0.28",
     "google-genai>=1.16.0",
     "python-dotenv>=1.0.0",
 ]
