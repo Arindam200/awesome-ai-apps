@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import io
+import os
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from types import SimpleNamespace
+from unittest.mock import patch
 
+import main as agent_main
 from main import (
     FirewallMCPError,
     NullClearMCPClient,
     decode_mcp_response,
     enforce_firewall_policy,
+    format_tool_summary,
     summarize_with_llm,
     validate_address,
     validate_calldata,
@@ -77,17 +83,45 @@ class NullClearFirewallMCPTests(unittest.TestCase):
         self.assertEqual(malformed.decision, "BLOCK")
         self.assertTrue(malformed.fail_closed)
 
-    def test_mcp_client_sse_and_tool_call(self) -> None:
-        sse = 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"ok":true}}\n\n'
-        self.assertEqual(decode_mcp_response("text/event-stream", sse)["result"]["ok"], True)
+    def test_sse_multiline_and_batched_jsonrpc_responses(self) -> None:
+        single = 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"ok":true}}\n\n'
+        self.assertEqual(decode_mcp_response("text/event-stream", single)["result"]["ok"], True)
+
+        multiline = (
+            'event: message\n'
+            'data: {"jsonrpc":"2.0","id":7,\n'
+            'data: "result":{"multi":true}}\n\n'
+        )
+        self.assertEqual(
+            decode_mcp_response("text/event-stream", multiline, request_id=7)["result"]["multi"],
+            True,
+        )
+
+        batched = (
+            'event: message\n'
+            'data: [{"jsonrpc":"2.0","id":1,"result":{"picked":false}},'
+            '{"jsonrpc":"2.0","id":2,"result":{"picked":true}}]\n\n'
+        )
+        self.assertEqual(
+            decode_mcp_response("text/event-stream", batched, request_id=2)["result"]["picked"],
+            True,
+        )
+
+    def test_mcp_client_handshake_and_tool_call(self) -> None:
+        seen_calls: list[dict[str, object]] = []
 
         def fake_post(url: str, *, json: dict, headers: dict, timeout: float) -> _FakeResponse:
+            seen_calls.append(json)
             method = json["method"]
             if method == "initialize":
                 return _FakeResponse(
                     '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26"}}',
                     session_id="s-1",
                 )
+            if method == "notifications/initialized":
+                self.assertNotIn("id", json)
+                self.assertEqual(headers.get("Mcp-Session-Id"), "s-1")
+                return _FakeResponse("", status_code=202, content_type="")
             if method == "tools/list":
                 return _FakeResponse(
                     '{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"nullclear_preflight_guard","description":"Pre-sign firewall"}]}}'
@@ -100,6 +134,10 @@ class NullClearFirewallMCPTests(unittest.TestCase):
 
         client = NullClearMCPClient("https://example.invalid/mcp", post_fn=fake_post)
         client.initialize()
+        self.assertEqual(
+            [c["method"] for c in seen_calls],
+            ["initialize", "notifications/initialized"],
+        )
         self.assertEqual([t["name"] for t in client.list_tools()], ["nullclear_preflight_guard"])
         out = client.call_tool("nullclear_preflight_guard", {"chain": "base"})
         self.assertEqual(out["recommendedAgentAction"], "ABORT_DRAINER_APPROVAL")
@@ -111,6 +149,74 @@ class NullClearFirewallMCPTests(unittest.TestCase):
         )
         with self.assertRaises(FirewallMCPError):
             client.initialize()
+
+    def test_list_tools_handles_missing_and_empty_descriptions(self) -> None:
+        self.assertEqual(format_tool_summary({"name": "t1"}), "")
+        self.assertEqual(format_tool_summary({"name": "t2", "description": ""}), "")
+        self.assertEqual(
+            format_tool_summary({"name": "t3", "description": "First line\nSecond line"}),
+            "First line",
+        )
+
+        stdout = io.StringIO()
+        with (
+            patch.object(NullClearMCPClient, "initialize", return_value={}),
+            patch.object(
+                NullClearMCPClient,
+                "list_tools",
+                return_value=[
+                    {"name": "no_desc"},
+                    {"name": "empty_desc", "description": ""},
+                    {"name": "with_desc", "description": "Audit token\nDetails"},
+                ],
+            ),
+            redirect_stdout(stdout),
+        ):
+            rc = agent_main.main(["--list-tools"])
+
+        self.assertEqual(rc, 0)
+        self.assertEqual(
+            stdout.getvalue().splitlines(),
+            ["- no_desc", "- empty_desc", "- with_desc: Audit token"],
+        )
+
+    def test_explain_error_preserves_verdict_exit_code(self) -> None:
+        class _FailingOpenAI:
+            def __init__(self, **kwargs):
+                pass
+
+            class chat:
+                class completions:
+                    @staticmethod
+                    def create(**kwargs):
+                        raise RuntimeError("Invalid API key")
+
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (
+            patch.dict(os.environ, {"OPENAI_API_KEY": "bad-key"}, clear=False),
+            patch.dict("sys.modules", {"openai": SimpleNamespace(OpenAI=_FailingOpenAI)}),
+            patch.object(NullClearMCPClient, "initialize", return_value={}),
+            patch.object(
+                NullClearMCPClient,
+                "call_tool",
+                return_value={"recommendedAgentAction": "ABORT_CRITICAL_TRAP"},
+            ),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            rc = agent_main.main(
+                [
+                    "--scan-token",
+                    "base",
+                    "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                    "--explain",
+                ]
+            )
+
+        self.assertEqual(rc, 2)
+        self.assertIn("explain warning", stderr.getvalue())
+        self.assertNotIn("LLM Risk Briefing", stdout.getvalue())
 
     def test_llm_summary_receives_enforced_verdict(self) -> None:
         captured: dict[str, object] = {}

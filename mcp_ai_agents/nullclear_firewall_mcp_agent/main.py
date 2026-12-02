@@ -151,22 +151,68 @@ def enforce_firewall_policy(
     )
 
 
-def decode_mcp_response(content_type: str, body_text: str) -> dict[str, Any]:
+def _select_jsonrpc_message(
+    parsed: Any,
+    request_id: int | str | None = None,
+) -> dict[str, Any] | None:
+    """Select a matching JSON-RPC object from a single object or batch array."""
+    if isinstance(parsed, dict):
+        if request_id is None or parsed.get("id") == request_id or "id" not in parsed:
+            return parsed
+        return None
+    if isinstance(parsed, list):
+        if request_id is not None:
+            for item in parsed:
+                if isinstance(item, dict) and item.get("id") == request_id:
+                    return item
+            return None
+        for item in parsed:
+            if isinstance(item, dict) and ("result" in item or "error" in item):
+                return item
+        for item in parsed:
+            if isinstance(item, dict):
+                return item
+    return None
+
+
+def decode_mcp_response(
+    content_type: str,
+    body_text: str,
+    *,
+    request_id: int | str | None = None,
+) -> dict[str, Any]:
     """Decode either direct JSON or text/event-stream MCP JSON-RPC responses."""
     if "text/event-stream" in (content_type or "").lower():
         latest: dict[str, Any] | None = None
-        for line in body_text.splitlines():
-            if not line.startswith("data:"):
-                continue
-            raw = line[len("data:") :].strip()
+        event_data: list[str] = []
+
+        def _flush_event() -> None:
+            nonlocal latest
+            if not event_data:
+                return
+            raw = "\n".join(event_data).strip()
+            event_data.clear()
             if not raw or raw == "[DONE]":
-                continue
+                return
             try:
                 parsed = json.loads(raw)
             except json.JSONDecodeError:
+                return
+            selected = _select_jsonrpc_message(parsed, request_id)
+            if selected is not None:
+                latest = selected
+
+        for line in body_text.splitlines():
+            if line == "":
+                _flush_event()
                 continue
-            if isinstance(parsed, dict):
-                latest = parsed
+            if line.startswith("data:"):
+                value = line[len("data:") :]
+                if value.startswith(" "):
+                    value = value[1:]
+                event_data.append(value)
+        _flush_event()
+
         if latest is None:
             raise FirewallMCPError("SSE stream did not include a JSON-RPC payload.")
         return latest
@@ -175,9 +221,10 @@ def decode_mcp_response(content_type: str, body_text: str) -> dict[str, Any]:
         parsed = json.loads(body_text)
     except json.JSONDecodeError as exc:
         raise FirewallMCPError(f"Invalid JSON from MCP server: {exc}") from exc
-    if not isinstance(parsed, dict):
-        raise FirewallMCPError("Expected JSON object from MCP server.")
-    return parsed
+    selected = _select_jsonrpc_message(parsed, request_id)
+    if selected is None:
+        raise FirewallMCPError("Expected JSON-RPC response object from MCP server.")
+    return selected
 
 
 def extract_tool_result(result: dict[str, Any]) -> Any:
@@ -256,30 +303,55 @@ class NullClearMCPClient:
             headers["Mcp-Session-Id"] = self._session_id
         return headers
 
-    def rpc(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Send one JSON-RPC 2.0 request to the remote MCP endpoint."""
-        self._req_id += 1
-        payload: dict[str, Any] = {"jsonrpc": "2.0", "id": self._req_id, "method": method}
-        if params is not None:
-            payload["params"] = params
-
+    def _post(self, payload: dict[str, Any]) -> Any:
         if self._post_fn is not None:
-            resp = self._post_fn(
+            return self._post_fn(
                 self.server_url,
                 json=payload,
                 headers=self._headers(),
                 timeout=self.timeout_seconds,
             )
-        elif httpx is not None:
-            with httpx.Client(timeout=self.timeout_seconds) as client:
-                resp = client.post(self.server_url, json=payload, headers=self._headers())
-        else:
-            resp = _stdlib_post(
-                self.server_url,
-                payload=payload,
-                headers=self._headers(),
-                timeout=self.timeout_seconds,
+        if httpx is not None:
+            try:
+                with httpx.Client(timeout=self.timeout_seconds) as client:
+                    return client.post(
+                        self.server_url, json=payload, headers=self._headers()
+                    )
+            except httpx.HTTPError as exc:
+                raise FirewallMCPError(
+                    f"Network error contacting {self.server_url}: {exc}"
+                ) from exc
+        return _stdlib_post(
+            self.server_url,
+            payload=payload,
+            headers=self._headers(),
+            timeout=self.timeout_seconds,
+        )
+
+    def notify(self, method: str, params: dict[str, Any] | None = None) -> None:
+        """Send an ID-less JSON-RPC 2.0 notification (accepts HTTP 202 empty body)."""
+        payload: dict[str, Any] = {"jsonrpc": "2.0", "method": method}
+        if params is not None:
+            payload["params"] = params
+
+        resp = self._post(payload)
+        if resp.status_code >= 400:
+            raise FirewallMCPError(
+                f"MCP HTTP {resp.status_code} on notification {method}: {resp.text[:300]}"
             )
+        sid = resp.headers.get("mcp-session-id") or resp.headers.get("Mcp-Session-Id")
+        if sid:
+            self._session_id = sid
+
+    def rpc(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Send one JSON-RPC 2.0 request to the remote MCP endpoint."""
+        self._req_id += 1
+        req_id = self._req_id
+        payload: dict[str, Any] = {"jsonrpc": "2.0", "id": req_id, "method": method}
+        if params is not None:
+            payload["params"] = params
+
+        resp = self._post(payload)
 
         if resp.status_code >= 400:
             raise FirewallMCPError(
@@ -290,7 +362,11 @@ class NullClearMCPClient:
         if sid:
             self._session_id = sid
 
-        decoded = decode_mcp_response(resp.headers.get("content-type", ""), resp.text)
+        decoded = decode_mcp_response(
+            resp.headers.get("content-type", ""),
+            resp.text,
+            request_id=req_id,
+        )
         if decoded.get("error"):
             raise FirewallMCPError(f"MCP error on {method}: {decoded['error']}")
         result = decoded.get("result")
@@ -299,8 +375,8 @@ class NullClearMCPClient:
         return result
 
     def initialize(self) -> dict[str, Any]:
-        """Run the MCP initialize handshake."""
-        return self.rpc(
+        """Run the MCP initialize handshake and send notifications/initialized."""
+        result = self.rpc(
             "initialize",
             {
                 "protocolVersion": "2025-03-26",
@@ -308,6 +384,8 @@ class NullClearMCPClient:
                 "clientInfo": {"name": "nullclear-firewall-mcp-agent", "version": "0.1.0"},
             },
         )
+        self.notify("notifications/initialized")
+        return result
 
     def list_tools(self) -> list[dict[str, Any]]:
         """Discover all advertised MCP tools."""
@@ -416,18 +494,32 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def format_tool_summary(tool: dict[str, Any]) -> str:
+    """Return the first line of an MCP tool description, or an empty fallback."""
+    lines = str(tool.get("description") or "").splitlines()
+    return lines[0] if lines else ""
+
+
 def _maybe_explain(verdict: FirewallVerdict, report: Any) -> None:
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     if not api_key:
         print("\n[explain skipped: set OPENAI_API_KEY to enable LLM risk summaries]")
         return
-    from openai import OpenAI
+    try:
+        from openai import OpenAI
 
-    base_url = os.getenv("OPENAI_BASE_URL", "").strip() or None
-    model = os.getenv("OPENAI_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
-    client = OpenAI(api_key=api_key, base_url=base_url)
+        base_url = os.getenv("OPENAI_BASE_URL", "").strip() or None
+        model = os.getenv("OPENAI_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
+        client = OpenAI(api_key=api_key, base_url=base_url)
+        summary = summarize_with_llm(verdict, report, openai_client=client, model=model)
+    except Exception as exc:
+        print(
+            f"\n[explain warning: failed to generate LLM risk summary ({type(exc).__name__}): {exc}]",
+            file=sys.stderr,
+        )
+        return
     print("\n--- LLM Risk Briefing ---")
-    print(summarize_with_llm(verdict, report, openai_client=client, model=model))
+    print(summary)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -442,8 +534,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.list_tools:
             client.initialize()
             for tool in client.list_tools():
-                summary = str(tool.get("description") or "").splitlines()[0]
-                print(f"- {tool.get('name')}: {summary}")
+                summary = format_tool_summary(tool)
+                if summary:
+                    print(f"- {tool.get('name')}: {summary}")
+                else:
+                    print(f"- {tool.get('name')}")
             return 0
 
         if args.walkthrough or (not args.scan_token and not args.guard):
