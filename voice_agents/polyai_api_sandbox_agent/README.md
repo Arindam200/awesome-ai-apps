@@ -1,6 +1,3 @@
-<!-- TODO before PR: record the demo and save it as ./assets/demo.gif -->
-<!-- ![Demo GIF](./assets/demo.gif) -->
-
 # Voice API & Webhook Sandbox Agent with PolyAI Dialog-RSN-1
 
 > Talk to your API. Say *"Test checkout with an expired token and an empty cart, and tell me the latency"*, and the agent sends the real requests and tells you what came back.

@@ -98,18 +98,25 @@ class Caller:
                 return state
         return ""
 
-    async def until_agent_finishes(self, timeout: float = 45) -> None:
-        """Send silence until the agent has spoken and is back to listening."""
+    async def until_agent_finishes(self, timeout: float = 45) -> bool:
+        """Send silence until the agent has spoken and is back to listening.
+
+        Returns False if the agent said nothing before the timeout.
+        """
         since = time.monotonic()
         while self.last_loud <= since and time.monotonic() - since < timeout:
             await self.pause(0.1)
+        if self.last_loud <= since:
+            return False
         while (
             self.agent_state() != "listening" or time.monotonic() - self.last_loud < 0.6
         ) and time.monotonic() - since < timeout:
             await self.pause(0.1)
+        return True
 
 
-async def main(lines: list[str]) -> None:
+async def main(lines: list[str]) -> int:
+    """Returns the number of failures: no greeting, or a line the agent didn't answer."""
     room_name = f"api-sandbox-check-{int(time.time())}"
     token = (
         api.AccessToken(os.environ["LIVEKIT_API_KEY"], os.environ["LIVEKIT_API_SECRET"])
@@ -129,14 +136,16 @@ async def main(lines: list[str]) -> None:
     )
     log(f"joined {room_name}, waiting for the agent's greeting")
 
-    await caller.until_agent_finishes()
-    if not caller.last_loud:
+    if not await caller.until_agent_finishes():
         log("the agent never spoke. Is `uv run agent.py dev` running?")
         await caller.room.disconnect()
-        return
-    for pcm in audio:
+        return 1
+    failures = 0
+    for number, pcm in enumerate(audio, 1):
         await caller.speak(pcm)
-        await caller.until_agent_finishes()
+        if not await caller.until_agent_finishes():
+            failures += 1
+            log(f"FAILED: no reply to line {number}: {lines[number - 1]!r}")
 
     await caller.pause(1)
     await caller.room.disconnect()
@@ -146,7 +155,10 @@ async def main(lines: list[str]) -> None:
         out.setframerate(RATE)
         out.writeframes(b"".join(caller.agent_audio))
     log("saved the agent's side of the call to call.wav")
+    if failures:
+        log(f"{failures} of {len(audio)} lines got no reply")
+    return failures
 
 
 if __name__ == "__main__":
-    asyncio.run(main(sys.argv[1:] or LINES))
+    sys.exit(1 if asyncio.run(main(sys.argv[1:] or LINES)) else 0)

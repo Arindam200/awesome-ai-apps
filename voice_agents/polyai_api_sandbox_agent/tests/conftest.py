@@ -9,6 +9,8 @@ from tester.spec import Spec
 
 BASE = "http://sandbox.test"
 AUTH = {"Authorization": "Bearer demo-valid-token"}
+# The receiver and the test signers share this, whatever WEBHOOK_SECRET is in the shell.
+TEST_WEBHOOK_SECRET = "whsec_demo_secret"
 
 
 @pytest.fixture(autouse=True)
@@ -20,6 +22,8 @@ def fresh_data(monkeypatch):
         return None
 
     monkeypatch.setattr(sandbox, "_jitter", no_wait)
+    # The app read WEBHOOK_SECRET at import, so pin the module value, not the environment.
+    monkeypatch.setattr(sandbox, "WEBHOOK_SECRET", TEST_WEBHOOK_SECRET)
     yield
     sandbox.store.reset()
 
@@ -45,9 +49,9 @@ def make_tester(spec: Spec | None = None, **overrides) -> ApiTester:
         expired_token="demo-expired-token",
         allowed_hosts={"sandbox.test"},
         webhook_url=f"{BASE}/api/webhooks/payment",
-        webhook_secret="whsec_demo_secret",
+        webhook_secret=TEST_WEBHOOK_SECRET,
         inspector_url="",
-        **overrides,
+        **{"sandbox_hosts": {"sandbox.test"}, **overrides},
     )
     return ApiTester(settings, spec=spec or Spec(sandbox.app.openapi()))
 

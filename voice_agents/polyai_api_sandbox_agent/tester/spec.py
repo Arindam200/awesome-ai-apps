@@ -46,6 +46,12 @@ class Spec:
         self.is_sandbox = bool(raw.get("info", {}).get("x-sandbox"))
         self.endpoints: dict[str, Endpoint] = {}
         for path, item in raw.get("paths", {}).items():
+            if isinstance(item, dict) and "$ref" in item:
+                shared = self._lookup(item["$ref"])
+                local = {k: v for k, v in item.items() if k != "$ref"}
+                item = {**shared, **local} if isinstance(shared, dict) else local
+            if not isinstance(item, dict):
+                continue
             for method in HTTP_METHODS:
                 if method in item:
                     ep = self._build(method.upper(), path, item[method], item)
@@ -61,6 +67,9 @@ class Spec:
         else:
             text = Path(source).read_text(encoding="utf-8")
         raw = json.loads(text) if text.lstrip().startswith("{") else yaml.safe_load(text)
+        if not isinstance(raw, dict):  # ValueError: the page's spec-error handler shows it
+            msg = f"The OpenAPI spec at {source} is empty or is not a JSON/YAML object"
+            raise ValueError(msg)  # noqa: TRY004
         return cls(raw)
 
     # ---------------------------------------------------------------- lookup
@@ -94,6 +103,16 @@ class Spec:
     def explain_miss(self, method: str, path: str) -> str:
         """A helpful sentence for when `match` finds nothing."""
         method, segments = method.upper().strip(), _segments(path)
+        same_method = sorted(
+            ep.path
+            for ep in self.endpoints.values()
+            if ep.method == method and _match_segments(_segments(ep.path), segments)
+        )
+        if len(same_method) > 1:  # `match` refused to guess between these
+            return (
+                f"{method} {path} matches more than one endpoint: {', '.join(same_method)}. "
+                "Use the full path."
+            )
         other_methods = sorted(
             {
                 ep.method
@@ -109,26 +128,56 @@ class Spec:
         return f"No endpoint matches {method} {path}.{hint}"
 
     # ---------------------------------------------------------------- parsing
-    def _resolve(self, node: Any) -> Any:
-        """Inline every $ref (local refs only), so the rest of the code sees plain schemas."""
+    def _lookup(self, ref: Any) -> Any:
+        """What a local $ref ("#/components/...") points to, or None if it can't be found.
+
+        References to other files aren't followed.
+        """
+        if not isinstance(ref, str) or not ref.startswith("#/"):
+            return None
+        target: Any = self.raw
+        for part in ref[2:].split("/"):
+            part = part.replace("~1", "/").replace("~0", "~")
+            if isinstance(target, dict) and part in target:
+                target = target[part]
+            elif isinstance(target, list) and part.isdigit() and int(part) < len(target):
+                target = target[int(part)]
+            else:
+                return None
+        return target
+
+    def _resolve(self, node: Any, expanding: tuple[str, ...] = ()) -> Any:
+        """Inline every $ref (local refs only), so the rest of the code sees plain schemas.
+
+        `expanding` holds the refs being expanded on the current branch. A schema that
+        contains itself (a tree whose children are the same type) stops there instead of
+        expanding forever. A ref that can't be found becomes an empty schema.
+        """
         if isinstance(node, dict):
             if "$ref" in node:
-                target: Any = self.raw
-                for part in node["$ref"].lstrip("#/").split("/"):
-                    target = target[part]
-                return self._resolve(copy.deepcopy(target))
-            return {k: self._resolve(v) for k, v in node.items()}
+                ref = node["$ref"]
+                if ref in expanding:
+                    name = str(ref).rsplit("/", 1)[-1]
+                    return {"type": "object", "description": f"(recursive: {name})"}
+                target = self._lookup(ref)
+                if target is None:
+                    return {}
+                return self._resolve(copy.deepcopy(target), (*expanding, ref))
+            return {k: self._resolve(v, expanding) for k, v in node.items()}
         if isinstance(node, list):
-            return [self._resolve(v) for v in node]
+            return [self._resolve(v, expanding) for v in node]
         return node
 
     def _build(self, method: str, path: str, op: dict, path_item: dict) -> Endpoint:
         op = self._resolve(op)
         params = self._resolve(path_item.get("parameters", [])) + op.get("parameters", [])
         header_names = {p["name"].lower() for p in params if p.get("in") == "header"}
-        requires_auth = bool(op.get("security", self.raw.get("security"))) or (
-            "authorization" in header_names
+        security = op.get("security", self.raw.get("security"))
+        # An empty alternative ({}) in the list means anonymous access is also allowed.
+        anonymous_ok = isinstance(security, list) and any(
+            isinstance(option, dict) and not option for option in security
         )
+        requires_auth = (bool(security) and not anonymous_ok) or "authorization" in header_names
 
         body_schema = (
             op.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema")

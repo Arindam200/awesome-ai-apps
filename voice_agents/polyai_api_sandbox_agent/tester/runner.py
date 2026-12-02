@@ -54,6 +54,9 @@ class Settings:
     webhook_header: str = "X-Signature"
     webhook_timestamp_header: str = "X-Timestamp"
     inspector_url: str = ""
+    # Hosts where the bundled sandbox may run. Its writes, reset and shuffle are only
+    # allowed when the request target is one of these, not just because the spec says so.
+    sandbox_hosts: set[str] = field(default_factory=lambda: {"localhost", "127.0.0.1", "::1"})
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -158,9 +161,28 @@ KEY_FIELDS = (
 MAX_LIST_ITEMS = 20
 
 
+def _is_secret(key: Any) -> bool:
+    lowered = str(key).lower()
+    return lowered.endswith("token") or any(word in lowered for word in SECRET_WORDS)
+
+
+def redact(value: Any) -> Any:
+    """A copy with the value of every secret-looking field hidden, at any depth.
+
+    A secret field is hidden whole, even when it holds an object or a list.
+    """
+    if isinstance(value, dict):
+        return {
+            k: "(hidden)" if _is_secret(k) and v not in (None, "", [], {}) else redact(v)
+            for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [redact(v) for v in value]
+    return value
+
+
 def _scalar(key: str, value: Any) -> str:
-    lowered = key.lower()
-    if value and (lowered.endswith("token") or any(word in lowered for word in SECRET_WORDS)):
+    if value and _is_secret(key):
         return "(hidden)"
     if value is None:
         return "null"
@@ -213,6 +235,7 @@ def summarize_body(body: Any, budget: int = 600) -> str:
     """
     if body is None or body == "" or body == {}:
         return ""
+    body = redact(body)
     if isinstance(body, dict):
         parts = []
         for key in _ordered(body):
@@ -269,17 +292,33 @@ def extract_error(body: Any) -> tuple[str, str, list[str]]:
     err = body.get("error", body)
     if isinstance(err, str):
         return "", err[:160], []
+    if not isinstance(err, dict):  # {"error": null}, a list, a number...
+        err = {}
     code = str(err.get("code") or err.get("type") or "")
     message = str(err.get("message") or err.get("detail") or err.get("title") or "")
-    fields = [str(f) for f in err.get("fields", [])]
+    raw_fields = err.get("fields")
+    fields = [str(f) for f in raw_fields] if isinstance(raw_fields, list) else []
     detail = body.get("detail")
     if isinstance(detail, list):  # FastAPI / pydantic default 422 shape
-        fields = [".".join(str(p) for p in d.get("loc", []) if p != "body") for d in detail]
-        message = "; ".join(d.get("msg", "") for d in detail)
+        items = [d for d in detail if isinstance(d, dict)]
+        fields = [
+            ".".join(str(p) for p in d.get("loc") or [] if p != "body")
+            for d in items
+            if isinstance(d.get("loc") or [], list)
+        ]
+        message = "; ".join(str(d.get("msg", "")) for d in items)
     errors = body.get("errors")
     if isinstance(errors, dict):  # Rails / Laravel style {"errors": {"field": [...]}}
         fields = list(errors)
     return code, message[:160], fields
+
+
+def _query_dict(query: str) -> dict:
+    """Query string to a dict. A repeated key (id=a&id=b) keeps all its values, as a list."""
+    values: dict[str, list[str]] = {}
+    for key, value in parse_qsl(query):
+        values.setdefault(key, []).append(value)
+    return {k: v[0] if len(v) == 1 else v for k, v in values.items()}
 
 
 def default_expectation(ep: Endpoint, scenario: Scenario) -> int | None:
@@ -311,7 +350,8 @@ class ApiTester:
 
     @property
     def is_sandbox(self) -> bool:
-        return self.spec.is_sandbox
+        host = urlparse(self.settings.base_url).hostname or ""
+        return self.spec.is_sandbox and host in self.settings.sandbox_hosts
 
     async def aclose(self) -> None:
         await self._client.aclose()
@@ -325,6 +365,19 @@ class ApiTester:
             raise PermissionError(
                 f"{method} requests are blocked on this API, nothing was sent. "
                 "The developer can set ALLOW_WRITES=true in .env to enable them"
+            )
+
+    @staticmethod
+    def check_body_changes(ep: Endpoint, scenario: Scenario) -> None:
+        """Field changes only make sense for a JSON object body. Refuse them before sending."""
+        if not scenario.body_patch or ep.method == "PATCH":
+            return
+        base = ep.example_body
+        if base is not None and not isinstance(base, dict):
+            kind = "list" if isinstance(base, list) else type(base).__name__
+            raise ValueError(
+                f"{ep.key} takes a JSON {kind}, not an object, so field changes like "
+                f"{', '.join(scenario.body_patch)} can't be applied. Nothing was sent"
             )
 
     def _headers(self, auth: str) -> dict:
@@ -359,9 +412,13 @@ class ApiTester:
         body = None
         has_changes = bool(scenario.body_patch or scenario.remove_fields)
         if ep.method in ("POST", "PUT", "PATCH") and (ep.example_body is not None or has_changes):
+            self.check_body_changes(ep, scenario)
             # PATCH starts empty, so only the fields the user named are changed.
             base = {} if ep.method == "PATCH" else ep.example_body
-            body = deep_merge(base or {}, scenario.body_patch)
+            if base is None or isinstance(base, dict):
+                body = deep_merge(base or {}, scenario.body_patch)
+            else:  # a JSON list or a single value: send it as the spec gives it
+                body = copy.deepcopy(base)
             for dotted in scenario.remove_fields:
                 remove_path(body, dotted)
         where = urlparse(url).path if "{" in ep.path else ""
@@ -421,6 +478,7 @@ class ApiTester:
         ]
         for s in plan:  # check every scenario before sending anything
             self.check_allowed(ep.method, self._url(ep, s.path_params))
+            self.check_body_changes(ep, s)
         return [await self.send(ep, s) for s in plan]
 
     async def measure_latency(
@@ -569,11 +627,16 @@ class ApiTester:
         wanted = EVENT_NEEDS_STATUS.get(event_type, "paid")
         url = f"{self.settings.base_url}/api/orders"
         headers = self._headers("valid")
-        resp = await self._client.get(url, params={"status": wanted, "limit": 1}, headers=headers)
-        orders = resp.json().get("orders", []) if resp.status_code == 200 else []
-        if orders:
-            state = wanted.replace("_", " ")
-            return orders[0]["id"], f"Used order {orders[0]['id']}, which was {state}."
+        # A refund also applies to a shipped order, so try that before giving up.
+        states = [wanted, "shipped"] if event_type == "refund.created" else [wanted]
+        for state in states:
+            resp = await self._client.get(
+                url, params={"status": state, "limit": 1}, headers=headers
+            )
+            orders = resp.json().get("orders", []) if resp.status_code == 200 else []
+            if orders:
+                spoken = state.replace("_", " ")
+                return orders[0]["id"], f"Used order {orders[0]['id']}, which was {spoken}."
         resp = await self._client.get(url, params={"limit": 1}, headers=headers)
         orders = resp.json().get("orders", []) if resp.status_code == 200 else []
         if not orders:
@@ -611,7 +674,7 @@ class ApiTester:
         if not found:
             raise LookupError(self.spec.explain_miss(method, path_only))
         ep, params = found
-        return ep, params, dict(parse_qsl(query))
+        return ep, params, _query_dict(query)
 
     def require(self, method: str, path: str) -> Endpoint:
         return self.resolve(method, path)[0]
@@ -630,8 +693,8 @@ class ApiTester:
                 "error_code": result.error_code,
                 "error_message": result.error_message,
                 "fields": result.fields,
-                "request_body": result.request_body,
-                "response_body": result.response_body,
+                "request_body": redact(result.request_body),
+                "response_body": redact(result.response_body),
             }
         )
 

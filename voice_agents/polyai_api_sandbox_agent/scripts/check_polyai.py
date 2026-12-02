@@ -91,7 +91,22 @@ async def main() -> int:
         await ws.send_json({"type": "response.create"})
         started, reply, tool_called = time.monotonic(), "", False
 
-        async for msg in ws:
+        while True:
+            # The deadline holds even when the server goes quiet.
+            remaining = 30 - (time.monotonic() - started)
+            try:
+                msg = await asyncio.wait_for(ws.receive(), timeout=max(remaining, 0.01))
+            except asyncio.TimeoutError:
+                print("Timed out after 30s without a full tool round trip.")
+                return 1
+            if msg.type in (aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.CLOSED):
+                print("Dialog-RSN-1 closed the connection before the check finished.")
+                return 1
+            if msg.type == aiohttp.WSMsgType.ERROR:
+                print(f"Connection error: {ws.exception()}")
+                return 1
+            if msg.type != aiohttp.WSMsgType.TEXT:
+                continue
             event = json.loads(msg.data)
             kind = event.get("type", "")
             if kind == "session.updated":
@@ -117,6 +132,7 @@ async def main() -> int:
                     }
                 )
                 await ws.send_json({"type": "response.create"})
+                reply = ""  # step 4 must be the reply to the tool's result, not earlier text
             elif kind == "response.output_text.delta":
                 reply += event.get("delta", "")
             elif kind == "response.done" and tool_called and reply:
@@ -127,9 +143,6 @@ async def main() -> int:
             elif kind == "response.done" and not tool_called:
                 status = event.get("response", {}).get("status")
                 print(f"Response finished ({status}) without calling the tool. Reply: {reply!r}")
-                return 1
-            if time.monotonic() - started > 30:
-                print("Timed out after 30s without a full tool round trip.")
                 return 1
     return 1
 

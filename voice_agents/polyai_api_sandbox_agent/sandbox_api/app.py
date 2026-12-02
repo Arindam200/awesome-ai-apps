@@ -1,4 +1,4 @@
-"""Acme Shop sandbox: a small shop API with real, changing data for the voice agent to test,
+"""Cartwheel Store sandbox: a small shop API with real, changing data for the voice agent to test,
 plus the live request inspector page.
 
     uv run uvicorn sandbox_api.app:app --port 8000
@@ -47,7 +47,7 @@ WEBHOOK_TOLERANCE_S = 300  # webhooks signed more than 5 minutes ago are rejecte
 SLOW_SEARCH_MS = int(os.getenv("SANDBOX_SLOW_MS", "700"))
 
 app = FastAPI(
-    title="Acme Shop API (sandbox)",
+    title="Cartwheel Store API (sandbox)",
     version="2.0.0",
     description="Demo e-commerce API used by the Dialog-RSN-1 voice API agent.",
 )
@@ -311,7 +311,7 @@ def _get_product(product_id: str) -> dict:
 
 # --------------------------------------------------------------------------- models
 class TokenRequest(BaseModel):
-    username: str = Field(examples=["demo@acme.dev"])
+    username: str = Field(examples=["demo@cartwheel.example"])
     password: str = Field(examples=["demo-password"])
 
 
@@ -581,7 +581,11 @@ async def list_orders(
         raise ApiError(
             422, "invalid_status", f"status must be one of {', '.join(ORDER_STATUSES)}", ["status"]
         )
-    orders = sorted(store.orders.values(), key=lambda o: o["created_at"], reverse=True)
+    orders = sorted(
+        store.orders.values(),
+        key=lambda o: (o["created_at"], int(o["id"].removeprefix("ord_"))),
+        reverse=True,
+    )
     if status:
         orders = [o for o in orders if o["status"] == status]
     return {"total": len(orders), "orders": orders[:limit]}
@@ -702,6 +706,11 @@ def _handle_webhook(
     missing = [f for f in ("id", "type", "order_id") if not event.get(f)]
     if missing:
         raise ApiError(422, "missing_fields", f"Missing {', '.join(missing)}", missing)
+    wrong = [f for f in ("id", "type", "order_id") if not isinstance(event[f], str)]
+    if isinstance(event["order_id"], int) and not isinstance(event["order_id"], bool):
+        wrong = [f for f in wrong if f != "order_id"]  # 1002 works as well as "ord_1002"
+    if wrong:
+        raise ApiError(422, "invalid_fields", f"{', '.join(wrong)} must be text", wrong)
 
     if event["id"] in store.seen_events:
         raise ApiError(409, "duplicate_event", f"Event {event['id']} was already processed", ["id"])
@@ -726,6 +735,10 @@ def _handle_webhook(
         if not isinstance(amount, int) or isinstance(amount, bool):
             raise ApiError(
                 422, "invalid_amount", "amount_cents must be an integer", ["amount_cents"]
+            )
+        if amount < 0:
+            raise ApiError(
+                422, "invalid_amount", "amount_cents can't be negative", ["amount_cents"]
             )
         if event["type"].startswith("payment.") and amount != order["total_cents"]:
             raise ApiError(
@@ -793,11 +806,28 @@ _history: deque[dict] = deque(maxlen=300)
 _subscribers: set[asyncio.Queue] = set()
 
 
+SUBSCRIBER_QUEUE_SIZE = 500  # events waiting for one page; a page this far behind is dropped
+
+
+def _broadcast(event: dict) -> None:
+    """Send an event to every open inspector page without ever blocking or failing a request.
+
+    A page that stops reading is disconnected (its queue gets a None). The browser then
+    reconnects and reloads the history, so nothing piles up in memory.
+    """
+    for queue in list(_subscribers):
+        try:
+            queue.put_nowait(event)
+        except asyncio.QueueFull:
+            _subscribers.discard(queue)
+            while not queue.empty():
+                queue.get_nowait()
+            queue.put_nowait(None)
+
+
 def _changed() -> None:
     """Push the new data counts to open inspector pages (live, not kept in history)."""
-    event = {"kind": "sandbox", "state": store.summary(), "ts": time.time()}
-    for queue in list(_subscribers):
-        queue.put_nowait(event)
+    _broadcast({"kind": "sandbox", "state": store.summary(), "ts": time.time()})
 
 
 @app.get("/", include_in_schema=False)
@@ -880,25 +910,28 @@ async def inspector_token():
 
 @app.post("/inspector/log", include_in_schema=False)
 async def inspector_log(request: Request):
-    event = await request.json()
+    try:
+        event = await request.json()
+    except ValueError:
+        raise ApiError(400, "invalid_event", "Body is not valid JSON") from None
+    if not isinstance(event, dict):
+        raise ApiError(400, "invalid_event", "An event must be a JSON object")
     event.setdefault("ts", time.time())
     _history.append(event)
-    for queue in list(_subscribers):
-        queue.put_nowait(event)
+    _broadcast(event)
     return {"ok": True}
 
 
 @app.post("/inspector/clear", include_in_schema=False)
 async def inspector_clear():
     _history.clear()
-    for queue in list(_subscribers):
-        queue.put_nowait({"kind": "clear"})
+    _broadcast({"kind": "clear"})
     return {"ok": True}
 
 
 @app.get("/inspector/events", include_in_schema=False)
 async def inspector_events():
-    queue: asyncio.Queue = asyncio.Queue()
+    queue: asyncio.Queue = asyncio.Queue(maxsize=SUBSCRIBER_QUEUE_SIZE)
     _subscribers.add(queue)
 
     async def stream():
@@ -908,6 +941,8 @@ async def inspector_events():
             while True:
                 try:
                     event = await asyncio.wait_for(queue.get(), timeout=15)
+                    if event is None:  # fell too far behind: end, the browser reconnects
+                        return
                     yield f"data: {json.dumps(event)}\n\n"
                 except asyncio.TimeoutError:
                     yield ": keepalive\n\n"

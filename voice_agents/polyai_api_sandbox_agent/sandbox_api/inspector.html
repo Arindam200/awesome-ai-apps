@@ -255,6 +255,7 @@ const $ = (id) => document.getElementById(id);
 const LK = window.LivekitClient;
 let latencies = [], counts = {2: 0, 4: 0, 5: 0}, tools = {}, runningTool = null, lastTool = null;
 let room = null, muted = false, agentState = "idle", endpoints = [], joinTimer = null;
+let callId = 0;  // bumped by every start and end, so a cancelled start can tell it's stale
 
 const STATES = {
   connecting:   ["Connecting", "Joining the call"],
@@ -302,7 +303,10 @@ function markEndpoint(i, cls, on) { const el = $("ep" + i); if (el) el.classList
 function updateStats() {
   $("n").textContent = latencies.length;
   for (const k of [2, 4, 5]) $("n" + k).textContent = counts[k];
-  if (latencies.length) { const s = [...latencies].sort((a, b) => a - b); $("p50").textContent = s[Math.floor((s.length - 1) / 2)] + " ms"; }
+  if (latencies.length) {
+    const s = [...latencies].sort((a, b) => a - b), m = s.length >> 1;
+    $("p50").textContent = Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) + " ms";  // median
+  }
   else $("p50").textContent = "-";
 }
 
@@ -471,31 +475,40 @@ function setState(s) {
 }
 
 async function startCall() {
+  const id = ++callId, stale = () => id !== callId;  // stale: End call was pressed meanwhile
+  let rm = null;
+  const drop = async () => { if (rm) { try { await rm.disconnect(); } catch {} } };
   $("mic").disabled = true; $("bar").className = "bar live connecting"; setState("connecting");
   try {
     if (!LK) throw new Error("Couldn't load the LiveKit browser client. Check your internet connection.");
     const r = await fetch("/inspector/token"); const body = await r.json();
+    if (stale()) return;
     if (!r.ok) throw new Error(body.error || "Couldn't start a call.");
-    room = new LK.Room({adaptiveStream: true, dynacast: true});
-    room.on(LK.RoomEvent.TrackSubscribed, (track) => {
+    rm = room = new LK.Room({adaptiveStream: true, dynacast: true});
+    rm.on(LK.RoomEvent.TrackSubscribed, (track) => {
       if (track.kind === "audio") { const el = track.attach(); el.style.display = "none"; document.body.appendChild(el); }
     });
-    room.on(LK.RoomEvent.ParticipantConnected, () => { if (agentState === "waiting") setState("initializing"); });
-    room.on(LK.RoomEvent.Disconnected, () => { if (room) endCall(); });
-    await room.connect(body.url, body.token);
-    await room.startAudio();
-    await room.localParticipant.setMicrophoneEnabled(true);
-    if (room.remoteParticipants.size === 0) setState("waiting");
+    rm.on(LK.RoomEvent.ParticipantConnected, () => { if (agentState === "waiting") setState("initializing"); });
+    rm.on(LK.RoomEvent.Disconnected, () => { if (room === rm) endCall(); });
+    await rm.connect(body.url, body.token);
+    if (stale()) return await drop();
+    await rm.startAudio();
+    if (stale()) return await drop();
+    await rm.localParticipant.setMicrophoneEnabled(true);
+    if (stale()) return await drop();  // ended while the mic was starting: turn it off again
+    if (rm.remoteParticipants.size === 0) setState("waiting");
     joinTimer = setTimeout(() => {
-      if (room && room.remoteParticipants.size === 0) toast("The agent hasn't joined. Is <code>uv run agent.py dev</code> running?", 0);
+      if (room === rm && rm.remoteParticipants.size === 0) toast("The agent hasn't joined. Is <code>uv run agent.py dev</code> running?", 0);
     }, 15000);
   } catch (err) {
+    if (stale()) return await drop();  // already ended by the user: no error to show
     await endCall();
     toast(esc(err.message || String(err)));
   } finally { $("mic").disabled = false; }
 }
 
 async function endCall() {
+  callId++;
   clearTimeout(joinTimer);
   const r = room; room = null; muted = false;
   if (r) { try { await r.disconnect(); } catch {} }

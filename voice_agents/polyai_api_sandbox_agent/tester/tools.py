@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import functools
 import json
+import logging
 from collections.abc import Awaitable, Callable
 from typing import Literal
 
@@ -108,9 +109,10 @@ def _json_object(text: str, what: str) -> dict:
     try:
         value = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise ValueError(f"{what} is not valid JSON ({exc.msg}): {text[:80]}") from None
+        # The text itself isn't repeated: it could hold a password.
+        raise ValueError(f"{what} is not valid JSON ({exc.msg} at character {exc.pos})") from None
     if not isinstance(value, dict):
-        raise TypeError(f"{what} must be a JSON object, got: {text[:80]}")
+        raise TypeError(f"{what} must be a JSON object, not a JSON {type(value).__name__}")
     return value
 
 
@@ -156,6 +158,12 @@ def never_raises(fn: Callable[..., Awaitable[str]]) -> Callable[..., Awaitable[s
             return (
                 f"Tool problem: {_explain(exc)} Tell the user briefly, then fix the call if "
                 "you can (list_endpoints shows every endpoint)."
+            )
+        except Exception as exc:  # last resort: the agent always gets a sentence back
+            logging.getLogger(__name__).exception("tool %s failed", fn.__name__)
+            return (
+                f"Tool problem: something unexpected went wrong ({type(exc).__name__}). "
+                "Tell the user briefly and offer to try again."
             )
 
     return wrapper
@@ -248,7 +256,7 @@ async def send_webhook_text(
     replay: bool = False,
     order_id: str = "",
     payload: str = "normal",
-    amount_cents: int = 0,
+    amount_cents: int | None = None,
 ) -> str:
     note = ""
     order_id = order_id.strip()
@@ -261,7 +269,7 @@ async def send_webhook_text(
         order_id=order_id,
         signature=signature,
         payload=payload,
-        amount_cents=amount_cents or None,
+        amount_cents=amount_cents,  # None leaves it out; 0 is sent as 0
         replay=replay,
     )
     lines = [f"{i}. {r.spoken_line(400)}" for i, r in enumerate(results, 1)]

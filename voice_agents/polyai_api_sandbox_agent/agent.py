@@ -133,7 +133,7 @@ class ApiTesterAgent(Agent):
         signature: Literal["valid", "invalid", "missing", "stale"] = "valid",
         payload: Literal["normal", "malformed", "missing_fields"] = "normal",
         order_id: str = "",
-        amount_cents: int = 0,
+        amount_cents: int | None = None,
         replay: bool = False,
     ) -> str:
         """Deliver a signed test webhook to the webhook endpoint and report how it was handled.
@@ -145,7 +145,8 @@ class ApiTesterAgent(Agent):
             payload: normal, malformed (broken JSON) or missing_fields (no order id).
             order_id: The order the event is about, e.g. ord_1002. Leave empty to let the
                 tool pick an order in the right state.
-            amount_cents: Amount to put in the event, to test a wrong amount. 0 leaves it out.
+            amount_cents: Only to test a wrong amount: the amount to put in the event.
+                Leave it out otherwise, and the event carries no amount.
             replay: Also send the exact same event a second time, to test duplicate handling.
         """
         return await send_webhook_text(
@@ -171,6 +172,9 @@ server = AgentServer()
 @server.rtc_session()
 async def entrypoint(ctx: JobContext) -> None:
     tester = ApiTester()
+    # Registered first, so a failure further down still closes the HTTP clients.
+    ctx.add_shutdown_callback(tester.aclose)
+    ctx.add_shutdown_callback(providers.aclose)
     spec = await asyncio.to_thread(lambda: tester.spec)  # fetch the OpenAPI spec once
     session = AgentSession(**build_session_kwargs())
 
@@ -240,8 +244,6 @@ async def entrypoint(ctx: JobContext) -> None:
                     )
                 )
 
-    ctx.add_shutdown_callback(tester.aclose)
-    ctx.add_shutdown_callback(providers.aclose)
     await session.start(agent=ApiTesterAgent(tester), room=ctx.room)
     await session.generate_reply(
         instructions=f"Greet the developer in one short sentence. Say you're connected to "

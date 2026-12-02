@@ -8,7 +8,7 @@ import providers
 
 def test_ending_one_call_keeps_the_other_connection_open():
     sessions: dict[str, object] = {}
-    created = threading.Barrier(2)
+    created = threading.Barrier(2, timeout=10)  # fail, don't hang, if one call breaks
     a_closed = threading.Event()
     results: dict[str, bool] = {}
 
@@ -20,14 +20,14 @@ def test_ending_one_call_keeps_the_other_connection_open():
                 await providers.aclose()  # call A ends
                 a_closed.set()
             else:
-                a_closed.wait()
+                a_closed.wait(timeout=10)
                 results["B open after A ended"] = not sessions["B"].closed
                 await providers.aclose()
             results[f"{name} closed by its own cleanup"] = sessions[name].closed
 
         asyncio.run(run())
 
-    threads = [threading.Thread(target=call, args=(n,)) for n in ("A", "B")]
+    threads = [threading.Thread(target=call, args=(n,), daemon=True) for n in ("A", "B")]
     for t in threads:
         t.start()
     for t in threads:

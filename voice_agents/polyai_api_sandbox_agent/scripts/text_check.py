@@ -40,22 +40,24 @@ async def main(turns: list[str]) -> None:
     from tester.runner import ApiTester
 
     tester = ApiTester()
-    llm = build_session_kwargs()["llm"]
-    async with AgentSession(llm=llm) as session:
-        await session.start(ApiTesterAgent(tester))
-        for text in turns:
-            print(f"\nYOU   : {text}")
-            result = await session.run(user_input=text)
-            for event in result.events:
-                kind = type(event).__name__
-                if kind == "FunctionCallEvent":
-                    print(f"TOOL  > {event.item.name}({event.item.arguments})")
-                elif kind == "FunctionCallOutputEvent":
-                    print("RESULT< " + event.item.output.replace("\n", "\n        "))
-                elif kind == "ChatMessageEvent" and event.item.role == "assistant":
-                    print(f"AGENT : {event.item.text_content}")
-    await tester.aclose()
-    await providers.aclose()
+    try:
+        llm = build_session_kwargs()["llm"]
+        async with AgentSession(llm=llm) as session:
+            await session.start(ApiTesterAgent(tester))
+            for text in turns:
+                print(f"\nYOU   : {text}")
+                result = await session.run(user_input=text)
+                for event in result.events:
+                    kind = type(event).__name__
+                    if kind == "FunctionCallEvent":
+                        print(f"TOOL  > {event.item.name}({event.item.arguments})")
+                    elif kind == "FunctionCallOutputEvent":
+                        print("RESULT< " + event.item.output.replace("\n", "\n        "))
+                    elif kind == "ChatMessageEvent" and event.item.role == "assistant":
+                        print(f"AGENT : {event.item.text_content}")
+    finally:  # close the clients even when a turn fails
+        await tester.aclose()
+        await providers.aclose()
 
 
 if __name__ == "__main__":

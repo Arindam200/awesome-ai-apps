@@ -6,7 +6,7 @@ import hmac
 import json
 import time
 
-from conftest import AUTH
+from conftest import AUTH, TEST_WEBHOOK_SECRET
 
 from sandbox_api import app as sandbox
 
@@ -35,7 +35,7 @@ def stock(pid):
     return sandbox.store.products[pid]["stock"]
 
 
-def signed(event, *, ts=None, secret="whsec_demo_secret", raw=None):
+def signed(event, *, ts=None, secret=TEST_WEBHOOK_SECRET, raw=None):
     raw = raw if raw is not None else json.dumps(event).encode()
     ts = str(ts if ts is not None else int(time.time()))
     sig = (
@@ -365,8 +365,13 @@ async def test_delivery_log_records_every_attempt(api):
 
 # --------------------------------------------------------------------------- reset and shuffle
 async def test_reset_restores_everything(api):
-    await api.delete("/api/products/sku_mug", headers=AUTH)
-    await post_webhook(api, {"id": "e1", "type": "order.shipped", "order_id": "ord_1001"})
+    assert (await api.delete("/api/products/sku_mug", headers=AUTH)).status_code == 200
+    first = await post_webhook(api, {"id": "e1", "type": "order.shipped", "order_id": "ord_1001"})
+    # Make sure the setup really changed the data, so the checks below prove reset works.
+    assert first.status_code == 200
+    assert "sku_mug" not in sandbox.store.products
+    assert sandbox.store.orders["ord_1001"]["status"] == "shipped"
+    assert "e1" in sandbox.store.seen_events
     await api.post("/sandbox/reset")
     assert stock("sku_mug") == 40 and sandbox.store.orders["ord_1001"]["status"] == "paid"
     assert (
