@@ -97,7 +97,25 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _local(self) -> bool:
+        """Only answer this machine's own page. A Host check stops DNS rebinding; for POST, a JSON
+        content type (which forces a CORS preflight this server never answers) and a same-origin
+        check stop other websites from starting paid runs."""
+        port = self.server.server_address[1]
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        if self.headers.get("Host", "") not in hosts:
+            return False
+        if self.command == "POST":
+            origin = self.headers.get("Origin")
+            if origin is not None and origin not in {f"http://{h}" for h in hosts}:
+                return False
+            if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
+                return False
+        return True
+
     def do_GET(self):
+        if not self._local():
+            return self._json({"error": "forbidden"}, 403)
         if self.path == "/":
             data = PAGE.read_bytes()
             self.send_response(200)
@@ -115,6 +133,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "not found"}, 404)
 
     def do_POST(self):
+        if not self._local():
+            return self._json({"error": "forbidden"}, 403)
         if self.path != "/api/run":
             return self._json({"error": "not found"}, 404)
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
