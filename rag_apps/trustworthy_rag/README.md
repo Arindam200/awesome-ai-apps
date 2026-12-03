@@ -9,12 +9,12 @@ Every factual sentence in the answer is:
 
 ## Features
 
-- 📄 PDF upload with LlamaIndex indexing and Nebius embeddings (`BAAI/bge-en-icl`)
+- 📄 PDF upload with LlamaIndex indexing and Nebius embeddings (`Qwen/Qwen3-Embedding-8B`)
 - 🔗 Forced inline citations in the generated answer
 - 🕵️ Separate verifier model for independent claim checking (LLM-as-judge entailment)
 - 📊 Trust Score and Hallucination Risk metrics
 - 🧩 Per-claim breakdown with verdict, confidence, citations, and reason
-- 🔌 Fully powered by Nebius Token Factory — choose different models for generation vs. verification
+- 🔌 Fully powered by Nebius Token Factory: choose different models for generation and verification
 
 ## Prerequisites
 
@@ -80,9 +80,9 @@ Verdict weights: `SUPPORTED = 1.0`, `PARTIAL = 0.5`, `UNSUPPORTED = 0.0`, `CONTR
 
 ## Models Used (defaults)
 
-- **Embeddings**: `BAAI/bge-en-icl`
-- **Answer**: `Qwen/Qwen3-235B-A22B`
-- **Verifier**: `meta-llama/Meta-Llama-3.1-70B-Instruct`
+- **Embeddings**: `Qwen/Qwen3-Embedding-8B`
+- **Answer**: `deepseek-ai/DeepSeek-V4.1-Flash-1017` (thinking off with `reasoning_effort="none"`)
+- **Verifier**: `zai-org/GLM-5.3-Flash` (`reasoning_effort="low"`), from a different lab than the answer model
 
 All models are served through Nebius Token Factory and can be swapped in the sidebar.
 
