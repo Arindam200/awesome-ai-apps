@@ -33,8 +33,9 @@ import uuid
 from collections import Counter, deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Header, Query, Request
+from fastapi import Depends, FastAPI, Header, Query, Request
 from fastapi import Path as PathParam
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
@@ -778,6 +779,19 @@ async def webhook_deliveries(limit: int = Query(default=10, ge=1, le=100)):
 
 
 # --------------------------------------------------------------------------- sandbox controls
+def same_site_only(request: Request) -> None:
+    """Refuse browser requests that come from another website.
+
+    Any page open in your browser can POST to localhost. Browsers mark those requests with an
+    Origin header, so a request whose Origin isn't this server is refused. The agent and other
+    tools send no Origin and are unaffected. An Origin of "null" (sandboxed frames, local files)
+    is refused too.
+    """
+    origin = request.headers.get("origin")
+    if origin is not None and urlsplit(origin).netloc != request.headers.get("host"):
+        raise ApiError(403, "cross_site_request", "Requests from other websites are refused")
+
+
 # Not part of the API under test (hidden from the OpenAPI spec). The page's Reset and Shuffle
 # buttons and the agent's sandbox_data tool call these.
 @app.get("/sandbox/state", include_in_schema=False)
@@ -785,14 +799,14 @@ async def sandbox_state():
     return store.summary()
 
 
-@app.post("/sandbox/reset", include_in_schema=False)
+@app.post("/sandbox/reset", include_in_schema=False, dependencies=[Depends(same_site_only)])
 async def sandbox_reset():
     store.reset()
     _changed()
     return {"action": "reset", **store.summary()}
 
 
-@app.post("/sandbox/shuffle", include_in_schema=False)
+@app.post("/sandbox/shuffle", include_in_schema=False, dependencies=[Depends(same_site_only)])
 async def sandbox_shuffle():
     store.shuffle()
     _changed()
@@ -803,6 +817,8 @@ async def sandbox_shuffle():
 # The agent POSTs every request it makes (and the conversation) here; the page streams it.
 INSPECTOR_HTML = Path(__file__).with_name("inspector.html")
 _history: deque[dict] = deque(maxlen=300)
+# Only the sandbox itself sends these. The page renders "sandbox" data, so clients can't forge it.
+SERVER_ONLY_KINDS = {"sandbox", "clear"}
 _subscribers: set[asyncio.Queue] = set()
 
 
@@ -908,21 +924,28 @@ async def inspector_token():
     return {"url": url, "token": token, "room": room}
 
 
-@app.post("/inspector/log", include_in_schema=False)
+@app.post("/inspector/log", include_in_schema=False, dependencies=[Depends(same_site_only)])
 async def inspector_log(request: Request):
+    # A JSON content type makes a browser ask first (a CORS preflight, which this server never
+    # grants), so another website can't post events with a plain form or text body.
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise ApiError(415, "invalid_event", "Send events as Content-Type: application/json")
     try:
         event = await request.json()
     except ValueError:
         raise ApiError(400, "invalid_event", "Body is not valid JSON") from None
     if not isinstance(event, dict):
         raise ApiError(400, "invalid_event", "An event must be a JSON object")
+    kind = event.get("kind")
+    if not isinstance(kind, str) or kind in SERVER_ONLY_KINDS:
+        raise ApiError(400, "invalid_event", "An event needs a kind, and not one the sandbox sends")
     event.setdefault("ts", time.time())
     _history.append(event)
     _broadcast(event)
     return {"ok": True}
 
 
-@app.post("/inspector/clear", include_in_schema=False)
+@app.post("/inspector/clear", include_in_schema=False, dependencies=[Depends(same_site_only)])
 async def inspector_clear():
     _history.clear()
     _broadcast({"kind": "clear"})

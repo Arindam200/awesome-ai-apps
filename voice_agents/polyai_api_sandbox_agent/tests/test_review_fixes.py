@@ -297,7 +297,9 @@ async def test_newest_order_wins_when_two_share_a_timestamp(tester, api, monkeyp
 
 @pytest.mark.parametrize("body", [b"[1, 2]", b"{not json", b'"text"'])
 async def test_a_bad_inspector_event_is_a_400_not_a_crash(api, body):
-    resp = await api.post("/inspector/log", content=body)
+    resp = await api.post(
+        "/inspector/log", content=body, headers={"Content-Type": "application/json"}
+    )
     assert resp.status_code == 400 and error_code(resp) == "invalid_event"
     assert (await api.post("/inspector/log", json={"kind": "note"})).status_code == 200
 

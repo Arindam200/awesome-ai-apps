@@ -429,7 +429,7 @@ function showData(d, flash) {
   if (!d || d.products == null || window.isSandbox === false) return;
   $("dataBox").style.display = "block";
   $("dProducts").textContent = d.products; $("dSold").textContent = d.out_of_stock; $("dOrders").textContent = d.orders;
-  $("dStatus").innerHTML = Object.entries(d.orders_by_status || {}).map(([s, n]) => `<span><b>${n}</b> ${esc(STATUS_WORDS[s] || s)}</span>`).join("");
+  $("dStatus").innerHTML = Object.entries(d.orders_by_status || {}).map(([s, n]) => `<span><b>${esc(n)}</b> ${esc(STATUS_WORDS[s] || s)}</span>`).join("");
   $("dHooks").textContent = `${d.webhook_deliveries} webhook deliver${d.webhook_deliveries === 1 ? "y" : "ies"} logged`;
   if (flash) { $("data").classList.add("flash"); clearTimeout(showData.h); showData.h = setTimeout(() => $("data").classList.remove("flash"), 700); }
 }
