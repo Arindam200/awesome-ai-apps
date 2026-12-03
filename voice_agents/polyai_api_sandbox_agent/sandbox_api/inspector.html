@@ -402,8 +402,8 @@ function addRequest(e) {
   row.innerHTML = `
     <div class="r">
       <div class="sc">${esc(e.scenario)} <span class="d">· ${detail}</span>${e.fields?.length ? ` <span class="d bad">${e.fields.map(esc).join(", ")}</span>` : ""}</div>
-      <div class="badge ${cls}">${e.status ?? "ERR"}</div>
-      <div class="ms ${e.ms > 500 ? "slow" : ""}">${e.ms} ms</div>
+      <div class="badge ${cls}">${esc(e.status ?? "ERR")}</div>
+      <div class="ms ${e.ms > 500 ? "slow" : ""}">${esc(e.ms)} ms</div>
       <div class="chev">›</div>
     </div>
     <div class="bodies">
@@ -494,7 +494,7 @@ async function startCall() {
     if (stale()) return await drop();
     await rm.startAudio();
     if (stale()) return await drop();
-    await rm.localParticipant.setMicrophoneEnabled(true);
+    await rm.localParticipant.setMicrophoneEnabled(!muted);  // Mute may be pressed while starting
     if (stale()) return await drop();  // ended while the mic was starting: turn it off again
     if (rm.remoteParticipants.size === 0) setState("waiting");
     joinTimer = setTimeout(() => {

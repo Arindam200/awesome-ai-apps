@@ -161,23 +161,30 @@ KEY_FIELDS = (
 MAX_LIST_ITEMS = 20
 
 
-def _is_secret(key: Any) -> bool:
+CARD_WORDS = ("cvc", "cvv", "card_number", "cardnumber", "pan")
+CARD_PARENTS = ("payment", "card", "payment_method", "source")
+
+
+def _is_secret(key: Any, parent: Any = "") -> bool:
     lowered = str(key).lower()
+    if lowered in CARD_WORDS or (lowered == "number" and str(parent).lower() in CARD_PARENTS):
+        return True
     return lowered.endswith("token") or any(word in lowered for word in SECRET_WORDS)
 
 
-def redact(value: Any) -> Any:
+def redact(value: Any, parent: Any = "") -> Any:
     """A copy with the value of every secret-looking field hidden, at any depth.
 
-    A secret field is hidden whole, even when it holds an object or a list.
+    A secret field is hidden whole, even when it holds an object or a list. Card numbers
+    and CVCs count as secrets; card_last4 stays visible.
     """
     if isinstance(value, dict):
         return {
-            k: "(hidden)" if _is_secret(k) and v not in (None, "", [], {}) else redact(v)
+            k: "(hidden)" if _is_secret(k, parent) and v not in (None, "", [], {}) else redact(v, k)
             for k, v in value.items()
         }
     if isinstance(value, list):
-        return [redact(v) for v in value]
+        return [redact(v, parent) for v in value]
     return value
 
 
@@ -256,24 +263,46 @@ def summarize_body(body: Any, budget: int = 600) -> str:
 
 # --------------------------------------------------------------------------- helpers
 def deep_merge(base: Any, patch: dict) -> Any:
-    """Merge `patch` into a copy of `base`. Dotted keys ("payment.cvc") reach nested fields."""
+    """Merge `patch` into a copy of `base`. Dotted keys ("payment.cvc") reach nested fields.
+
+    A number steps into an existing list ("cart.items.0.quantity" or "cart.items[0].quantity"),
+    so lists stay lists.
+    """
     out = copy.deepcopy(base) if isinstance(base, dict) else {}
     for key, value in patch.items():
-        target, parts = out, key.split(".")
+        target, parts = out, split_path(key)
         for part in parts[:-1]:
-            if not isinstance(target.get(part), dict):
+            if isinstance(target, list):
+                target = target[_list_index(target, part, key)]
+                continue
+            if not isinstance(target.get(part), (dict, list)):
                 target[part] = {}
             target = target[part]
         last = parts[-1]
-        if isinstance(value, dict) and isinstance(target.get(last), dict):
+        if isinstance(target, list):
+            target[_list_index(target, last, key)] = value
+        elif isinstance(value, dict) and isinstance(target.get(last), dict):
             target[last] = deep_merge(target[last], value)
         else:
             target[last] = value
     return out
 
 
+def split_path(dotted: str) -> list[str]:
+    """ "cart.items[0].quantity" and "cart.items.0.quantity" both give the same parts."""
+    return re.sub(r"\[(\d+)\]", lambda m: "." + m.group(1), dotted).split(".")
+
+
+def _list_index(items: list, part: str, key: str) -> int:
+    if not part.isdigit() or int(part) >= len(items):
+        raise ValueError(
+            f"{key}: {part!r} is not a position in a list of {len(items)}, nothing was sent"
+        )
+    return int(part)
+
+
 def remove_path(body: Any, dotted: str) -> None:
-    parts, target = dotted.split("."), body
+    parts, target = split_path(dotted), body
     for part in parts[:-1]:
         if isinstance(target, dict):
             target = target.get(part)
@@ -379,6 +408,7 @@ class ApiTester:
                 f"{ep.key} takes a JSON {kind}, not an object, so field changes like "
                 f"{', '.join(scenario.body_patch)} can't be applied. Nothing was sent"
             )
+        deep_merge(base or {}, scenario.body_patch)  # a bad list position fails before sending
 
     def _headers(self, auth: str) -> dict:
         token = {
@@ -533,6 +563,11 @@ class ApiTester:
             raise ValueError(f"payload must be one of {', '.join(WEBHOOK_PAYLOADS)}")
         if not event_type:
             raise ValueError("event_type is needed, e.g. payment.succeeded")
+        if signature == "stale" and not self.settings.webhook_timestamp_header:
+            raise ValueError(
+                "A stale signature can't be tested: WEBHOOK_TIMESTAMP_HEADER is empty, so "
+                "webhooks are signed without a timestamp. Nothing was sent"
+            )
         url = self.settings.webhook_url
         self.check_allowed("POST", url)
         event: dict[str, Any] = {

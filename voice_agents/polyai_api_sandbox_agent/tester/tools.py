@@ -20,7 +20,7 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from .runner import ApiTester, Scenario
+from .runner import ApiTester, Scenario, redact
 
 
 class ScenarioArgs(BaseModel):
@@ -30,8 +30,9 @@ class ScenarioArgs(BaseModel):
     )
     body_changes: str = Field(
         default="",
-        description="JSON object of body fields to set; dotted paths allowed. "
-        'Example: {"cart.items": []} or {"coupon_code": "SPRING25"}',
+        description="JSON object of body fields to set; dotted paths allowed, and a number "
+        'picks a list item. Example: {"cart.items": []}, {"cart.items.0.quantity": 3} '
+        'or {"coupon_code": "SPRING25"}',
     )
     remove_fields: list[str] = Field(
         default_factory=list, description="Dotted body fields to delete, e.g. ['payment.cvc']"
@@ -204,7 +205,7 @@ async def describe_endpoint_text(tester: ApiTester, method: str, path: str) -> s
         lines.append("Path params: " + ", ".join(ep.path_params))
     if ep.example_body:
         sent = "PATCH sends only the fields you set" if ep.method == "PATCH" else "sent by default"
-        lines.append(f"Example body ({sent}): " + json.dumps(ep.example_body)[:600])
+        lines.append(f"Example body ({sent}): " + json.dumps(redact(ep.example_body))[:600])
     if ep.responses:
         lines.append(
             "Documented responses: "
@@ -260,8 +261,8 @@ async def send_webhook_text(
 ) -> str:
     note = ""
     order_id = order_id.strip()
-    if order_id.isdigit():
-        order_id = f"ord_{order_id}"  # "order 1002" said out loud
+    if order_id.isdigit() and tester.is_sandbox:
+        order_id = f"ord_{order_id}"  # "order 1002" said out loud; other APIs keep their ids
     if not order_id and payload != "missing_fields" and tester.is_sandbox:
         order_id, note = await tester.pick_order_for(event_type)
     results = await tester.send_webhook(
