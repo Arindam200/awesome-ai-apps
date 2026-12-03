@@ -107,6 +107,19 @@ class NullClearFirewallMCPTests(unittest.TestCase):
             True,
         )
 
+        with_trailing_notification = (
+            'event: message\n'
+            'data: {"jsonrpc":"2.0","id":9,"result":{"ok":true}}\n\n'
+            'event: message\n'
+            'data: {"jsonrpc":"2.0","method":"notifications/progress","params":{"progress":1}}\n\n'
+        )
+        self.assertEqual(
+            decode_mcp_response(
+                "text/event-stream", with_trailing_notification, request_id=9
+            )["result"]["ok"],
+            True,
+        )
+
     def test_mcp_client_handshake_and_tool_call(self) -> None:
         seen_calls: list[dict[str, object]] = []
 

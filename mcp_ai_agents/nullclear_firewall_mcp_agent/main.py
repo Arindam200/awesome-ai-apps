@@ -151,26 +151,30 @@ def enforce_firewall_policy(
     )
 
 
+def _is_jsonrpc_response(item: Any) -> bool:
+    """Return True if item is a JSON-RPC response envelope (contains result or error)."""
+    return isinstance(item, dict) and ("result" in item or "error" in item)
+
+
 def _select_jsonrpc_message(
     parsed: Any,
     request_id: int | str | None = None,
 ) -> dict[str, Any] | None:
-    """Select a matching JSON-RPC object from a single object or batch array."""
+    """Select a matching JSON-RPC response object from a single object or batch array."""
     if isinstance(parsed, dict):
-        if request_id is None or parsed.get("id") == request_id or "id" not in parsed:
+        if not _is_jsonrpc_response(parsed):
+            return None
+        if request_id is None or parsed.get("id") == request_id:
             return parsed
         return None
     if isinstance(parsed, list):
         if request_id is not None:
             for item in parsed:
-                if isinstance(item, dict) and item.get("id") == request_id:
+                if _is_jsonrpc_response(item) and item.get("id") == request_id:
                     return item
             return None
         for item in parsed:
-            if isinstance(item, dict) and ("result" in item or "error" in item):
-                return item
-        for item in parsed:
-            if isinstance(item, dict):
+            if _is_jsonrpc_response(item):
                 return item
     return None
 
