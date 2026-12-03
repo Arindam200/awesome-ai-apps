@@ -24,6 +24,8 @@ def fresh_data(monkeypatch):
     monkeypatch.setattr(sandbox, "_jitter", no_wait)
     # The app read WEBHOOK_SECRET at import, so pin the module value, not the environment.
     monkeypatch.setattr(sandbox, "WEBHOOK_SECRET", TEST_WEBHOOK_SECRET)
+    # The in-process client addresses the app as sandbox.test, so let that host through.
+    monkeypatch.setattr(sandbox, "ALLOWED_HOSTS", sandbox.ALLOWED_HOSTS | {"sandbox.test"})
     yield
     sandbox.store.reset()
 

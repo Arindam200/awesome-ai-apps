@@ -1,4 +1,5 @@
-"""Other websites open in the browser can't post to the inspector or change the sandbox data."""
+"""Other websites open in the browser can't post to the inspector, change the sandbox data,
+or reach the server at all through a rebound domain name."""
 
 import json
 
@@ -73,3 +74,50 @@ async def test_the_page_and_the_agent_still_get_through(api):
     assert (await api.post("/sandbox/reset", headers=page)).status_code == 200
     assert (await api.post("/inspector/log", json=agent_event, headers=page)).status_code == 200
     assert (await api.post("/inspector/clear", headers=page)).status_code == 200
+
+
+REBOUND = "rebind.evil.example:8000"  # the attacker's domain, now resolving to 127.0.0.1
+
+
+@pytest.mark.parametrize(
+    "method,path",
+    [
+        ("GET", "/inspector/token"),
+        ("GET", "/inspector/events"),
+        ("GET", "/inspector"),
+        ("GET", "/sandbox/state"),
+        ("GET", "/api/orders"),
+        ("POST", "/inspector/log"),
+        ("POST", "/sandbox/shuffle"),
+    ],
+)
+async def test_a_rebound_domain_is_refused_on_every_route(api, method, path):
+    # Rebinding makes Origin and Host agree, so the Host itself has to be checked.
+    headers = {"Host": REBOUND, "Origin": f"http://{REBOUND}"}
+    before = sandbox.store.summary()
+    resp = await api.request(method, path, headers=headers, json={"kind": "message"})
+    assert resp.status_code == 400 and error_code(resp) == "untrusted_host"
+    assert sandbox.store.summary() == before and not sandbox._history
+
+
+@pytest.mark.parametrize("host", ["", "[::1", "localhost.evil.example", "127.0.0.1.nip.io:8000"])
+async def test_a_missing_or_lookalike_host_is_refused(api, host):
+    resp = await api.get("/sandbox/state", headers={"Host": host})
+    assert resp.status_code == 400 and error_code(resp) == "untrusted_host"
+
+
+@pytest.mark.parametrize(
+    "host", ["localhost:8000", "LOCALHOST:8000", "127.0.0.1:8000", "[::1]:8000"]
+)
+async def test_the_local_page_still_works_under_every_local_name(api, host):
+    page = {"Host": host, "Origin": f"http://{host.lower()}"}
+    assert (await api.get("/sandbox/state", headers={"Host": host})).status_code == 200
+    assert (await api.post("/sandbox/shuffle", headers=page)).status_code == 200
+    resp = await api.post("/inspector/log", json={"kind": "message"}, headers=page)
+    assert resp.status_code == 200
+
+
+async def test_another_local_port_is_still_a_different_site(api):
+    page = {"Host": "localhost:8000", "Origin": "http://localhost:3000"}
+    resp = await api.post("/sandbox/reset", headers=page)
+    assert resp.status_code == 403 and error_code(resp) == "cross_site_request"

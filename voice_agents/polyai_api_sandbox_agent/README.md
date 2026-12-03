@@ -36,6 +36,8 @@ uv run agent.py dev
 
 **4. Open http://localhost:8000, press Start call and talk.**
 
+The server answers only to `localhost`, `127.0.0.1` and `::1`, and refuses changes sent by other websites. Serving it under another name, such as a container or a LAN address? Start it with `SANDBOX_ALLOWED_HOSTS=that-name` set.
+
 Keep both terminals running while you talk.
 
 ## 🗣️ Things to say

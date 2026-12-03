@@ -63,6 +63,44 @@ def _openapi_with_sandbox_flag() -> dict:
 
 app.openapi = _openapi_with_sandbox_flag
 
+# The host names this server answers to. A website can point its own domain at 127.0.0.1
+# (DNS rebinding) and then talk to this server as if it were the same site, reading the
+# inspector, its LiveKit tokens and the data. Requests addressed to any other name are refused.
+# Serving the sandbox under another name (a container, a LAN address)? Add it, comma-separated.
+ALLOWED_HOSTS = {"localhost", "127.0.0.1", "::1"} | {
+    h.strip().lower() for h in os.getenv("SANDBOX_ALLOWED_HOSTS", "").split(",") if h.strip()
+}
+
+
+def _hostname(host_header: str) -> str | None:
+    """The host name in a Host header: no port, no IPv6 brackets, lowercase."""
+    try:
+        return urlsplit("//" + host_header).hostname
+    except ValueError:  # malformed, such as "[::1"
+        return None
+
+
+class LocalHostsOnly:
+    """ASGI middleware: answer only requests whose Host is one of ALLOWED_HOSTS."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            host = dict(scope["headers"]).get(b"host", b"").decode("latin-1")
+            if _hostname(host) not in ALLOWED_HOSTS:
+                message = (
+                    f"This sandbox only answers to {', '.join(sorted(ALLOWED_HOSTS))}. "
+                    "Add other host names to SANDBOX_ALLOWED_HOSTS."
+                )
+                response = JSONResponse(_error_body("untrusted_host", message, []), status_code=400)
+                return await response(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(LocalHostsOnly)
+
 
 # --------------------------------------------------------------------------- errors
 class ApiError(Exception):
@@ -788,7 +826,8 @@ def same_site_only(request: Request) -> None:
     is refused too.
     """
     origin = request.headers.get("origin")
-    if origin is not None and urlsplit(origin).netloc != request.headers.get("host"):
+    host = (request.headers.get("host") or "").lower()
+    if origin is not None and urlsplit(origin).netloc.lower() != host:
         raise ApiError(403, "cross_site_request", "Requests from other websites are refused")
 
 
