@@ -11,7 +11,7 @@ A coding agent is one worker. A software factory is the line around the workers:
 - **Sealed scenarios**: every third scenario is scored but never turned into feedback, so you always have one honest number
 - **A real coding agent**: DeepSeek V4.1 Flash writes the code and its own unit tests with `list_files`, `read_file`, `write_file`, `run_tests` and `run_app`, reproduces each QA symptom as a failing test before fixing it, and gets interrupted if it repeats the same commands without changing anything
 - **Shift-left checks**: `ruff` and the builder's unit tests must pass before any judge tokens are spent
-- **Sandboxed clean rooms**: each scenario runs in a fresh folder inside a sandbox: on macOS, `sandbox-exec` with no network, no writes outside the folder and no reads in your home folder; elsewhere, Docker with no network, no capabilities and a non-root user. It refuses to run model-written code unsandboxed unless you opt in
+- **Sandboxed clean rooms**: each scenario runs in a fresh folder inside a sandbox: on macOS, a deny-by-default `sandbox-exec` profile with no network, no programs but Python, no writes outside the folder and no reads in your home folder; elsewhere, Docker with no network, no capabilities and a non-root user. It refuses to run model-written code unsandboxed unless you opt in
 - **Satisfaction, not green**: GLM-5.3 Flash judges each trajectory against the spec in two passes: first it checks the scenario itself, recomputing every expected value, then it judges the program. Scenarios that contradict the spec are flagged and left out of the score
 - **Hard gates**: a hang or a crash in any scenario blocks shipping whatever the score, and is reported back by command name only, so even sealed scenarios can report one without leaking inputs
 - **Symptoms-only feedback**: failed scenarios come back to the builder as short bug reports, never as the scenario itself
@@ -199,7 +199,7 @@ The factory runs code that no human has read: the builder's `app.py`, its unit t
 
 | Mode | Where | What the code can't do |
 |---|---|---|
-| `auto` (default) | macOS `sandbox-exec` | use the network, write outside its run folder, read your home folder (except the run folder and the Python install) |
+| `auto` (default) | macOS `sandbox-exec`, deny by default | use the network, talk to other apps (no `open`, `osascript` or keychain), start any program but Python, write outside its run folder, read your home folder (except the run folder and the Python install) |
 | `docker` | `python:3.12-slim` | use the network, gain capabilities or privileges, write outside `/w` and `/tmp`, run as root, use more than 512 MB, 1 CPU or 128 processes |
 | `none` | plain subprocess | nothing is blocked. Requires `FACTORY_ALLOW_UNSANDBOXED=1` |
 

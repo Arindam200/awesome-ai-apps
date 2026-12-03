@@ -6,8 +6,9 @@ folder that holds a copy of the code. FACTORY_SANDBOX picks the sandbox:
 
 - auto (default): seatbelt on macOS. Anywhere else the factory refuses to start
   and asks you to choose docker, so nothing runs unsandboxed by accident.
-- seatbelt: macOS `sandbox-exec`. No network, writes only inside the run folder,
-  and no reads in your home folder except the run folder and the Python install.
+- seatbelt: macOS `sandbox-exec`, deny by default. No network, no IPC to other
+  apps, no programs but Python, writes only inside the run folder, and no reads
+  in your home folder except the run folder and the Python install.
 - docker: `python:3.12-slim` with no network, no capabilities, a read-only root
   filesystem, your uid instead of root, and capped memory, CPU and processes.
   Closer to Stripe's devboxes, which are cut off from production and the internet.
@@ -87,18 +88,36 @@ def _quote(p: Path) -> str:
     return '"' + str(p).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def _pythons() -> set[Path]:
+    """This Python and its siblings (python, python3, python3.12), as links and as real files."""
+    found = {Path(os.path.abspath(sys.executable)), Path(sys.executable).resolve()}
+    for p in Path(sys.prefix, "bin").glob("python*"):
+        found |= {Path(os.path.abspath(p)), p.resolve()}
+    return found
+
+
 def _seatbelt_profile(room: Path) -> str:
-    """macOS sandbox profile: no network, write only the room, read nothing private but the room and Python."""
+    """macOS sandbox profile. Deny by default, then allow only what a stdlib Python program needs.
+
+    No network, no mach or Apple Event IPC (so no `open`, `osascript` or keychain), no programs
+    but Python (a test may still start `python app.py`), writes only inside the room, and no
+    reading file contents in your home folder, temp folders or external volumes except the room
+    and the Python install.
+    """
     home = Path.home().resolve()
-    python_dirs = {Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve()}
+    python_dirs = {Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve(), Path(sys.exec_prefix).resolve()}
     reads = " ".join(f"(subpath {_quote(p)})" for p in sorted({room, *python_dirs}))
+    pythons = " ".join(f"(literal {_quote(p)})" for p in sorted(_pythons()))
     return f"""(version 1)
-(allow default)
-(deny network*)
-(deny file-write*)
+(deny default)
+(allow process-fork)
+(allow process-exec {pythons})
+(allow signal (target same-sandbox))
+(allow sysctl-read)
+(allow file-read*)
+(deny file-read-data (subpath {_quote(home)}) (subpath "/private/var/folders") (subpath "/Volumes"))
+(allow file-read-data {reads})
 (allow file-write* (subpath {_quote(room)}) (literal "/dev/null"))
-(deny file-read* (subpath {_quote(home)}) (subpath "/private/var/folders") (subpath "/Volumes"))
-(allow file-read* (literal {_quote(home)}) {reads})
 """
 
 
@@ -107,7 +126,8 @@ def run_python(args: list[str], cwd: Path, timeout: int = 10) -> Result:
     cwd = cwd.resolve()
     sandbox = mode()
     env = {
-        "PATH": os.environ.get("PATH", ""),
+        # `python3` in a test resolves to this Python, the only interpreter the seatbelt lets run.
+        "PATH": os.pathsep.join([str(Path(sys.executable).parent), os.environ.get("PATH", "")]),
         "HOME": str(cwd),
         "TMPDIR": str(cwd / ".tmp"),
         "LANG": "C.UTF-8",
