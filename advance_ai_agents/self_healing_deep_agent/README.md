@@ -16,7 +16,7 @@ It runs on [LangChain Deep Agents](https://docs.langchain.com/oss/python/deepage
 - **Knows when not to**: retries HTTP 429s, corrects its own bad arguments after a 404, and stops on an expired key (401) with a clear message for a person
 - **Catches silent failures**: output contracts flag a tool that "worked" but returned the wrong thing
 - **A dedicated repair sub-agent**: the `tool-fixer` works in its own context, so the main agent's stays small
-- **Guardrails on every patch**: tools/ allowlist, syntax check, backup, isolated pytest, replay of the failed call, rollback, 2 attempts per tool
+- **Guardrails on every patch**: tools/ allowlist, syntax check, a scope check (only listed parsing helpers may be added; no `eval`, `open`, `str.format` or dunder tricks), backup, isolated pytest and replay of the failed call without API keys in their environment, rollback, 2 attempts per tool
 - **Read-only filesystem**: the agent can read tools, tests and failure reports, but `repair_tool` is the only way to change code
 - **Benchmark included**: 9 situations, same task and harness, scored on outcome and on whether it touched only what it should
 - **Plain baseline included**: the same task on a default Deep Agent, to see what goes wrong without the healing layer
@@ -57,7 +57,7 @@ It runs on [LangChain Deep Agents](https://docs.langchain.com/oss/python/deepage
 2. If the call fails, simple rules sort the failure by its HTTP status and where the error came from. The model doesn't guess here.
 3. For a **CODE_BUG**, the middleware writes a failure report to `failures/<tool>.md`. It holds the error, the arguments, the traceback, the values at the crashing line, the HTTP calls the tool made, the source and the failing tests.
 4. The main agent hands the bug to the `tool-fixer` sub-agent through Deep Agents' `task` tool.
-5. The fixer reads the report and calls `repair_tool` with small find/replace edits. The patch is syntax-checked, backed up, tested with pytest and replayed on the failed call in a separate process. If anything fails, it's rolled back.
+5. The fixer reads the report and calls `repair_tool` with small find/replace edits. The patch is syntax-checked and scope-checked, backed up, tested with pytest and replayed on the failed call in a separate process that gets no API keys. If anything fails, it's rolled back.
 6. After `REPAIR VERIFIED`, the main agent repeats the exact call and finishes the report.
 
 The model does the thinking: it finds the root cause, writes the patch, corrects arguments and explains what a person must do. The rules only decide which of those paths applies.
@@ -174,6 +174,8 @@ Without the healing layer, most failures end the whole run: by default, LangGrap
 - These are realistic but small bugs. The agent is only as good as the tests and contracts, because they decide what "fixed" means.
 - The mock API is local, so network time is tiny.
 - In a real project, let it patch on a branch or in a sandbox, and have a person review the diff before it ships.
+- Outside data reaches the fixer. The failure report includes HTTP response bodies and runtime values, and the fixer writes code from it. Here every response comes from the local mock API. Against a real API, a hostile response could try to steer the patch. The scope check stops the obvious payloads (`import os`, `eval`, `__import__`, dunder and format-string tricks), and the checks run without API keys in their environment, but none of this is a sandbox. A patch can still use what the tool file already has: a tool that imports `Path` can read any file your user can read, `.env` included, and `get_json` can send data to the provider's host. A kept patch also runs inside the agent's process, which holds the key. Before pointing it at an API you don't control, run it in a container that holds only the project and a scoped key, or have a person approve each patch.
+- The live view is local only. `app.py` answers only requests for `127.0.0.1` or `localhost`, and starts runs only from same-origin JSON requests, so other websites can't start runs on your key.
 
 ## 🎬 Recorded Runs
 
@@ -185,11 +187,12 @@ Every run writes `runs/<run>/events.jsonl`: each tool call, failure and its labe
 uv run pytest
 ```
 
-26 tests, no model calls. They cover:
+36 tests, no model calls. They cover:
 - each tool's own tests
-- every guardrail: allowlist, open-bug rule, syntax check, rollback, repair budget, repairs of one tool taking turns, and rollback when the checks can't even start
+- every guardrail: allowlist, open-bug rule, syntax check, scope check, rollback, repair budget, repairs of one tool taking turns, rollback when the checks can't even start, and checks that run without secrets
 - the failure sorting: 429 retried, 401 needs a human, 404 is a bad argument, wrong output is a code bug, and a tool file that doesn't compile is a code bug
 - the benchmark's check: every model's cost must match the API data, not just the total
+- the live view server: it refuses other hosts and cross-site requests
 
 The tests swap tool files in and out, and put your own versions back afterwards.
 
