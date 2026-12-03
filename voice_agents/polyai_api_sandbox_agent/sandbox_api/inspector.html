@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice API Sandbox</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.24.1/dist/livekit-client.umd.min.js"></script>
+<style>
+  :root {
+    --page: #F6F6F4; --card: #FFFFFF; --line: #E7E7E4; --fill: #F2F2F0; --fill2: #E9E9E6;
+    --text: #111111; --muted: #6B6B68; --faint: #A3A3A0; --ink: #111111;
+    --ok: #18864B; --ok-bg: #E9F6EE; --warn: #A5650B; --warn-bg: #FDF3E3; --bad: #C93A3A; --bad-bg: #FCEBEB;
+    --get: #2453B8; --get-bg: #EAF1FF; --post: #5B3BB8; --post-bg: #EEE9FF;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--page); color: var(--text); font: 15px/1.5 Inter, system-ui, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---- top bar */
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--line); flex: none; }
+  .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--ink); display: grid; place-items: center; flex: none; }
+  header h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--muted); background: var(--card); white-space: nowrap; }
+  .chip b { color: var(--text); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  .dot.on { background: var(--ok); }
+  .ghost { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 13px; font-size: 13px; color: var(--text); }
+  .ghost:hover { background: var(--fill); }
+
+  /* ---- layout */
+  .wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(270px, 22%) minmax(0, 1fr); }
+  aside, main { min-width: 0; }
+  aside { background: var(--card); border-right: 1px solid var(--line); padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; }
+  .lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+  .api { border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .api .name { font-weight: 650; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 11px; font-weight: 600; color: var(--ok); background: var(--ok-bg); border-radius: 6px; padding: 1px 7px; }
+  .api .url { font: 12.5px var(--mono); color: var(--muted); margin-top: 2px; word-break: break-all; }
+  .api .hint { font-size: 12.5px; color: var(--muted); margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  code { font-family: var(--mono); font-size: 11.5px; background: var(--fill); padding: 1px 5px; border-radius: 5px; }
+  .eps { display: flex; flex-direction: column; gap: 2px; }
+  .ep { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 9px; font: 12.5px var(--mono); transition: background .2s, color .2s; min-width: 0; }
+  .ep .p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .m { font: 700 10.5px var(--mono); min-width: 42px; text-align: center; border-radius: 5px; padding: 2px 4px; flex: none; }
+  .m.GET { background: var(--get-bg); color: var(--get); } .m.POST { background: var(--post-bg); color: var(--post); }
+  .m.PUT, .m.PATCH { background: var(--warn-bg); color: var(--warn); }
+  .m.DELETE { background: var(--bad-bg); color: var(--bad); }
+  .ep .lock { margin-left: auto; font-family: Inter, sans-serif; font-size: 11px; color: var(--faint); white-space: nowrap; flex: none; }
+  .ep.active { background: var(--ink); color: #fff; }
+  .ep.active .m { background: #fff; color: var(--ink); }
+  .ep.active .lock { color: #CFCFCC; }
+  .ep.hit { background: var(--fill2); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .st { background: var(--fill); border-radius: 10px; padding: 9px 11px; }
+  .st b { font-size: 18px; display: block; font-variant-numeric: tabular-nums; }
+  .st span { font-size: 11.5px; color: var(--muted); }
+  .tri { display: flex; gap: 6px; margin-top: 6px; }
+  .tri div { flex: 1; border-radius: 8px; padding: 5px 8px; font-size: 11.5px; }
+  .tri b { font-size: 15px; display: block; font-variant-numeric: tabular-nums; }
+  .s2 { color: var(--ok); background: var(--ok-bg); } .s4 { color: var(--warn); background: var(--warn-bg); }
+  .s5 { color: var(--bad); background: var(--bad-bg); } .s0 { color: var(--muted); background: var(--fill); }
+  .data { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow .3s; }
+  .data.flash { box-shadow: 0 0 0 3px var(--get-bg); }
+  .data .st span i { font-style: normal; }
+  .ost { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ost span { font-size: 11.5px; border-radius: 6px; padding: 2px 7px; background: var(--fill); color: var(--muted); white-space: nowrap; }
+  .ost b { color: var(--text); font-weight: 600; }
+  .dfoot { font-size: 12px; color: var(--muted); }
+  .btns { display: flex; gap: 8px; }
+  .btns .ghost { flex: 1; font-weight: 600; }
+  .btns .ghost:disabled { opacity: .5; cursor: default; }
+  .apibar { display: none; }
+  .apibody { display: flex; flex-direction: column; gap: 22px; }
+
+  /* ---- main: the conversation */
+  main { position: relative; min-height: 0; display: flex; flex-direction: column; }
+  .feed { flex: 1; overflow-y: auto; padding: 28px 24px 130px; }
+  .inner { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .placeholder { position: absolute; inset: 0 0 100px; display: grid; place-items: center; text-align: center; color: var(--muted); pointer-events: none; padding: 24px; }
+  .placeholder b { display: block; color: var(--text); font-size: 17px; font-weight: 600; margin: 12px 0 4px; }
+  .placeholder .ic { width: 52px; height: 52px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; margin: 0 auto; }
+  .msg { max-width: 78%; padding: 10px 15px; border-radius: 16px; font-size: 14.5px; animation: in .3s ease both; }
+  .msg .who { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; opacity: .6; margin-bottom: 2px; }
+  .msg.user { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 5px; }
+  .msg.assistant { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 5px; }
+  .msg.pending { opacity: .75; }
+  .typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .35; animation: blink 1s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 50% { opacity: 1; } }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; animation: in .3s ease both; }
+  .step .h { display: flex; align-items: center; gap: 10px; padding: 10px 14px; min-width: 0; }
+  .step .ic { width: 20px; height: 20px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 11px; color: #fff; background: var(--ink); }
+  .step.running .ic { background: transparent; border: 2.5px solid var(--fill2); border-top-color: var(--ink); animation: spin .8s linear infinite; }
+  .step.error .ic { background: var(--bad); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .step .fn { font: 600 13px var(--mono); }
+  .step .t { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .step .ep2 { margin-left: auto; font: 12.5px var(--mono); display: flex; gap: 6px; align-items: center; min-width: 0; }
+  .step .ep2 .p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .step .note { padding: 0 14px 10px 44px; font-size: 13px; color: var(--muted); white-space: pre-wrap; }
+  .rq { border-top: 1px solid #F0F0EE; cursor: pointer; }
+  .rq .r { display: grid; grid-template-columns: minmax(0, 1fr) 58px 68px 14px; gap: 10px; align-items: center; padding: 9px 14px; font-size: 13.5px; }
+  .rq .sc { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .rq .d { color: var(--muted); font-size: 12.5px; font-weight: 400; }
+  .rq .d.bad { color: var(--bad); font-family: var(--mono); font-size: 12px; }
+  .badge { font: 700 12.5px var(--mono); text-align: center; border-radius: 7px; padding: 3px 0; }
+  .ms { font: 12.5px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+  .ms.slow { color: var(--warn); }
+  .chev { color: var(--faint); transition: transform .2s; }
+  .rq.open .chev { transform: rotate(90deg); }
+  .bodies { display: none; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px 12px; }
+  .rq.open .bodies { display: grid; }
+  .bodies label { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; color: var(--muted); }
+  .bodies pre { margin: 4px 0 0; background: var(--fill); border-radius: 9px; padding: 9px; font: 11.5px/1.45 var(--mono); overflow: auto; max-height: 220px; }
+
+  /* ---- bottom call bar */
+  .bar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+         background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px; box-shadow: 0 8px 28px rgba(0,0,0,.07); z-index: 5; }
+  .mic { position: relative; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--ink); display: grid; place-items: center; }
+  .mic:hover { background: #2a2a2a; }
+  .mic:disabled { opacity: .5; cursor: default; }
+  .bar.idle { padding: 7px 18px 7px 7px; }
+  .bar .label { font-size: 14px; font-weight: 600; }
+  .status { display: none; align-items: center; gap: 10px; padding: 0 14px 0 6px; min-width: 150px; }
+  .orbit { position: relative; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; }
+  .orbit::before { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(from 0deg, #7AA7FF, #B98CFF, #FF8FB8, #FFC27A, #7AA7FF); animation: spin 3s linear infinite; opacity: .35; transition: opacity .3s; }
+  .orbit::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ink); }
+  .orbit svg { position: relative; z-index: 1; }
+  .bar.listening .orbit::before, .bar.speaking .orbit::before { opacity: 1; }
+  .bar.speaking .orbit::before { animation-duration: 1.2s; filter: blur(.5px); }
+  .bar.thinking .orbit::before { opacity: .7; animation-duration: .9s; }
+  .status .st1 { font-size: 14px; font-weight: 600; }
+  .status .st2 { font-size: 11.5px; color: var(--muted); }
+  .round { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--fill); display: none; place-items: center; }
+  .round:hover { background: var(--fill2); }
+  .round.on { background: var(--ink); border-color: var(--ink); }
+  .round.end { background: var(--bad); border-color: var(--bad); }
+  .bar.live .status, .bar.live .round { display: flex; }
+  .bar.live .round { display: grid; }
+  .bar.live .mic, .bar.live .label { display: none; }
+  .toast { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 13px; border-radius: 10px; padding: 8px 13px; max-width: min(520px, 90%); text-align: center; display: none; z-index: 6; }
+  .toast.show { display: block; animation: in .25s ease both; }
+  .toast code { background: #2b2b2b; color: #fff; }
+
+  /* ---- responsive */
+  @media (max-width: 900px) {
+    header { padding: 12px 16px; } header .sub, .chip.model { display: none; }
+    .wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    body { overflow-x: hidden; }
+    aside { border-right: 0; border-bottom: 1px solid var(--line); padding: 0; gap: 0; max-height: 60vh; }
+    .apibar { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--card); border: 0; padding: 12px 16px; text-align: left; }
+    .apibar .t { font-weight: 600; } .apibar .c { color: var(--muted); font-size: 13px; margin-left: auto; }
+    .apibody { display: none; padding: 0 16px 16px; flex-direction: column; gap: 18px; }
+    aside.open .apibody { display: flex; }
+    .feed { padding: 18px 14px 120px; }
+    .msg { max-width: 92%; }
+    .rq .r { grid-template-columns: minmax(0, 1fr) 50px 60px; } .rq .chev { display: none; }
+    .bodies { grid-template-columns: 1fr; }
+    .step .ep2 .p { max-width: 140px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></div>
+  <div><h1>Voice API Sandbox</h1><div class="sub">Talk to your API</div></div>
+  <div class="right">
+    <span class="chip model">Model <b>PolyAI Dialog-RSN-1</b></span>
+    <span class="chip"><span class="dot" id="dot"></span><span id="conn">connecting</span></span>
+    <button class="ghost" id="clear">Clear</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <aside id="aside">
+    <button class="apibar" id="apibar"><span class="t" id="apibarName">API under test</span><span class="c" id="apibarCount"></span><span>▾</span></button>
+    <div class="apibody">
+      <div>
+        <div class="lbl">API UNDER TEST</div>
+        <div class="api">
+          <div class="name"><span id="apiName">Loading…</span><span class="tag" id="apiTag" style="display:none">sandbox</span></div>
+          <div class="url" id="apiUrl"></div>
+          <div class="hint">Testing your own API? Set <code>TARGET_BASE_URL</code> and <code>OPENAPI_SPEC</code> in <code>.env</code>, then restart.</div>
+        </div>
+      </div>
+      <div id="dataBox" style="display:none">
+        <div class="lbl">SANDBOX DATA</div>
+        <div class="data" id="data">
+          <div class="stats">
+            <div class="st"><b id="dProducts">-</b><span>products · <i id="dSold">0</i> sold out</span></div>
+            <div class="st"><b id="dOrders">-</b><span>orders</span></div>
+          </div>
+          <div class="ost" id="dStatus"></div>
+          <div class="dfoot" id="dHooks"></div>
+          <div class="btns"><button class="ghost" id="dReset" title="Back to the starting data">Reset</button><button class="ghost" id="dShuffle" title="New random stock, prices and orders">Shuffle</button></div>
+        </div>
+      </div>
+      <div>
+        <div class="lbl">ENDPOINTS</div>
+        <div class="eps" id="eps"></div>
+      </div>
+      <div>
+        <div class="lbl">THIS SESSION</div>
+        <div class="stats">
+          <div class="st"><b id="n">0</b><span>requests</span></div>
+          <div class="st"><b id="p50">-</b><span>median latency</span></div>
+        </div>
+        <div class="tri"><div class="s2"><b id="n2">0</b>2xx</div><div class="s4"><b id="n4">0</b>4xx</div><div class="s5"><b id="n5">0</b>5xx</div></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="placeholder" id="placeholder">
+      <div>
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B6B68" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+        <b>Talk to your API</b>
+        Press the mic and ask, for example: "Test checkout with an expired token."
+      </div>
+    </div>
+    <div class="feed" id="feed"><div class="inner" id="chat"></div></div>
+
+    <div class="toast" id="toast"></div>
+    <div class="bar idle" id="bar">
+      <button class="mic" id="mic" title="Start a call">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <span class="label" id="micLabel">Start call</span>
+      <div class="status">
+        <div class="orbit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+        <div><div class="st1" id="st1">Connecting</div><div class="st2" id="st2">Joining the call</div></div>
+      </div>
+      <button class="round" id="mute" title="Mute">
+        <svg id="muteIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button class="round end" id="end" title="End call">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const LK = window.LivekitClient;
+let latencies = [], counts = {2: 0, 4: 0, 5: 0}, tools = {}, runningTool = null, lastTool = null;
+let room = null, muted = false, agentState = "idle", endpoints = [], joinTimer = null;
+let callId = 0;  // bumped by every start and end, so a cancelled start can tell it's stale
+
+const STATES = {
+  connecting:   ["Connecting", "Joining the call"],
+  waiting:      ["Waiting", "for the agent to join"],
+  initializing: ["Starting", "the agent is getting ready"],
+  listening:    ["Listening", "go ahead and talk"],
+  thinking:     ["Thinking", "working on it"],
+  speaking:     ["Speaking", "Dialog-RSN-1 is answering"],
+  idle:         ["Listening", "go ahead and talk"],
+};
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+function pretty(v) { return v == null ? "(none)" : esc(typeof v === "string" ? v : JSON.stringify(v, null, 2)); }
+function toast(html, ms = 6000) { const t = $("toast"); t.innerHTML = html; t.classList.add("show"); clearTimeout(toast.h); if (ms) toast.h = setTimeout(() => t.classList.remove("show"), ms); }
+function scrollDown() { const f = $("feed"); f.scrollTop = f.scrollHeight; }
+function showPlaceholder(on) { $("placeholder").style.display = on ? "grid" : "none"; }
+
+// ---- the API under test (sidebar)
+async function loadApi() {
+  try {
+    const r = await fetch("/inspector/api"); const a = await r.json();
+    const title = a.title ? (a.sandbox ? a.title.replace(/\s*\(sandbox\)\s*$/i, "") : a.title) : "Couldn't load the spec";
+    $("apiName").textContent = title;
+    $("apiUrl").textContent = a.error ? a.error : a.base_url;
+    $("apiTag").style.display = a.sandbox ? "inline-block" : "none";
+    if (!a.sandbox) $("dataBox").style.display = "none";
+    window.isSandbox = !!a.sandbox;
+    endpoints = (a.endpoints || []).map((e) => ({...e, re: new RegExp("^" + e.path.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\\?\{[^/]+?\\?\}/g, "[^/]+") + "/?$")}));
+    $("eps").innerHTML = endpoints.map((e, i) =>
+      `<div class="ep" id="ep${i}" title="${esc(e.summary)}"><span class="m ${esc(e.method)}">${esc(e.method)}</span><span class="p">${esc(e.path)}</span>${e.auth ? '<span class="lock">🔒 auth</span>' : ""}</div>`).join("");
+    $("apibarName").textContent = a.title ? title : "API under test";
+    $("apibarCount").textContent = endpoints.length ? `${endpoints.length} endpoints` : "";
+  } catch { $("apiName").textContent = "Couldn't reach the server"; }
+}
+function findEndpoint(method, path) {
+  if (!method || !path) return -1;
+  path = "/" + String(path).replace(/^\/+/, "").split("?")[0];
+  let i = endpoints.findIndex((e) => e.method === method.toUpperCase() && e.re.test(path));
+  if (i < 0) i = endpoints.findIndex((e) => e.method === method.toUpperCase() && e.path.endsWith(path.replace(/\/$/, "")));
+  return i;
+}
+function markEndpoint(i, cls, on) { const el = $("ep" + i); if (el) el.classList.toggle(cls, on); if (el && on && cls === "active") el.scrollIntoView({block: "nearest"}); }
+
+// ---- stats
+function updateStats() {
+  $("n").textContent = latencies.length;
+  for (const k of [2, 4, 5]) $("n" + k).textContent = counts[k];
+  if (latencies.length) {
+    const s = [...latencies].sort((a, b) => a - b), m = s.length >> 1;
+    $("p50").textContent = Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) + " ms";  // median
+  }
+  else $("p50").textContent = "-";
+}
+
+// ---- the conversation
+// Transcripts arrive when a turn is finished, but tool calls can start earlier. So when someone
+// starts speaking we drop a placeholder bubble at that point, and the transcript fills it later.
+let pending = {user: [], assistant: []};
+function bubble(role) {
+  const el = document.createElement("div");
+  el.className = "msg " + role;
+  el.innerHTML = `<div class="who">${role === "user" ? "YOU" : "AGENT"}</div><span class="body"></span>`;
+  return el;
+}
+function startSpeaking(role) {
+  showPlaceholder(false);
+  if (pending[role].length) return;                       // one placeholder per turn is enough
+  const el = bubble(role); el.classList.add("pending");
+  el.querySelector(".body").innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+  $("chat").appendChild(el); scrollDown();
+  pending[role].push(el);
+  setTimeout(() => { if (el.classList.contains("pending")) { el.remove(); pending[role] = pending[role].filter((x) => x !== el); } }, 25000);
+}
+function addMessage(e) {
+  showPlaceholder(false);
+  const role = e.role === "user" ? "user" : "assistant";
+  const el = pending[role].shift() || bubble(role);
+  el.classList.remove("pending");
+  el.querySelector(".body").textContent = e.text;
+  if (!el.isConnected) $("chat").appendChild(el);
+  scrollDown();
+}
+
+function parseArgs(a) { try { return typeof a === "string" ? JSON.parse(a) : (a || {}); } catch { return {}; } }
+function toolSummary(name, a) {
+  if (name === "send_webhook") return [a.event_type, a.signature && a.signature !== "valid" ? a.signature + " signature" : "", a.payload && a.payload !== "normal" ? a.payload.replace("_", " ") : "", a.replay ? "+ replay" : ""].filter(Boolean).join(", ");
+  if (name === "sandbox_data") return a.action === "status" ? "checking the data" : (a.action || "") + " data";
+  if (Array.isArray(a.scenarios)) return `${a.scenarios.length} scenario${a.scenarios.length === 1 ? "" : "s"}`;
+  if (a.samples) return `${a.samples} samples`;
+  if (name === "list_endpoints") return "reading the spec";
+  if (name === "describe_endpoint") return "reading the spec";
+  if (a.cases) return `${a.cases.length} deliveries`;
+  return "";
+}
+
+function newStep(name, args, callId) {
+  showPlaceholder(false);
+  const a = parseArgs(args), hook = name === "send_webhook" ? endpoints.find((e) => e.method === "POST" && /webhook/i.test(e.path)) : null;
+  const method = String(a.method || (hook ? "POST" : "")).toUpperCase(), path = a.path || (hook ? hook.path : "");
+  const el = document.createElement("div");
+  el.className = "step running";
+  el.innerHTML = `<div class="h"><span class="ic"></span><span class="fn">${esc(name)}</span><span class="t">${esc(toolSummary(name, a))}</span>
+    ${path ? `<span class="ep2"><span class="m ${esc(method)}">${esc(method)}</span><span class="p">${esc(path.startsWith("/") ? path : "/" + path)}</span></span>` : ""}</div>`;
+  $("chat").appendChild(el); scrollDown();
+  const t = {el, done: false, ep: findEndpoint(method, path), requests: 0};
+  if (callId) tools[callId] = t;
+  if (t.ep >= 0) markEndpoint(t.ep, "active", true);
+  return t;
+}
+
+function toolEvent(e) {
+  let t = tools[e.call_id];
+  if (e.phase === "started") {
+    if (t) return;
+    t = newStep(e.name, e.arguments, e.call_id);
+    runningTool = lastTool = t;
+  } else if (e.phase === "ended") {
+    if (!t || t.done) return;
+    t.done = true;
+    t.el.classList.remove("running");
+    if (e.status === "error") t.el.classList.add("error");
+    t.el.querySelector(".ic").textContent = e.status === "error" ? "!" : "✓";
+    if (!t.requests && e.result) {   // tools that only read the spec: show a short note
+      const n = document.createElement("div"); n.className = "note";
+      n.textContent = e.result.split("\n").slice(0, 3).join("\n") + (e.result.split("\n").length > 3 ? "\n…" : "");
+      t.el.appendChild(n);
+    }
+    if (t.ep >= 0) markEndpoint(t.ep, "active", false);
+    if (runningTool === t) runningTool = null;
+  }
+}
+
+function addRequest(e) {
+  showPlaceholder(false);
+  const k = e.status ? Math.floor(e.status / 100) : 0, cls = "s" + (k === 3 ? 2 : k);
+  if (e.status) counts[k] = (counts[k] || 0) + 1;
+  latencies.push(e.ms); updateStats();
+  let path = e.url; try { const u = new URL(e.url); path = u.pathname; } catch {}
+  const target = runningTool || newStep("request", JSON.stringify({method: e.method, path}), null);
+  target.requests++;
+  const detail = e.error_message ? `${esc(e.error_code)}: ${esc(e.error_message)}` : esc(e.verdict || "");
+  const row = document.createElement("div");
+  row.className = "rq";
+  row.innerHTML = `
+    <div class="r">
+      <div class="sc">${esc(e.scenario)} <span class="d">· ${detail}</span>${e.fields?.length ? ` <span class="d bad">${e.fields.map(esc).join(", ")}</span>` : ""}</div>
+      <div class="badge ${cls}">${esc(e.status ?? "ERR")}</div>
+      <div class="ms ${e.ms > 500 ? "slow" : ""}">${esc(e.ms)} ms</div>
+      <div class="chev">›</div>
+    </div>
+    <div class="bodies">
+      <div><label>REQUEST BODY</label><pre>${pretty(e.request_body)}</pre></div>
+      <div><label>RESPONSE BODY</label><pre>${pretty(e.response_body)}</pre></div>
+    </div>`;
+  row.onclick = () => row.classList.toggle("open");
+  target.el.appendChild(row); scrollDown();
+  if (!runningTool) { target.el.classList.remove("running"); target.el.querySelector(".ic").textContent = "✓"; }
+  const i = findEndpoint(e.method, path);
+  if (i >= 0 && i !== target.ep) { markEndpoint(i, "hit", true); setTimeout(() => markEndpoint(i, "hit", false), 1200); }
+}
+
+function reset() {
+  latencies = []; counts = {2: 0, 4: 0, 5: 0}; tools = {}; runningTool = lastTool = null; pending = {user: [], assistant: []};
+  document.querySelectorAll(".ep.active, .ep.hit").forEach((el) => el.classList.remove("active", "hit"));
+  updateStats(); $("chat").innerHTML = ""; showPlaceholder(true);
+}
+
+// ---- sandbox data (live counts, Reset and Shuffle)
+const STATUS_WORDS = {pending_payment: "pending", payment_failed: "payment failed"};
+function showData(d, flash) {
+  if (!d || d.products == null || window.isSandbox === false) return;
+  $("dataBox").style.display = "block";
+  $("dProducts").textContent = d.products; $("dSold").textContent = d.out_of_stock; $("dOrders").textContent = d.orders;
+  $("dStatus").innerHTML = Object.entries(d.orders_by_status || {}).map(([s, n]) => `<span><b>${n}</b> ${esc(STATUS_WORDS[s] || s)}</span>`).join("");
+  $("dHooks").textContent = `${d.webhook_deliveries} webhook deliver${d.webhook_deliveries === 1 ? "y" : "ies"} logged`;
+  if (flash) { $("data").classList.add("flash"); clearTimeout(showData.h); showData.h = setTimeout(() => $("data").classList.remove("flash"), 700); }
+}
+async function loadData() {
+  try { const r = await fetch("/sandbox/state"); if (r.ok) showData(await r.json(), false); } catch {}
+}
+async function dataAction(action) {
+  const buttons = [$("dReset"), $("dShuffle")]; buttons.forEach((b) => b.disabled = true);
+  try {
+    const r = await fetch("/sandbox/" + action, {method: "POST"});
+    if (!r.ok) throw new Error(r.status);
+    showData(await r.json(), true);
+    toast(action === "reset" ? "Data reset to the starting set" : "Data shuffled: new stock, prices and orders", 2500);
+  } catch { toast("Couldn't " + action + " the data"); }
+  finally { buttons.forEach((b) => b.disabled = false); }
+}
+
+// ---- live events from the agent (browser calls and terminal sessions alike)
+function connectEvents() {
+  const es = new EventSource("/inspector/events");
+  es.onopen = () => { reset(); $("dot").classList.add("on"); $("conn").textContent = "live"; };
+  es.onerror = () => { $("dot").classList.remove("on"); $("conn").textContent = "reconnecting"; };
+  es.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    if (e.kind === "clear") reset();
+    else if (e.kind === "message") addMessage(e);
+    else if (e.kind === "request") addRequest(e);
+    else if (e.kind === "tool") toolEvent(e);
+    else if (e.kind === "sandbox") showData(e.state, true);
+    else if (e.kind === "state") {
+      if (e.who === "agent" && room) setState(e.state);
+      if (e.state === "speaking") startSpeaking(e.who === "user" ? "user" : "assistant");
+    }
+  };
+}
+
+// ---- the call (LiveKit in the browser)
+function setState(s) {
+  agentState = s;
+  const [a, b] = STATES[s] || [s, ""];
+  $("st1").textContent = a; $("st2").textContent = b;
+  $("bar").className = "bar live " + s;
+}
+
+async function startCall() {
+  const id = ++callId, stale = () => id !== callId;  // stale: End call was pressed meanwhile
+  let rm = null;
+  const drop = async () => { if (rm) { try { await rm.disconnect(); } catch {} } };
+  $("mic").disabled = true; $("bar").className = "bar live connecting"; setState("connecting");
+  try {
+    if (!LK) throw new Error("Couldn't load the LiveKit browser client. Check your internet connection.");
+    const r = await fetch("/inspector/token"); const body = await r.json();
+    if (stale()) return;
+    if (!r.ok) throw new Error(body.error || "Couldn't start a call.");
+    rm = room = new LK.Room({adaptiveStream: true, dynacast: true});
+    rm.on(LK.RoomEvent.TrackSubscribed, (track) => {
+      if (track.kind === "audio") { const el = track.attach(); el.style.display = "none"; document.body.appendChild(el); }
+    });
+    rm.on(LK.RoomEvent.ParticipantConnected, () => { if (agentState === "waiting") setState("initializing"); });
+    rm.on(LK.RoomEvent.Disconnected, () => { if (room === rm) endCall(); });
+    await rm.connect(body.url, body.token);
+    if (stale()) return await drop();
+    await rm.startAudio();
+    if (stale()) return await drop();
+    await rm.localParticipant.setMicrophoneEnabled(!muted);  // Mute may be pressed while starting
+    if (stale()) return await drop();  // ended while the mic was starting: turn it off again
+    if (rm.remoteParticipants.size === 0) setState("waiting");
+    joinTimer = setTimeout(() => {
+      if (room === rm && rm.remoteParticipants.size === 0) toast("The agent hasn't joined. Is <code>uv run agent.py dev</code> running?", 0);
+    }, 15000);
+  } catch (err) {
+    if (stale()) return await drop();  // already ended by the user: no error to show
+    await endCall();
+    toast(esc(err.message || String(err)));
+  } finally { $("mic").disabled = false; }
+}
+
+async function endCall() {
+  callId++;
+  clearTimeout(joinTimer);
+  const r = room; room = null; muted = false;
+  if (r) { try { await r.disconnect(); } catch {} }
+  document.querySelectorAll("audio").forEach((a) => a.remove());
+  $("mute").classList.remove("on"); $("muteIcon").setAttribute("stroke", "#111");
+  $("bar").className = "bar idle"; agentState = "idle";
+  $("toast").classList.remove("show");
+}
+
+$("mic").onclick = startCall;
+$("end").onclick = endCall;
+$("mute").onclick = async () => {
+  if (!room) return;
+  muted = !muted;
+  await room.localParticipant.setMicrophoneEnabled(!muted);
+  $("mute").classList.toggle("on", muted); $("muteIcon").setAttribute("stroke", muted ? "#fff" : "#111");
+  $("mute").title = muted ? "Unmute" : "Mute";
+};
+$("clear").onclick = () => fetch("/inspector/clear", {method: "POST"});
+$("apibar").onclick = () => $("aside").classList.toggle("open");
+$("dReset").onclick = () => dataAction("reset");
+$("dShuffle").onclick = () => dataAction("shuffle");
+
+loadApi().then(() => { if (window.isSandbox) loadData(); });
+updateStats();
+connectEvents();
+</script>
+</body>
+</html>

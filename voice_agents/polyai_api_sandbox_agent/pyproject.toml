@@ -1,0 +1,29 @@
+[project]
+name = "polyai-api-sandbox-agent"
+version = "0.1.0"
+description = "A PolyAI Dialog-RSN-1 voice agent that drives REST APIs and webhooks by voice, with a live sandbox"
+requires-python = ">=3.10"
+dependencies = [
+    "livekit-agents[openai]~=1.8.3",
+    "httpx>=0.27",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0",
+    "aiohttp>=3.9",
+    "certifi>=2024.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
