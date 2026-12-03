@@ -87,7 +87,7 @@ If you'd rather skip the Hugging Face license step, set `EMBEDDING_MODEL="unslot
 uv run streamlit run app.py
 ```
 
-1. Your `NEBIUS_API_KEY` is filled in from `.env`, or paste a key in the sidebar.
+1. The app uses `NEBIUS_API_KEY` from `.env` (it never sends that key to the browser). Without one, paste a key in the sidebar.
 2. Upload one or more PDF, TXT or Markdown files. The first run downloads EmbeddingGemma (about 1.2 GB), then indexing takes a few seconds.
 3. Ask a question, for example "How long is the warranty, and what does it cover?"
 4. Expand **Retrieved context** under the answer to see which chunks were used and how similar they were.

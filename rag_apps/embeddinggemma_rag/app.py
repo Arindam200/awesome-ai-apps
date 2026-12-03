@@ -80,12 +80,16 @@ st.caption("Embeddings by EmbeddingGemma (runs locally) · Generation by Nebius 
 with st.sidebar:
     st.image(str(NEBIUS_LOGO), width=150)
 
-    api_key = st.text_input(
-        "Nebius API Key",
-        value=os.getenv("NEBIUS_API_KEY", ""),
-        type="password",
-        help="Create a key at tokenfactory.nebius.com",
-    )
+    # The server's key stays on the server: it is never put in a widget, which would send it to the browser.
+    api_key = os.getenv("NEBIUS_API_KEY", "")
+    if api_key:
+        st.caption("Using NEBIUS_API_KEY from .env")
+    else:
+        api_key = st.text_input(
+            "Nebius API Key",
+            type="password",
+            help="Create a key at tokenfactory.nebius.com",
+        )
     model = st.selectbox("Generative Model", MODELS, index=0)
 
     st.divider()
