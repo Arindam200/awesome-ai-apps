@@ -146,8 +146,8 @@ For other OpenAI compatible endpoints you can point `OPENAI_BASE_URL` to the cor
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/Arindam200/awesome-llm-apps.git
-   cd awesome-llm-apps/rag_apps/wfgy_llm_debugger
+   git clone https://github.com/Arindam200/awesome-ai-apps.git
+   cd awesome-ai-apps/rag_apps/wfgy_llm_debugger
    ```
 
 2. **Create and activate a virtual environment (optional but recommended):**
@@ -237,7 +237,7 @@ An `assets/` folder can be added later for GIFs or screenshots if desired.
 Contributions and feedback are welcome.
 If you would like to tweak the prompt, add more examples, or extend the debugger to other providers, feel free to open an issue or submit a PR.
 
-Please see the main repository’s [CONTRIBUTING.md](https://github.com/Arindam200/awesome-llm-apps/blob/main/CONTRIBUTING.md) for detailed guidelines.
+Please see the main repository’s [CONTRIBUTING.md](https://github.com/Arindam200/awesome-ai-apps/blob/main/CONTRIBUTING.md) for detailed guidelines.
 
 ---
 
@@ -245,7 +245,7 @@ Please see the main repository’s [CONTRIBUTING.md](https://github.com/Arindam2
 
 This project follows the license of the parent repository and the upstream WFGY project:
 
-* awesome-llm-apps: [MIT License](https://github.com/Arindam200/awesome-llm-apps/blob/main/LICENSE)
+* awesome-ai-apps: [MIT License](https://github.com/Arindam200/awesome-ai-apps/blob/main/LICENSE)
 * WFGY / Problem Map content: MIT licensed in the original repo
 
 ---
@@ -254,4 +254,4 @@ This project follows the license of the parent repository and the upstream WFGY 
 
 * [Nebius AI](https://dub.sh/nebius) for the OpenAI compatible infrastructure.
 * [WFGY Project](https://github.com/onestardao/WFGY) for the Problem Map, TXTOS, and the semantic firewall idea.
-* The awesome-llm-apps maintainers for curating a high quality gallery of practical LLM and RAG applications.
+* The awesome-ai-apps maintainers for curating a high quality gallery of practical LLM and RAG applications.
