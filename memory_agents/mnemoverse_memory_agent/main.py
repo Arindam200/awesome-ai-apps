@@ -82,24 +82,36 @@ def require_memory_key() -> None:
         sys.exit(1)
 
 
-def seed_if_empty(client: MnemoClient) -> bool:
-    """Write Monday's decisions once. Returns True if it wrote anything."""
-    existing = client.recent(domain=DOMAIN, limit=1)
-    if existing.items:
+def seed_missing(client: MnemoClient) -> bool:
+    """Write the Monday decisions that are not stored yet.
+
+    A run that failed halfway leaves some decisions behind, so the next run
+    checks each one by its text and writes only the missing ones.
+    Returns True if it wrote anything.
+    """
+    stored_texts = {
+        item.content for item in client.recent(domain=DOMAIN, limit=50).items
+    }
+    missing = [
+        (content, concepts)
+        for content, concepts in DECISIONS
+        if content not in stored_texts
+    ]
+    if not missing:
         console.print(
-            f"[dim]Session 1 skipped: {DOMAIN} already holds notes from an "
-            f"earlier run.[/dim]\n"
+            f"[dim]Session 1 skipped: {DOMAIN} already holds all "
+            f"{len(DECISIONS)} decisions from an earlier run.[/dim]\n"
         )
         return False
 
     written = [
         client.write(content, concepts=concepts, domain=DOMAIN)
-        for content, concepts in DECISIONS
+        for content, concepts in missing
     ]
     stored = sum(1 for r in written if r.stored)
     console.print(
         f"[green]Session 1 (Monday):[/green] wrote {stored} of "
-        f"{len(DECISIONS)} decisions to {DOMAIN}."
+        f"{len(missing)} decisions to {DOMAIN}."
     )
     for refused in (r for r in written if not r.stored):
         console.print(f"[yellow]  refused: {refused.reason}[/yellow]")
@@ -162,7 +174,7 @@ def main() -> None:
     require_memory_key()
 
     with MnemoClient() as client:
-        seed_if_empty(client)
+        seed_missing(client)
 
         console.rule("Session 2 (Thursday)")
         console.print(f'Question: [bold]"{QUESTION}"[/bold]\n')
@@ -220,7 +232,9 @@ def main() -> None:
         moved.add_column("memory")
         moved.add_column("before", width=8)
         moved.add_column("after", width=8)
-        changed = False
+        # A recall counts as changed if the set or order of memories differs,
+        # or if a memory present in both has a different score.
+        changed = [i.atom_id for i in after.items] != [i.atom_id for i in before.items]
         for item in after.items:
             was = before_scores.get(item.atom_id)
             if was is not None and abs(was - item.relevance) > 1e-6:
