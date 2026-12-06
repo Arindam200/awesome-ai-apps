@@ -89,9 +89,11 @@ def seed_missing(client: MnemoClient) -> bool:
     checks each one by its text and writes only the missing ones.
     Returns True if it wrote anything.
     """
-    stored_texts = {
-        item.content for item in client.recent(domain=DOMAIN, limit=50).items
-    }
+    page = client.recent(domain=DOMAIN, limit=50)
+    stored_texts = {item.content for item in page.items}
+    while page.next_cursor:
+        page = client.recent(domain=DOMAIN, limit=50, cursor=page.next_cursor)
+        stored_texts.update(item.content for item in page.items)
     missing = [
         (content, concepts)
         for content, concepts in DECISIONS
