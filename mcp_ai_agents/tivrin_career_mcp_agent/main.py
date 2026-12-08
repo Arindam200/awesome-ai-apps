@@ -12,10 +12,13 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from anyio import BrokenResourceError, ClosedResourceError, EndOfStream
 from dotenv import load_dotenv
+from httpx import HTTPError
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
-from openai import AsyncOpenAI
+from mcp.shared.exceptions import McpError
+from openai import AsyncOpenAI, OpenAIError
 
 load_dotenv()
 
@@ -27,6 +30,24 @@ MAX_TOOL_RESULT_CHARS = 12_000
 MAX_TRACE_CHARS = 500
 MAX_TOOL_DISCOVERY_PAGES = 100
 OPENAI_FUNCTION_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_EXCEPTION_GROUP_TYPES: tuple[type[BaseException], ...] = (
+    (builtins.ExceptionGroup,) if hasattr(builtins, "ExceptionGroup") else ()
+)
+_MCP_RUNTIME_ERRORS: tuple[type[BaseException], ...] = (
+    BrokenResourceError,
+    ClosedResourceError,
+    EndOfStream,
+    HTTPError,
+    LookupError,
+    McpError,
+    OSError,
+    RuntimeError,
+    TimeoutError,
+    TypeError,
+    ValueError,
+    *_EXCEPTION_GROUP_TYPES,
+)
+_AGENT_RUNTIME_ERRORS: tuple[type[BaseException], ...] = (*_MCP_RUNTIME_ERRORS, OpenAIError)
 
 SYSTEM_PROMPT = (
     "You are a career and global hiring market assistant connected to Tivrin's zero-auth MCP "
@@ -81,10 +102,37 @@ def _json_value_equals(left: Any, right: Any) -> bool:
     return left == right
 
 
-def _validate_value(tool_name: str, field_path: str, value: Any, schema: dict[str, Any]) -> str | None:
-    """Validate one value against JSON Schema type, enum, string, numeric, array, and object rules."""
+def _validate_value(tool_name: str, field_path: str, value: Any, schema: Any) -> str | None:
+    """Validate one value against JSON Schema rules and combinators."""
+    label = field_path or "<root>"
+    if schema is True:
+        return None
+    if schema is False:
+        return f"argument {label!r} of tool {tool_name!r} is disallowed by schema"
     if not isinstance(schema, dict):
         return None
+
+    all_of = schema.get("allOf")
+    if isinstance(all_of, list):
+        for subschema in all_of:
+            sub_error = _validate_value(tool_name, field_path, value, subschema)
+            if sub_error:
+                return sub_error
+
+    any_of = schema.get("anyOf")
+    if isinstance(any_of, list) and any_of:
+        sub_errors = [_validate_value(tool_name, field_path, value, subschema) for subschema in any_of]
+        if all(err is not None for err in sub_errors):
+            return f"argument {label!r} of tool {tool_name!r} failed anyOf schema constraint: {sub_errors[0]}"
+
+    one_of = schema.get("oneOf")
+    if isinstance(one_of, list) and one_of:
+        matches = sum(1 for subschema in one_of if _validate_value(tool_name, field_path, value, subschema) is None)
+        if matches != 1:
+            return f"argument {label!r} of tool {tool_name!r} must match exactly one oneOf schema (matched {matches})"
+
+    if "not" in schema and _validate_value(tool_name, field_path, value, schema["not"]) is None:
+        return f"argument {label!r} of tool {tool_name!r} must not match disallowed schema"
 
     declared = schema.get("type")
     if isinstance(declared, str):
@@ -172,7 +220,7 @@ def _validate_value(tool_name: str, field_path: str, value: Any, schema: dict[st
                     return f"argument {field_path!r} of tool {tool_name!r} items must be unique"
                 seen_items.append(item)
         item_schema = schema.get("items")
-        if isinstance(item_schema, dict):
+        if isinstance(item_schema, (dict, bool)):
             for idx, item in enumerate(value):
                 item_error = _validate_value(tool_name, f"{field_path}[{idx}]", item, item_schema)
                 if item_error:
@@ -201,11 +249,11 @@ def _validate_value(tool_name: str, field_path: str, value: Any, schema: dict[st
 
         for key, prop_value in value.items():
             child_path = f"{field_path}.{key}" if field_path else key
-            if key in properties and isinstance(properties[key], dict):
+            if key in properties and isinstance(properties[key], (dict, bool)):
                 prop_error = _validate_value(tool_name, child_path, prop_value, properties[key])
                 if prop_error:
                     return prop_error
-            elif isinstance(additional, dict):
+            elif isinstance(additional, (dict, bool)):
                 extra_error = _validate_value(tool_name, child_path, prop_value, additional)
                 if extra_error:
                     return extra_error
@@ -214,10 +262,10 @@ def _validate_value(tool_name: str, field_path: str, value: Any, schema: dict[st
 
 
 def validate_tool_arguments(
-    name: str, arguments: dict[str, Any], schema: dict[str, Any]
+    name: str, arguments: dict[str, Any], schema: dict[str, Any] | bool
 ) -> str | None:
-    """Validate tool arguments against the complete discovered JSON Schema."""
-    if not isinstance(schema, dict):
+    """Validate tool arguments against supported JSON Schema keywords and combinators."""
+    if not isinstance(schema, (dict, bool)):
         return None
     if not isinstance(arguments, dict):
         return f"tool {name!r} arguments must be a JSON object"
@@ -349,7 +397,7 @@ async def _invoke_tool(
         return (f"Error: {schema_error}", False)
     try:
         result = await session.call_tool(name, arguments)
-    except Exception as exc:
+    except _MCP_RUNTIME_ERRORS as exc:
         return (f"Error calling MCP tool {name!r}: {explain_error(exc)}", False)
 
     output = tool_result_text(result)
@@ -551,7 +599,7 @@ def main() -> None:
                     direct_call=direct_call,
                 )
             )
-        except Exception as exc:
+        except _MCP_RUNTIME_ERRORS as exc:
             raise SystemExit(f"MCP error: {explain_error(exc)}") from None
         return
 
@@ -574,7 +622,7 @@ def main() -> None:
                 max_tool_calls=args.max_tool_calls,
             )
         )
-    except Exception as exc:
+    except _AGENT_RUNTIME_ERRORS as exc:
         raise SystemExit(f"Agent failed: {explain_error(exc)}") from None
 
 

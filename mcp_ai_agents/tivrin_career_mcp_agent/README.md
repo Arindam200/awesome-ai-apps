@@ -8,7 +8,7 @@ An MCP-native career intelligence agent built with the official Python `mcp` SDK
 
 - **Zero-Key Direct MCP Queries**: Discover tools (`--list-tools`), search global jobs (`--search`), inspect full job descriptions (`--job-id`), and check employer-stated role pay (`--salary`) without any LLM API key.
 - **Global Market & Visa Filters**: Filter across 21 markets (`IN`, `US`, `GB`, `DE`, `AE`, `SG`, `REMOTE`, and more) with native `visa_sponsored`, experience level, and display currency flags.
-- **Schema-Validated Agent Loop**: Automatically converts all 7 MCP `inputSchema` definitions into OpenAI tool specs with strict validation and configurable `--max-tool-calls` safety caps.
+- **Schema-Validated Agent Loop**: Automatically converts all 7 MCP `inputSchema` definitions into OpenAI tool specs with local validation (enforcing `type`, `const`, `enum`, `required`, `additionalProperties`, `properties`, string/numeric/array constraints, and `allOf`/`anyOf`/`oneOf`/`not` combinators) plus configurable `--max-tool-calls` safety caps.
 - **Deterministic Offline Tests**: Mocked `pytest` suite runs cleanly without live LLM credentials.
 
 ## 🛠️ Tech Stack
@@ -90,6 +90,8 @@ OPENAI_MODEL="gpt-4o-mini"
    python main.py --search "python" --country DE --visa-sponsored --limit 3
 
    python main.py --salary "Backend Engineer" --country GB --currency GBP
+
+   python main.py --salary-guide software --experience "3-7"
    ```
 
 2. **Run full natural-language agent mode (`OPENAI_API_KEY` set):**
@@ -117,6 +119,15 @@ tivrin_career_mcp_agent/
     └── test_main.py      # Deterministic offline pytest suite
 ```
 
-## License
+## 🤝 Contributing
 
-This project follows the repository license (`MIT`).
+Contributions are welcome! Please feel free to submit a Pull Request. See the [CONTRIBUTING.md](https://github.com/Arindam200/awesome-ai-apps/blob/main/CONTRIBUTING.md) for more details.
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](https://github.com/Arindam200/awesome-ai-apps/blob/main/LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- [Tivrin Public MCP](https://tivrin.com/connector) for hosting the zero-auth Streamable HTTP career intelligence server.
+- [Model Context Protocol Python SDK](https://github.com/modelcontextprotocol/python-sdk) for the `mcp` Streamable HTTP client implementation.

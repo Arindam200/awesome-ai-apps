@@ -56,6 +56,28 @@ def test_mcp_tool_to_openai_and_validation():
     assert validate_tool_arguments("get_market_salary_guide", {"field": "software", "experience": "1-3"}, SALARY_GUIDE_SCHEMA) is None
     assert "one of" in validate_tool_arguments("get_market_salary_guide", {"field": "software", "experience": "senior"}, SALARY_GUIDE_SCHEMA)
 
+    combo_schema = {
+        "type": "object",
+        "properties": {
+            "target": {"anyOf": [{"type": "integer", "minimum": 1}, {"type": "string", "minLength": 2}]},
+            "mode": {"oneOf": [{"const": "fast"}, {"const": "deep"}]},
+            "strict_tag": {"allOf": [{"type": "string"}, {"minLength": 3}]},
+            "forbidden": {"not": {"const": "bad"}},
+            "blocked": False,
+        },
+        "additionalProperties": False,
+    }
+    assert validate_tool_arguments(
+        "combo",
+        {"target": "ok", "mode": "fast", "strict_tag": "yes", "forbidden": "good"},
+        combo_schema,
+    ) is None
+    assert "anyOf" in validate_tool_arguments("combo", {"target": 0}, combo_schema)
+    assert "oneOf" in validate_tool_arguments("combo", {"mode": "other"}, combo_schema)
+    assert "length >= 3" in validate_tool_arguments("combo", {"strict_tag": "no"}, combo_schema)
+    assert "must not match" in validate_tool_arguments("combo", {"forbidden": "bad"}, combo_schema)
+    assert "disallowed by schema" in validate_tool_arguments("combo", {"blocked": 1}, combo_schema)
+
 
 def test_limit_text_and_result_extraction():
     assert "truncated" in limit_text("x" * 20, max_chars=5)
