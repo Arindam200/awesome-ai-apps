@@ -1,0 +1,12 @@
+[project]
+name = "mnemoverse-memory-agent"
+version = "0.1.0"
+description = "Project assistant whose recall is re-ranked by what actually helped"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mnemoverse>=0.5.0",
+    "openai>=1.97.0",
+    "python-dotenv>=1.1.1",
+    "rich>=14.0.0",
+]
