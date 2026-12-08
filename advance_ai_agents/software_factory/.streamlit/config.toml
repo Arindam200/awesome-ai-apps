@@ -1,0 +1,12 @@
+[theme]
+base = "dark"
+primaryColor = "#5D52F6"
+backgroundColor = "#001A2B"
+secondaryBackgroundColor = "#052B42"
+textColor = "#FFFFFF"
+
+[client]
+toolbarMode = "viewer"
+
+[server]
+address = "localhost"

@@ -6,16 +6,16 @@ This project extends the basic LiveKit + Gemini realtime voice agent with a `web
 
 ## 🚀 Features
 
-- **Real-time voice conversation**: Sub-second, streaming audio exchange with Gemini using the `gemini-3.1-flash-live-preview` realtime model
+- **Real-time voice conversation**: Sub-second, streaming audio exchange with Gemini using the `gemini-3.8-live` realtime model
 - **Web search tool**: The agent can call an `Olostep`-backed `web_search` function to fetch fresh answers with cited sources
-- **LiveKit-native transport**: Runs inside a LiveKit room — works with any LiveKit-compatible frontend, mobile app, or the hosted LiveKit Playground
+- **LiveKit-native transport**: Runs inside a LiveKit room — works with any LiveKit-compatible frontend, mobile app, or the LiveKit Agent Console
 - **Pluggable voice**: Powered by the `Zephyr` voice by default; swap for any Gemini-supported voice in a single line
 - **Minimal boilerplate**: The entire agent fits in one `main.py` — easy to extend with more tools, guardrails, or additional logic
 
 ## 🛠️ Tech Stack
 
 - **Python 3.11+**: Core programming language
-- **LiveKit Agents** (`livekit-agents[google]~=1.4`): Agent framework and WebRTC transport
+- **LiveKit Agents** (`livekit-agents[google]~=1.9`): Agent framework and WebRTC transport
 - **Google Gemini Live API** (`google-genai>=1.16.0`): Multimodal realtime language model
 - **Olostep** (`olostep>=1.0.4`): Web search / answers API used by the `web_search` tool
 - **LiveKit Cloud / Self-hosted**: Managed media server for the WebRTC room
@@ -31,7 +31,7 @@ User microphone
                           │
                           ▼
                Google Gemini Realtime API
-               (gemini-3.1-flash-live-preview)
+               (gemini-3.8-live)
                           │
               ┌───────────┴───────────┐
               ▼                       ▼
@@ -44,7 +44,7 @@ User microphone
                  LiveKit Room  ──►  User speaker
 ```
 
-1. A participant joins a LiveKit room (via the Playground or your own frontend).
+1. A participant joins a LiveKit room (via the Agent Console or your own frontend) and the agent is dispatched to it.
 2. The LiveKit Agent framework invokes the `entrypoint` function and creates an `AgentSession`.
 3. Audio is streamed in real time to Gemini's Live API, which returns streamed audio back.
 4. When the user asks a question that needs fresh information, Gemini calls the `web_search` tool, which queries Olostep and returns an answer with sources.
@@ -82,8 +82,8 @@ OLOSTEP_API_KEY=<your-olostep-api-key>
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/Arindam200/awesome-llm-apps.git
-   cd awesome-llm-apps/voice_agents/livekit_web_search_agent
+   git clone https://github.com/Arindam200/awesome-ai-apps.git
+   cd awesome-ai-apps/voice_agents/livekit_web_search_agent
    ```
 
 2. **Create and activate a virtual environment:**
@@ -141,7 +141,7 @@ This will:
 
 When you join, the room is created, your agent is dispatched automatically, and you can start talking. Try a question that needs fresh information (e.g. "What's the latest news about ...?") to see the `web_search` tool in action.
 
-> **Alternative:** dispatch manually with `lk dispatch create --agent-name gemini-voice-agent --room my-room`, then open the [LiveKit Playground](https://playground.livekit.io) and join the same room name (`my-room`).
+> **Alternative:** dispatch manually with `lk dispatch create --agent-name gemini-voice-agent --room my-room`, then open the [Agent Console](https://cloud.livekit.io/projects/p_/agents/console) in LiveKit Cloud and join the same room name (`my-room`).
 
 ## 📂 Project Structure
 
@@ -165,11 +165,11 @@ livekit_web_search_agent/
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request. See [CONTRIBUTING.md](https://github.com/Arindam200/awesome-llm-apps/blob/main/CONTRIBUTING.md) for details.
+Contributions are welcome! Please feel free to submit a Pull Request. See [CONTRIBUTING.md](https://github.com/Arindam200/awesome-ai-apps/blob/main/CONTRIBUTING.md) for details.
 
 ## 📄 License
 
-This project is licensed under the MIT License — see the [LICENSE](https://github.com/Arindam200/awesome-llm-apps/blob/main/LICENSE) file for details.
+This project is licensed under the MIT License — see the [LICENSE](https://github.com/Arindam200/awesome-ai-apps/blob/main/LICENSE) file for details.
 
 ## 🙏 Acknowledgments
 

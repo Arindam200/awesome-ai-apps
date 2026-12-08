@@ -111,4 +111,4 @@ Open an issue before submitting a new project or a significant feature. See the 
 
 ## License
 
-This project is part of the [awesome-llm-apps](https://github.com/Arindam200/awesome-llm-apps) collection and follows the repository license.
+This project is part of the [awesome-ai-apps](https://github.com/Arindam200/awesome-ai-apps) collection and follows the repository license.

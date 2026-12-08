@@ -42,8 +42,8 @@ Built with [LiteParse](https://developers.llamaindex.ai/liteparse/) (LlamaIndex'
 ### Installation
 
 ```bash
-git clone https://github.com/Arindam200/awesome-llm-apps.git
-cd awesome-llm-apps/rag_apps/liteparse_invoice_auditor
+git clone https://github.com/Arindam200/awesome-ai-apps.git
+cd awesome-ai-apps/rag_apps/liteparse_invoice_auditor
 
 uv venv && uv pip install -e .
 # or: pip install -e .

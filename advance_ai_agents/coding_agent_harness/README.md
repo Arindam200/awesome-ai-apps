@@ -164,7 +164,7 @@ Contributions are welcome! Please open an issue first to discuss the change, the
 
 ## 📄 License
 
-This project is part of the [awesome-llm-apps](https://github.com/Arindam200/awesome-llm-apps) collection and follows the repository's license.
+This project is part of the [awesome-ai-apps](https://github.com/Arindam200/awesome-ai-apps) collection and follows the repository's license.
 
 ## 🙏 Acknowledgments
 

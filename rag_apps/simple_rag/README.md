@@ -41,8 +41,8 @@ NEBIUS_API_KEY="your_nebius_api_key"
 ### Installation
 
 ```bash
-git clone https://github.com/Arindam200/awesome-llm-apps.git
-cd awesome-llm-apps/rag_apps/simple_rag
+git clone https://github.com/Arindam200/awesome-ai-apps.git
+cd awesome-ai-apps/rag_apps/simple_rag
 pip install llama-index llama-index-llms-nebius llama-index-embeddings-nebius
 ```
 
@@ -68,8 +68,8 @@ simple_rag/
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request. See the [CONTRIBUTING.md](https://github.com/Arindam200/awesome-llm-apps/blob/main/CONTRIBUTING.md) for more details.
+Contributions are welcome! Please feel free to submit a Pull Request. See the [CONTRIBUTING.md](https://github.com/Arindam200/awesome-ai-apps/blob/main/CONTRIBUTING.md) for more details.
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](https://github.com/Arindam200/awesome-llm-apps/blob/main/LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](https://github.com/Arindam200/awesome-ai-apps/blob/main/LICENSE) file for details.
