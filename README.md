@@ -7,7 +7,7 @@
 
 # Awesome AI Apps [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)
 
-**155 runnable LLM apps and agents, from 5-minute framework starters to production-grade multi-agent systems.**
+**156 runnable LLM apps and agents, from 5-minute framework starters to production-grade multi-agent systems.**
 
 [![GitHub stars](https://img.shields.io/github/stars/Arindam200/awesome-ai-apps?style=flat&logo=github&label=Stars&color=yellow)](https://github.com/Arindam200/awesome-ai-apps/stargazers)
 [![Forks](https://img.shields.io/github/forks/Arindam200/awesome-ai-apps?style=flat&logo=github&label=Forks)](https://github.com/Arindam200/awesome-ai-apps/network/members)
@@ -209,9 +209,10 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 
 ### 🗂️ MCP Agents
 
-**Examples using Model Context Protocol for external tool integration and A2A for agent collaboration.** _16 projects_
+**Examples using Model Context Protocol for external tool integration and A2A for agent collaboration.** _17 projects_
 
 - [A2A Multi-Agent Collaboration (Agno + LangGraph)](mcp_ai_agents/a2a_multi_agent): A client discovers an Agno architect and LangGraph reviewer through Agent Cards and delegates streamed A2A tasks
+- [AI Workout Planner MCP Agent](mcp_ai_agents/ai_workout_planner_mcp_agent): Build equipment-filtered weekly workout splits with audited form cues, swap alternatives, and looping 3D preview clips over MoveKit's keyless remote MCP server
 - [Couchbase LangGraph MCP Agent](mcp_ai_agents/langchain_langgraph_mcp_agent): LangChain ReAct agent with Couchbase integration
 - [Couchbase MCP Server](mcp_ai_agents/couchbase_mcp_server): Couchbase database integration with MCP protocol
 - [Custom MCP Server Starter](mcp_ai_agents/custom_mcp_server): Custom MCP server implementation example
