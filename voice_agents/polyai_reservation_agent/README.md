@@ -83,6 +83,8 @@ The demo starts with a few bookings already in place, so these all work on a fre
 
 Every booking is saved to `data/bookings.json`. Open it while you talk to watch it change. Delete it to start over.
 
+Several calls can book at the same time. Each tool call locks the file (`data/bookings.lock`), reads the latest bookings, and saves before it lets go, so two callers never get the same table.
+
 ## ⚙️ How it works
 
 ```text

@@ -7,4 +7,5 @@ __pycache__/
 
 # created on first run from bookings.sample.json
 data/bookings.json
+data/bookings.lock
 data/bookings.tmp

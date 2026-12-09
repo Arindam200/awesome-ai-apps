@@ -39,6 +39,9 @@ TOOL = {
 }
 
 
+TIMEOUT = 30  # seconds, for the whole check: handshake, sends and replies
+
+
 async def main() -> int:
     key = os.getenv("POLY_API_KEY")
     if not key:
@@ -46,7 +49,14 @@ async def main() -> int:
         return 1
     url = os.getenv("DIALOG_REALTIME_URL", "wss://api.studio.poly.ai/v1").rstrip("/")
     url += "/realtime"
+    try:
+        return await asyncio.wait_for(check(url, key), timeout=TIMEOUT)
+    except asyncio.TimeoutError:
+        print(f"Timed out after {TIMEOUT} seconds.")
+        return 1
 
+
+async def check(url: str, key: str) -> int:
     tls = ssl.create_default_context(cafile=certifi.where())
     tls.set_alpn_protocols(["http/1.1"])  # PolyAI refuses handshakes without ALPN
     async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=tls)) as http:
@@ -62,77 +72,72 @@ async def main() -> int:
             print(f"Connection refused: HTTP {exc.status}. {hint}")
             return 1
         print(f"[1/3] connected to {url}")
+        async with ws:
+            return await talk(ws)
 
-        await ws.send_json(
-            {
-                "type": "session.update",
-                "session": {
-                    "type": "realtime",
-                    "instructions": "You take restaurant bookings. Today is "
-                    f"{time.strftime('%A %Y-%m-%d')}. Always check availability first.",
-                    "output_modalities": ["text"],
-                    "tools": [TOOL],
-                },
-            }
-        )
-        await ws.send_json(
-            {
-                "type": "conversation.item.create",
-                "item": {
-                    "type": "message",
-                    "role": "user",
-                    "content": [
-                        {"type": "input_text", "text": "Can I get a table for 2 tomorrow at 8pm?"}
-                    ],
-                },
-            }
-        )
-        await ws.send_json({"type": "response.create"})
-        started, reply, tool_called = time.monotonic(), "", False
 
-        while True:
-            remaining = 30 - (time.monotonic() - started)
-            try:
-                msg = await asyncio.wait_for(ws.receive(), timeout=max(remaining, 0.01))
-            except asyncio.TimeoutError:
-                print("Timed out after 30 seconds.")
-                return 1
-            if msg.type != aiohttp.WSMsgType.TEXT:
-                if msg.type in (aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.CLOSED,
-                                aiohttp.WSMsgType.ERROR):
-                    print("Dialog-RSN-1 closed the connection early.")
-                    return 1
-                continue
-            event = json.loads(msg.data)
-            kind = event.get("type", "")
-            if kind == "error":
-                print("Error from Dialog-RSN-1:", json.dumps(event.get("error"), indent=2))
-                return 1
-            if kind == "response.function_call_arguments.done":
-                tool_called = True
-                print(f"[2/3] tool call: {event['name']}({event['arguments']})")
-                await ws.send_json(
-                    {
-                        "type": "conversation.item.create",
-                        "item": {
-                            "type": "function_call_output",
-                            "call_id": event["call_id"],
-                            "output": "Yes, a table for 2 is free at 8 PM.",
-                        },
-                    }
-                )
-                await ws.send_json({"type": "response.create"})
-                reply = ""
-            elif kind == "response.output_text.delta":
-                reply += event.get("delta", "")
-            elif kind == "response.done" and tool_called and reply:
-                print(f"[3/3] reply: {reply.strip()}")
-                print("\nYour PolyAI key works. Run: uv run agent.py console")
-                await ws.close()
-                return 0
-            elif kind == "response.done" and not tool_called:
-                print(f"The model answered without calling the tool: {reply!r}")
-                return 1
+async def talk(ws: aiohttp.ClientWebSocketResponse) -> int:
+    await ws.send_json(
+        {
+            "type": "session.update",
+            "session": {
+                "type": "realtime",
+                "instructions": "You take restaurant bookings. Today is "
+                f"{time.strftime('%A %Y-%m-%d')}. Always check availability first.",
+                "output_modalities": ["text"],
+                "tools": [TOOL],
+            },
+        }
+    )
+    await ws.send_json(
+        {
+            "type": "conversation.item.create",
+            "item": {
+                "type": "message",
+                "role": "user",
+                "content": [
+                    {"type": "input_text", "text": "Can I get a table for 2 tomorrow at 8pm?"}
+                ],
+            },
+        }
+    )
+    await ws.send_json({"type": "response.create"})
+    reply, tool_called = "", False
+
+    async for msg in ws:
+        if msg.type != aiohttp.WSMsgType.TEXT:
+            continue
+        event = json.loads(msg.data)
+        kind = event.get("type", "")
+        if kind == "error":
+            print("Error from Dialog-RSN-1:", json.dumps(event.get("error"), indent=2))
+            return 1
+        if kind == "response.function_call_arguments.done":
+            tool_called = True
+            print(f"[2/3] tool call: {event['name']}({event['arguments']})")
+            await ws.send_json(
+                {
+                    "type": "conversation.item.create",
+                    "item": {
+                        "type": "function_call_output",
+                        "call_id": event["call_id"],
+                        "output": "Yes, a table for 2 is free at 8 PM.",
+                    },
+                }
+            )
+            await ws.send_json({"type": "response.create"})
+            reply = ""
+        elif kind == "response.output_text.delta":
+            reply += event.get("delta", "")
+        elif kind == "response.done" and tool_called and reply:
+            print(f"[3/3] reply: {reply.strip()}")
+            print("\nYour PolyAI key works. Run: uv run agent.py console")
+            return 0
+        elif kind == "response.done" and not tool_called:
+            print(f"The model answered without calling the tool: {reply!r}")
+            return 1
+    print("Dialog-RSN-1 closed the connection early.")
+    return 1
 
 
 if __name__ == "__main__":

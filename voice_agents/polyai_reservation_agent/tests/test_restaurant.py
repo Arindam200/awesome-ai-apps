@@ -1,12 +1,13 @@
 """Booking rules, tested without any API keys. Run: uv run pytest"""
 
+import json
 import shutil
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-from restaurant import BookingError, Restaurant
+from restaurant import ALL_CODES, Booking, BookingError, Restaurant
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 NOW = datetime(2026, 12, 9, 15, 0)  # a Wednesday afternoon
@@ -81,7 +82,8 @@ def test_double_booking_is_impossible(restaurant):
         restaurant.book_table(f"Guest {i}", SATURDAY, "13:00", 2)
     for b in restaurant.bookings:
         clashes = [
-            o for o in restaurant.bookings
+            o
+            for o in restaurant.bookings
             if o is not b and o.table == b.table and o.date == b.date and o.time == b.time
         ]
         assert not clashes
@@ -96,3 +98,70 @@ def test_same_party_cannot_book_twice(restaurant):
 def test_change_booking_updates_notes(restaurant):
     restaurant.change_booking("4821", notes="window seat")
     assert "window seat" in restaurant.find_booking(code="4821")
+
+
+# ---- review fixes ----------------------------------------------------------------------
+
+
+def test_two_calls_never_get_the_same_table(restaurant, tmp_path):
+    other_call = Restaurant(tmp_path, now=lambda: NOW)  # loaded before either books
+    for i in range(3):
+        restaurant.book_table(f"Guest {i}", SATURDAY, "13:00", 2)
+    other_call.book_table("Late caller", SATURDAY, "13:00", 2)
+    saved = Restaurant(tmp_path, now=lambda: NOW).bookings
+    at_one = [b for b in saved if b.date == SATURDAY and b.time == "13:00"]
+    assert len(at_one) == 4  # nobody's booking was overwritten
+    assert len({b.table for b in at_one}) == 4  # and every party has its own table
+
+
+def test_failed_save_changes_nothing(restaurant, monkeypatch):
+    def disk_full(bookings):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(restaurant, "_write", disk_full)
+    with pytest.raises(BookingError, match="Nothing was changed"):
+        restaurant.cancel_booking("4821")
+    assert any(b.code == "4821" for b in restaurant.bookings)
+    monkeypatch.undo()
+    assert "Sam Rivera" in restaurant.find_booking(code="4821")
+
+
+def test_name_lookup_puts_upcoming_bookings_first(restaurant, tmp_path):
+    past = [
+        {
+            "code": f"10{i}0",
+            "name": "Jordan",
+            "party_size": 2,
+            "date": f"2026-11-0{i}",
+            "time": "19:00",
+            "table": "T1",
+            "notes": "",
+        }
+        for i in range(1, 5)
+    ]
+    file = tmp_path / "bookings.json"
+    file.write_text(json.dumps(json.loads(file.read_text("utf-8")) + past), "utf-8")
+    restaurant.book_table("Jordan", FRIDAY, "18:00", 2)
+    answer = restaurant.find_booking(name="jordan")
+    assert answer.startswith("Booking") and "Friday December 11" in answer.split(".")[0]
+    assert "There are 2 more" in answer
+
+
+@pytest.mark.parametrize("at", ["18:00+00:00", "18:00Z", "6pm", "18:00:00"])
+def test_only_plain_24_hour_times_are_accepted(restaurant, at):
+    with pytest.raises(BookingError, match="HH:MM"):
+        restaurant.check_availability(FRIDAY, at, 2)
+
+
+def test_change_cannot_create_a_duplicate_party(restaurant):
+    restaurant.book_table("Jordan", FRIDAY, "18:00", 2)
+    second = restaurant.book_table("Jordan", FRIDAY, "20:30", 2)
+    code = "".join(ch for ch in second.split("Booking number")[1] if ch.isdigit())
+    with pytest.raises(BookingError, match="already has this table"):
+        restaurant.change_booking(code, at="18:00")
+
+
+def test_no_endless_loop_when_every_code_is_taken():
+    taken = [Booking(code, "x", 2, FRIDAY, "18:00", "T1") for code in ALL_CODES]
+    with pytest.raises(BookingError, match="full"):
+        Restaurant._new_code(taken)
