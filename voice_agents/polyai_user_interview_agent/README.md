@@ -6,7 +6,7 @@ Built on [PolyAI Dialog-RSN-1](https://docs.poly.ai/dialog-rsn-1/overview) and [
 
 This recipe shows how to **capture a voice call**: record both sides, build a clean transcript, and get structured notes when the call ends. The interview is the example. The recorder works with any Pipecat bot.
 
-Want to run it right away? Jump to [**⚡ Quickstart**](#-quickstart) — or [**🎧 hear a real call**](#-hear-a-real-call-before-you-run-anything) first.
+Want to run it right away? Jump to [**⚡ Quickstart**](#-quickstart) or [**🎧 hear a real call**](#-hear-a-real-call) first.
 
 ## 🎧 Hear a real call
 
