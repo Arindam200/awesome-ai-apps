@@ -4,7 +4,7 @@
 
 > Build equipment-filtered weekly workout splits with audited form cues, exercise swaps, and looping 3D preview clips over MoveKit's keyless remote MCP server.
 
-A runnable Model Context Protocol (MCP) agent that connects over Streamable HTTP to [MoveKit's public catalog MCP server](https://movekit.com/mcp/catalog) (697 looping 3D H.264 MP4 exercise animations, 16 muscle groups, and audited form cues). No MoveKit API key is required. An optional OpenAI-compatible LLM step writes a short progression and warm-up brief grounded in the exact exercises retrieved from MCP, and skips cleanly if no LLM key is configured.
+A runnable Model Context Protocol (MCP) agent that connects over Streamable HTTP to [MoveKit's public catalog MCP server](https://movekit.com/mcp/catalog) (hundreds of looping 3D H.264 MP4 exercise animations from MoveKit's growing catalog, 16 muscle groups, and audited form cues). No MoveKit API key is required. An optional OpenAI-compatible LLM step writes a short progression and warm-up brief grounded in the exact exercises retrieved from MCP, and skips cleanly if no LLM key is configured.
 
 ## 🚀 Features
 
