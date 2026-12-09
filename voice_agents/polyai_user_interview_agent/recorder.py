@@ -1,6 +1,6 @@
 """Save each call to its own folder: the audio, the transcript and the insights.
 
-    calls/2026-12-09_14-32-05/
+    calls/2026-12-09_14-32-05_a1b2c3/
     ├── call.wav          stereo: the participant on the left, the interviewer on the right
     ├── transcript.md     who said what, with the time into the call
     └── insights.json     what the interview found (written by Dialog-RSN-1)
@@ -11,6 +11,7 @@ No Pipecat imports here, so you can reuse it with any voice stack.
 from __future__ import annotations
 
 import json
+import uuid
 import wave
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -27,14 +28,34 @@ class Line:
     interrupted: bool = False
 
 
+def parse_time(iso: str | None) -> datetime:
+    """Read one of Pipecat's ISO timestamps as UTC. No timestamp means now."""
+    if not iso:
+        return datetime.now(UTC)
+    when = datetime.fromisoformat(iso)
+    return when if when.tzinfo else when.replace(tzinfo=UTC)
+
+
 class CallRecorder:
     def __init__(self, calls_dir: Path = CALLS_DIR) -> None:
-        self.started = datetime.now(UTC)
-        local = self.started.astimezone()
-        self.folder = calls_dir / local.strftime("%Y-%m-%d_%H-%M-%S")
-        self.folder.mkdir(parents=True, exist_ok=True)
+        self.created = datetime.now(UTC)
+        # The time is for you to read; the random suffix keeps two calls that start in
+        # the same second apart. exist_ok=False makes sure a folder is never shared.
+        name = f"{self.created.astimezone():%Y-%m-%d_%H-%M-%S}_{uuid.uuid4().hex[:6]}"
+        self.folder = calls_dir / name
+        self.folder.mkdir(parents=True, exist_ok=False)
+        self.recording_started: datetime | None = None
         self.lines: list[Line] = []
         self.insights: dict | None = None
+
+    def start(self) -> None:
+        """Call this when the audio recording starts, so [00:00] in the transcript is
+        the start of call.wav. Until then, times count from when the recorder was made."""
+        self.recording_started = datetime.now(UTC)
+
+    @property
+    def origin(self) -> datetime:
+        return self.recording_started or self.created
 
     # ---- during the call -------------------------------------------------------------
 
@@ -48,10 +69,7 @@ class CallRecorder:
         """
         text = text.strip()
         if text:
-            when = datetime.fromisoformat(started) if started else datetime.now(UTC)
-            if when.tzinfo is None:
-                when = when.replace(tzinfo=UTC)
-            self.lines.append(Line(when, speaker, text, interrupted))
+            self.lines.append(Line(parse_time(started), speaker, text, interrupted))
 
     def ordered_lines(self) -> list[Line]:
         return sorted(self.lines, key=lambda line: line.started)
@@ -76,9 +94,9 @@ class CallRecorder:
         return "\n".join(f"{line.speaker}: {line.text}" for line in self.ordered_lines())
 
     def save_transcript(self) -> Path:
-        out = [f"# Interview, {self.started.astimezone():%B %d, %Y at %H:%M}", ""]
+        out = [f"# Interview, {self.origin.astimezone():%B %d, %Y at %H:%M}", ""]
         for line in self.ordered_lines():
-            seconds = max(0, int((line.started - self.started).total_seconds()))
+            seconds = max(0, int((line.started - self.origin).total_seconds()))
             cut = " *(cut off)*" if line.interrupted else ""
             out.append(
                 f"**[{seconds // 60:02d}:{seconds % 60:02d}] {line.speaker}:** {line.text}{cut}"

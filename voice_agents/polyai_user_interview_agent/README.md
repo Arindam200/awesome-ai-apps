@@ -6,10 +6,24 @@ Built on [PolyAI Dialog-RSN-1](https://docs.poly.ai/dialog-rsn-1/overview) and [
 
 This recipe shows how to **capture a voice call**: record both sides, build a clean transcript, and get structured notes when the call ends. The interview is the example. The recorder works with any Pipecat bot.
 
+Want to run it right away? Jump to [**⚡ Quickstart**](#-quickstart) — or [**🎧 hear a real call**](#-hear-a-real-call-before-you-run-anything) first.
+
+## 🎧 Hear a real call
+
+The [`assets/`](assets) folder has one real test call, exactly as the bot saved it:
+
+| File | What's in it |
+|---|---|
+| [`call.wav`](assets/call.wav) | The 2-minute recording. The participant is on the left, Maya is on the right. GitHub doesn't play audio in the page, so click **View raw** to download and play it |
+| [`transcript.md`](assets/transcript.md) | Every turn, with its time into the call |
+| [`insights.json`](assets/insights.json) | What Maya learned |
+
+In this call, the participant hung up before the last question. That's why `insights.json` says `"written_by": "transcript (after the call)"`: the early hang-up fallback wrote it from the transcript.
+
 ## 📁 What you get after every call
 
 ```text
-calls/2026-12-09_12-20-19/
+calls/2026-12-09_12-20-19_a1b2c3/   # date, time and a short id, so no two calls share a folder
 ├── call.wav          # stereo recording: participant on the left, Maya on the right
 ├── transcript.md     # every turn, with its time into the call
 └── insights.json     # what Maya learned
@@ -36,7 +50,9 @@ From a real test run:
 }
 ```
 
-`how_they_sounded` comes from the voice itself. Dialog-RSN-1 hears the audio directly, not a transcript of it, so it can tell when someone sounds frustrated.
+In live insights (`"written_by": "interviewer (live)"`), `how_they_sounded` comes from the voice itself. Dialog-RSN-1 hears the audio directly, not a transcript of it, so it can tell when someone sounds frustrated.
+
+If the participant hangs up before Maya wraps up, the insights are written from the transcript instead (`"written_by": "transcript (after the call)"`). Text has no tone of voice, so `how_they_sounded` is then `"unknown (transcript only)"`.
 
 ## ⚡ Quickstart
 
@@ -81,14 +97,14 @@ There are three things to learn from `bot.py`.
 **1. Recording is one step in the pipeline.** Pipecat's `AudioBufferProcessor` sits after `transport.output()`, so it gets both the audio coming in and the audio going out:
 
 ```python
-audio = AudioBufferProcessor(num_channels=2)   # 2 = caller left, bot right
+audio = AudioBufferProcessor(num_channels=2)  # 2 = caller left, bot right
 
 @audio.event_handler("on_audio_data")
 async def on_audio_data(buffer, pcm, sample_rate, num_channels):
     recorder.save_audio(pcm, sample_rate, num_channels)
 ```
 
-It hands over the audio when the call ends, whichever side hangs up.
+It hands over the audio when the call ends, whichever side hangs up. Recording starts when the browser connects, and the transcript times count from that same moment, so `[01:30]` in `transcript.md` is 1:30 into `call.wav`.
 
 **2. The transcript comes from two events.** In realtime mode, Pipecat finalizes what the participant said only when Maya starts to answer. So lines can arrive out of order. Each event carries the time its turn *started*, and `recorder.py` sorts by that:
 
@@ -102,7 +118,7 @@ async def on_maya_line(aggregator, message):
     recorder.add_line("Maya", message.content, message.timestamp, message.interrupted)
 ```
 
-**3. A tool call is a clean way to get structured output from a voice model.** Instead of asking for JSON in the reply, Maya calls `wrap_up_interview` with each field as an argument. The arguments are valid JSON that matches the field list in `insights.py`. Once she has said goodbye, the bot hangs up by itself.
+**3. A tool call is a clean way to get structured output from a voice model.** Instead of asking for JSON in the reply, Maya calls `wrap_up_interview` with each field as an argument. The arguments are valid JSON that matches the field list in `insights.py`. Once she has said goodbye, the bot hangs up by itself. A small `GoodbyeWatcher` step in the pipeline makes sure it waits for the goodbye that comes *after* the tool result, not a sentence she started before calling it.
 
 ## ✏️ Interview about anything
 
@@ -116,16 +132,26 @@ To capture different notes, change `INSIGHTS_FIELDS` in `insights.py`. Both the 
 
 ## 🔁 Reuse the recorder in your own bot
 
-Copy `recorder.py`, then add the pieces shown in [How the pieces fit](#-how-the-pieces-fit) to your pipeline: the `AudioBufferProcessor` after `transport.output()`, plus the two transcript events. That's all you need. Your bot keeps its own model, tools and prompt.
+Copy `recorder.py`, then follow what `bot.py` does:
+
+1. **Before the pipeline runs:** create the recorder with `recorder = CallRecorder()`. Add an `AudioBufferProcessor` after `transport.output()` and the two transcript events from [How the pieces fit](#-how-the-pieces-fit).
+2. **When the client connects:** call `await audio.start_recording()`, then `recorder.start()`, so transcript times line up with the recording.
+3. **During the call:** save insights with `recorder.save_insights(insights, source=...)`. In this bot, the insights are the arguments of the `wrap_up_interview` tool call.
+4. **After the call** (in a `finally` block): call `recorder.save_transcript()`. If no insights were saved because the call ended early, run `summarize_transcript(recorder.transcript_text())` and save the result with `recorder.save_insights`.
+
+Your bot keeps its own model, tools and prompt.
 
 ## 🧪 Checks
 
 ```bash
-uv run pytest                                  # recorder tests, no key needed
-uv run insights.py calls/<call folder>          # write insights for any saved call again
+uv run pytest                                   # recorder tests, no key needed
+uv run insights.py calls/<call folder>           # write insights from the transcript
+uv run insights.py calls/<call folder> --replace # ...and overwrite an existing insights.json
 ```
 
-The second command is also a quick way to check your PolyAI key: it sends a transcript to Dialog-RSN-1 and prints the insights.
+The second command is also a quick way to check your PolyAI key: it sends a transcript to Dialog-RSN-1 and prints the insights. Try it on the sample with `uv run insights.py assets`.
+
+If the folder already has an `insights.json`, it's kept: the new insights are only printed. Add `--replace` to overwrite it. Be careful with live insights, because the transcript-only version loses `how_they_sounded`.
 
 ## 🧯 Troubleshooting
 
@@ -146,6 +172,7 @@ polyai_user_interview_agent/
 ├── recorder.py        # saves call.wav, transcript.md, insights.json
 ├── insights.py        # insights fields and the after-call fallback
 ├── study.md           # the interview guide
+├── assets/            # a real sample call: call.wav, transcript.md, insights.json
 ├── tests/
 │   └── test_recorder.py
 ├── .env.example

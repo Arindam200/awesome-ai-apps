@@ -14,12 +14,19 @@ from dotenv import load_dotenv
 from loguru import logger
 from pipecat.adapters.schemas.function_schema import FunctionSchema
 from pipecat.adapters.schemas.tools_schema import ToolsSchema
-from pipecat.frames.frames import EndFrame, LLMRunFrame
+from pipecat.frames.frames import (
+    EndFrame,
+    Frame,
+    FunctionCallResultFrame,
+    LLMFullResponseStartFrame,
+    LLMRunFrame,
+)
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
 from pipecat.processors.audio.audio_buffer_processor import AudioBufferProcessor
+from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.llm_service import FunctionCallParams
@@ -51,6 +58,8 @@ How to interview:
 - Follow up when an answer is vague or interesting: ask for a concrete example.
 - Never lead the witness. Don't suggest answers or agree with opinions.
 - If they go off topic, thank them and steer back to the next question.
+- If they only say "yes" or "no", ask for an example once. If they still don't say more,
+  move on to the next question rather than asking the same one again.
 
 Ending the call:
 - When the guide says to wrap up, call wrap_up_interview with what you learned.
@@ -83,6 +92,28 @@ WRAP_UP_TOOL = FunctionSchema(
 )
 
 
+class GoodbyeWatcher(FrameProcessor):
+    """Spots Maya's goodbye: the first reply that starts after the wrap_up_interview result.
+
+    It sits just before the assistant aggregator, so it sees frames in the order they were
+    played. A sentence Maya started before calling the tool comes earlier in that order,
+    so it never counts as the goodbye.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.tool_done = False
+        self.saying_goodbye = False
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
+        await super().process_frame(frame, direction)
+        if isinstance(frame, FunctionCallResultFrame) and frame.function_name == TOOL_NAME:
+            self.tool_done = True
+        elif isinstance(frame, LLMFullResponseStartFrame) and self.tool_done:
+            self.saying_goodbye = True
+        await self.push_frame(frame, direction)
+
+
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> None:
     recorder = CallRecorder()
     study = (ROOT / "study.md").read_text(encoding="utf-8")
@@ -97,6 +128,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         ToolsSchema(standard_tools=[WRAP_UP_TOOL]),
     )
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
+    goodbye = GoodbyeWatcher()
 
     pipeline = Pipeline(
         [
@@ -105,6 +137,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
             llm,
             transport.output(),
             audio,
+            goodbye,
             assistant_aggregator,
         ]
     )
@@ -115,14 +148,12 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     )
     runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)
     await runner.add_workers(worker)
-    ending = {"after_goodbye": False}
 
     # ---- the tool: Maya hands over her notes, then says goodbye ---------------------
 
     async def wrap_up_interview(params: FunctionCallParams) -> None:
         path = recorder.save_insights(dict(params.arguments), source="interviewer (live)")
         logger.info(f"Insights saved to {path}")
-        ending["after_goodbye"] = True
         await params.result_callback("Saved. Now thank them in one sentence and say goodbye.")
 
     llm.register_function(TOOL_NAME, wrap_up_interview)
@@ -136,8 +167,9 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     @assistant_aggregator.event_handler("on_assistant_turn_stopped")
     async def on_maya_line(aggregator, message) -> None:
         recorder.add_line("Maya", message.content, message.timestamp, message.interrupted)
-        if ending["after_goodbye"] and message.content.strip():
-            await worker.queue_frames([EndFrame()])  # hang up once the goodbye is spoken
+        if goodbye.saying_goodbye and message.content.strip():
+            goodbye.saying_goodbye = goodbye.tool_done = False  # hang up only once
+            await worker.queue_frames([EndFrame()])  # the goodbye has been spoken
 
     # ---- the recording -------------------------------------------------------------
 
@@ -149,6 +181,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     @transport.event_handler("on_client_connected")
     async def on_client_connected(transport, client) -> None:
         await audio.start_recording()
+        recorder.start()  # [00:00] in the transcript = the start of call.wav
         await worker.queue_frames([LLMRunFrame()])
 
     @transport.event_handler("on_client_disconnected")

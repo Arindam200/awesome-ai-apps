@@ -15,4 +15,4 @@ or interesting ("Can you give me an example?", "What did you do then?").
 5. If you could change one thing about these tools, what would it be?
 
 ## Wrap up after
-All five questions, or about one minute, whichever comes first.
+All five questions, or about five minutes, whichever comes first.

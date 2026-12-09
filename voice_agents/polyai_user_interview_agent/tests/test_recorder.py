@@ -2,6 +2,7 @@
 
 import json
 import wave
+from datetime import UTC, datetime
 
 from recorder import CallRecorder
 
@@ -47,3 +48,17 @@ def test_plain_transcript_for_the_fallback_summary(tmp_path):
     rec.add_line("Participant", "Mostly Cursor.", "2026-12-09T10:00:04Z")
     rec.add_line("Maya", "What tools do you use?", "2026-12-09T10:00:01Z")
     assert rec.transcript_text() == "Maya: What tools do you use?\nParticipant: Mostly Cursor."
+
+
+def test_calls_in_the_same_second_get_their_own_folders(tmp_path):
+    first, second = CallRecorder(tmp_path), CallRecorder(tmp_path)
+    assert first.folder != second.folder
+    assert first.folder.is_dir() and second.folder.is_dir()
+
+
+def test_transcript_times_count_from_when_recording_started(tmp_path):
+    rec = CallRecorder(tmp_path)
+    rec.recording_started = datetime(2026, 12, 9, 10, 0, 8, tzinfo=UTC)  # 8 s to connect
+    rec.add_line("Maya", "Hi, I'm Maya.", "2026-12-09T10:00:10Z")
+    text = rec.save_transcript().read_text(encoding="utf-8")
+    assert "**[00:02] Maya:** Hi, I'm Maya." in text

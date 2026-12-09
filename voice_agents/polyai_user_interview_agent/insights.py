@@ -5,17 +5,21 @@ The interviewer normally fills in INSIGHTS_FIELDS itself, live, by calling the
 fallback sends the transcript to Dialog-RSN-1 in text mode and asks for the same tool call.
 PolyAI does both jobs, so there's no second model or key.
 
-Run it by hand to (re)write the insights for any saved call:
+Run it by hand to write the insights for a saved call that has none:
 
-    uv run insights.py calls/2026-12-09_14-32-05
+    uv run insights.py calls/2026-12-09_14-32-05_a1b2c3
+    uv run insights.py calls/2026-12-09_14-32-05_a1b2c3 --replace   # overwrite existing ones
+
+Without --replace, an existing insights.json is never touched: the new insights are only
+printed. That matters because live insights hear the voice, and these only read text.
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import os
-import sys
 from pathlib import Path
 
 import aiohttp
@@ -68,6 +72,8 @@ the interviewer could wrap up. Read it, then call wrap_up_interview with what wa
 Rules:
 - Every item must be something the participant actually said. Never infer, combine or add.
 - Only name a product in a pain point if the participant named it for that point.
+- Pain points are problems the participant had with the topic, never notes about the
+  interview itself (an unanswered question belongs in follow_up, not in pain_points).
 - Leave a list empty rather than guessing.
 - You only have text, so how_they_sounded must be exactly "unknown (transcript only)"."""
 
@@ -122,15 +128,22 @@ async def summarize_transcript(transcript: str, timeout: float = 60) -> dict:
     raise RuntimeError("The connection closed before the summary arrived.")
 
 
-async def _main(folder: Path) -> None:
+async def _main(folder: Path, replace: bool) -> None:
     transcript = (folder / "transcript.md").read_text(encoding="utf-8")
     insights = await summarize_transcript(transcript)
-    path = write_insights(folder, insights, source="transcript (after the call)")
     print(json.dumps(insights, indent=2, ensure_ascii=False))
+    if (folder / "insights.json").exists() and not replace:
+        print("\ninsights.json already exists, so it was kept. Add --replace to overwrite it.")
+        return
+    path = write_insights(folder, insights, source="transcript (after the call)")
     print(f"\nSaved {path}")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("Usage: uv run insights.py calls/<call folder>")
-    asyncio.run(_main(Path(sys.argv[1])))
+    parser = argparse.ArgumentParser(description="Write insights for a saved call.")
+    parser.add_argument("folder", type=Path, help="a call folder, e.g. calls/<date-time_id>")
+    parser.add_argument(
+        "--replace", action="store_true", help="overwrite an existing insights.json"
+    )
+    args = parser.parse_args()
+    asyncio.run(_main(args.folder, args.replace))
