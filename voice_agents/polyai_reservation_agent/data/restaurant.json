@@ -1,0 +1,38 @@
+{
+  "name": "Juniper Table",
+  "cuisine": "seasonal Mediterranean small plates",
+  "address": "42 Harbor Street, next to the old ferry terminal",
+  "hours": {
+    "monday": null,
+    "tuesday": ["17:00", "22:00"],
+    "wednesday": ["17:00", "22:00"],
+    "thursday": ["17:00", "22:00"],
+    "friday": ["17:00", "23:00"],
+    "saturday": ["12:00", "23:00"],
+    "sunday": ["12:00", "21:00"]
+  },
+  "booking_minutes": 90,
+  "slot_minutes": 15,
+  "max_party_size": 8,
+  "large_party_contact": "events@junipertable.example",
+  "tables": [
+    { "id": "T1", "seats": 2 },
+    { "id": "T2", "seats": 2 },
+    { "id": "T3", "seats": 2 },
+    { "id": "T4", "seats": 4 },
+    { "id": "T5", "seats": 4 },
+    { "id": "T6", "seats": 4 },
+    { "id": "T7", "seats": 6 },
+    { "id": "T8", "seats": 8 }
+  ],
+  "facts": [
+    "Most dishes can be made vegetarian, and there is a separate vegan and gluten-free menu.",
+    "Tell the kitchen about allergies when booking; the team will flag it on the table.",
+    "Tables are held for 15 minutes past the booking time.",
+    "Free cancellation up to 2 hours before the booking.",
+    "Street parking only; the Harbor Street garage is a 3-minute walk.",
+    "Step-free entrance and an accessible restroom.",
+    "Children are welcome; high chairs are available.",
+    "Walk-ins are welcome at the bar, first come first served."
+  ]
+}
