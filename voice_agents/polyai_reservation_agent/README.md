@@ -124,13 +124,14 @@ async def check_availability(self, context: RunContext, date: str, time: str, pa
         time: The start time, as 24-hour HH:MM, e.g. 19:30.
         party_size: Number of people, including the caller.
     """
-    return _run(self.restaurant.check_availability, date, time, party_size)
+    return await _run(self.restaurant.check_availability, date, time, party_size)
 ```
 
-Two design choices worth copying:
+Three design choices worth copying:
 
 - **The model handles language and the code handles rules.** Ava turns "this Friday at half seven" into `2026-12-11` and `19:30`, and `restaurant.py` decides whether that slot is free. The instructions include today's date and the next seven days, so she gets "this Friday" right.
 - **Tools return sentences, not JSON.** For example, `"Fully booked. Free that day: 6 PM, 8:30 PM."` A voice model can repeat that almost word for word.
+- **Slow work runs off the voice loop.** `_run` calls each `restaurant.py` method with `asyncio.to_thread`, so waiting on the bookings file never makes Ava stutter.
 
 ## 🛠️ Make it yours
 

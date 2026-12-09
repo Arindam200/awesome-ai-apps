@@ -39,7 +39,7 @@ async def main(turns: list[str]) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         for name in ("restaurant.json", "bookings.sample.json"):
             shutil.copy(ROOT / "data" / name, Path(tmp) / name)
-        restaurant = Restaurant(Path(tmp))
+        restaurant = await asyncio.to_thread(Restaurant, Path(tmp))
         try:
             async with AgentSession(llm=polyai.dialog_rsn_1()) as session:
                 await session.start(ReservationAgent(restaurant))

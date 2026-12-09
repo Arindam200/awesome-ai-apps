@@ -9,6 +9,7 @@ Callers book, move or cancel a table, and ask about hours, menu, parking and so 
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -41,6 +42,7 @@ Booking a table:
 Changing or cancelling:
 - If they give a booking number, use it. If they give a name instead, call find_booking
   with the name straight away. Don't ask for a number they haven't offered.
+- A name given while making a new booking is for book_table, not find_booking.
 - Read the booking back and get a yes before you cancel it.
 
 Dates and times:
@@ -102,7 +104,7 @@ class ReservationAgent(Agent):
             time: The start time, as 24-hour HH:MM, e.g. 19:30.
             party_size: Number of people, including the caller.
         """
-        return _run(self.restaurant.check_availability, date, time, party_size)
+        return await _run(self.restaurant.check_availability, date, time, party_size)
 
     @function_tool
     async def book_table(
@@ -123,7 +125,7 @@ class ReservationAgent(Agent):
             party_size: Number of people.
             notes: Allergies or occasions, e.g. "nut allergy, birthday". Empty if none.
         """
-        return _run(self.restaurant.book_table, name, date, time, party_size, notes)
+        return await _run(self.restaurant.book_table, name, date, time, party_size, notes)
 
     @function_tool
     async def find_booking(self, context: RunContext, code: str = "", name: str = "") -> str:
@@ -133,7 +135,7 @@ class ReservationAgent(Agent):
             code: The booking number, e.g. 4821. Empty to search by name.
             name: The name on the booking. Used when there's no booking number.
         """
-        return _run(self.restaurant.find_booking, code, name)
+        return await _run(self.restaurant.find_booking, code, name)
 
     @function_tool
     async def change_booking(
@@ -154,7 +156,7 @@ class ReservationAgent(Agent):
             party_size: The new number of people, or 0 to keep it.
             notes: New allergies or occasion notes, or empty to keep them.
         """
-        return _run(self.restaurant.change_booking, code, date, time, party_size, notes)
+        return await _run(self.restaurant.change_booking, code, date, time, party_size, notes)
 
     @function_tool
     async def cancel_booking(self, context: RunContext, code: str) -> str:
@@ -163,13 +165,17 @@ class ReservationAgent(Agent):
         Args:
             code: The 4-digit booking number.
         """
-        return _run(self.restaurant.cancel_booking, code)
+        return await _run(self.restaurant.cancel_booking, code)
 
 
-def _run(method, *args) -> str:
-    """Call a Restaurant method and log it. Rule breaks become a sentence for the agent."""
+async def _run(method, *args) -> str:
+    """Call a Restaurant method and log it. Rule breaks become a sentence for the agent.
+
+    Restaurant methods lock and read a file, so they run in a worker thread: the voice
+    keeps flowing even if another call holds the lock for a moment.
+    """
     try:
-        result = method(*args)
+        result = await asyncio.to_thread(method, *args)
     except BookingError as exc:
         result = f"Problem: {exc}"
     logger.info("%s%s -> %s", method.__name__, args, result)
@@ -182,7 +188,7 @@ server = AgentServer()
 @server.rtc_session()
 async def entrypoint(ctx: JobContext) -> None:
     ctx.add_shutdown_callback(polyai.aclose)
-    restaurant = Restaurant()
+    restaurant = await asyncio.to_thread(Restaurant)  # takes the file lock, so off the loop
 
     session = AgentSession(llm=polyai.dialog_rsn_1())
     await session.start(agent=ReservationAgent(restaurant), room=ctx.room)

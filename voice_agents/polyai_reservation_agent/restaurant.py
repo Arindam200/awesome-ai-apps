@@ -124,12 +124,13 @@ class Restaurant:
             new_time = at or booking.time
             new_size = party_size or booking.party_size
             start = self._validate(new_day, new_time, new_size)
-            self._refuse_duplicate(bookings, booking.name, start, ignore=booking.code)
-            table = self._free_table(bookings, start, new_size, ignore=booking.code)
+            others = [b for b in bookings if b.code != booking.code]  # its own slot is free
+            self._refuse_duplicate(others, booking.name, start)
+            table = self._free_table(others, start, new_size)
             if not table:
                 raise BookingError(
                     "I can't move it there. "
-                    f"{self._availability(bookings, new_day, new_time, new_size)}"
+                    f"{self._availability(others, new_day, new_time, new_size)}"
                 )
             changed = replace(
                 booking,
@@ -199,27 +200,19 @@ class Restaurant:
         return start
 
     @staticmethod
-    def _refuse_duplicate(
-        bookings: list[Booking], name: str, start: datetime, ignore: str = ""
-    ) -> None:
+    def _refuse_duplicate(bookings: list[Booking], name: str, start: datetime) -> None:
         """One party, one table: the same name can't hold two bookings at the same time."""
         for b in bookings:
-            if b.code != ignore and b.name.lower() == name.lower() and b.start == start:
+            if b.name.lower() == name.lower() and b.start == start:
                 raise BookingError(
                     f"{b.name} already has this table, booking number {_spell(b.code)}. "
                     "Use change_booking to update it."
                 )
 
-    def _free_table(
-        self, bookings: list[Booking], start: datetime, party_size: int, ignore: str = ""
-    ) -> str | None:
+    def _free_table(self, bookings: list[Booking], start: datetime, party_size: int) -> str | None:
         """The smallest table that seats the party and is free for the whole booking."""
         end = start + self.length
-        busy = {
-            b.table
-            for b in bookings
-            if b.code != ignore and b.start < end and start < b.start + self.length
-        }
+        busy = {b.table for b in bookings if b.start < end and start < b.start + self.length}
         for table in self.tables:  # sorted smallest first
             if table["seats"] >= party_size and table["id"] not in busy:
                 return table["id"]

@@ -72,8 +72,10 @@ async def check(url: str, key: str) -> int:
             print(f"Connection refused: HTTP {exc.status}. {hint}")
             return 1
         print(f"[1/3] connected to {url}")
-        async with ws:
+        try:
             return await talk(ws)
+        finally:
+            await ws.close()
 
 
 async def talk(ws: aiohttp.ClientWebSocketResponse) -> int:

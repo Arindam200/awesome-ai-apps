@@ -165,3 +165,12 @@ def test_no_endless_loop_when_every_code_is_taken():
     taken = [Booking(code, "x", 2, FRIDAY, "18:00", "T1") for code in ALL_CODES]
     with pytest.raises(BookingError, match="full"):
         Restaurant._new_code(taken)
+
+
+def test_failed_move_suggests_times_next_to_its_own_slot(restaurant):
+    first = restaurant.book_table("Jordan", SATURDAY, "13:00", 8)  # the only 8-seat table
+    restaurant.book_table("Casey", SATURDAY, "15:00", 8)
+    code = "".join(ch for ch in first.split("Booking number")[1] if ch.isdigit())
+    with pytest.raises(BookingError, match="I can't move it there") as refused:
+        restaurant.change_booking(code, at="14:30")
+    assert "1:30 PM" in str(refused.value)  # its own 13:00 slot counts as free
