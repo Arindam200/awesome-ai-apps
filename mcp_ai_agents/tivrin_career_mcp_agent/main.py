@@ -51,7 +51,7 @@ _AGENT_RUNTIME_ERRORS: tuple[type[BaseException], ...] = (*_MCP_RUNTIME_ERRORS, 
 
 SYSTEM_PROMPT = (
     "You are a career and global hiring market assistant connected to Tivrin's zero-auth MCP "
-    "server covering 21 markets. Use the discovered MCP tools to inspect real open roles, visa "
+    "server covering 28 global markets. Use the discovered MCP tools to inspect real open roles, visa "
     "sponsorship filters, employer-stated salary benchmarks, field counts, and talent supply. "
     "Ground every figure, company, salary range, and URL directly in returned tool data."
 )

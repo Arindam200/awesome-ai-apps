@@ -227,7 +227,7 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 - [Secure MCP Access Agent (ScaleKit + Exa)](mcp_ai_agents/scalekit-exa-mcp-security): Security-focused MCP integration with Exa search
 - [Self-Healing Text-to-SQL Agent (Okahu)](mcp_ai_agents/telemetry-mcp-okahu): Self-healing Text-to-SQL demo using Okahu Cloud traces via hosted MCP
 - [Taskade MCP Agent](mcp_ai_agents/taskade_mcp_agent): AI-powered workspace agent for managing projects, tasks, and workflows via Taskade MCP
-- [Tivrin Career & Job Market MCP Agent](mcp_ai_agents/tivrin_career_mcp_agent): Zero-auth Streamable HTTP MCP agent for live global job search, visa sponsorship, and salary intelligence across 21 markets
+- [Tivrin Career & Job Market MCP Agent](mcp_ai_agents/tivrin_career_mcp_agent): Zero-auth Streamable HTTP MCP agent for live global job search, visa sponsorship, and salary intelligence across 28 global markets
 
 ### 🧠 Memory Agents
 

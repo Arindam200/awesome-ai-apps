@@ -1,14 +1,14 @@
 # Tivrin Career & Job Market MCP Agent
 
-> Query live open jobs, visa sponsorship opportunities, and employer-stated salary benchmarks across 21 global markets using Tivrin's hosted zero-auth Streamable HTTP MCP server.
+> Query live open jobs, visa sponsorship opportunities, and employer-stated salary benchmarks across 28 global markets using Tivrin's hosted zero-auth Streamable HTTP MCP server.
 
-An MCP-native career intelligence agent built with the official Python `mcp` SDK and OpenAI function calling. It discovers all 7 read-only tools exposed by `https://tivrin.com/mcp/public` without API keys or account setup, validates arguments against JSON Schema, and answers multi-step job search and compensation questions grounded directly in live role data (**465,000+ open roles**, **34,000+ employers**).
+An MCP-native career intelligence agent built with the official Python `mcp` SDK and OpenAI function calling. It discovers all 9 read-only tools exposed by `https://tivrin.com/mcp/public` without API keys or account setup, validates arguments against JSON Schema, and answers multi-step job search and compensation questions grounded directly in live role data (**500,000+ open roles**, **34,000+ employers**).
 
 ## 🚀 Features
 
 - **Zero-Key Direct MCP Queries**: Discover tools (`--list-tools`), search global jobs (`--search`), inspect full job descriptions (`--job-id`), and check employer-stated role pay (`--salary`) without any LLM API key.
-- **Global Market & Visa Filters**: Filter across 21 markets (`IN`, `US`, `GB`, `DE`, `AE`, `SG`, `REMOTE`, and more) with native `visa_sponsored`, experience level, and display currency flags.
-- **Schema-Validated Agent Loop**: Automatically converts all 7 MCP `inputSchema` definitions into OpenAI tool specs with local validation (enforcing `type`, `const`, `enum`, `required`, `additionalProperties`, `properties`, string/numeric/array constraints, and `allOf`/`anyOf`/`oneOf`/`not` combinators) plus configurable `--max-tool-calls` safety caps.
+- **Global Market & Visa Filters**: Filter across 28 global markets (`IN`, `US`, `GB`, `DE`, `AE`, `SG`, `REMOTE`, and more) with native `visa_sponsored`, experience level, and display currency flags.
+- **Schema-Validated Agent Loop**: Automatically converts all 9 MCP `inputSchema` definitions into OpenAI tool specs with local validation (enforcing `type`, `const`, `enum`, `required`, `additionalProperties`, `properties`, string/numeric/array constraints, and `allOf`/`anyOf`/`oneOf`/`not` combinators) plus configurable `--max-tool-calls` safety caps.
 - **Deterministic Offline Tests**: Mocked `pytest` suite runs cleanly without live LLM credentials.
 
 ## 🛠️ Tech Stack
@@ -26,7 +26,7 @@ main.py (CLI / OpenAI Loop)
    |
    +--> streamable_http_client("https://tivrin.com/mcp/public")
    |       |
-   |       +--> list_tools() --> 7 live zero-auth career & salary tools
+   |       +--> list_tools() --> 9 live zero-auth career & salary tools
    |       +--> validate_tool_arguments(schema)
    |       +--> call_tool(search_jobs / get_job / salary_for_role / list_fields)
    |
