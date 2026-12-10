@@ -1,0 +1,24 @@
+[project]
+name = "polyai-reservation-agent"
+version = "0.1.0"
+description = "A restaurant reservation voice agent built on PolyAI Dialog-RSN-1 and LiveKit Agents"
+requires-python = ">=3.10"
+dependencies = [
+    "livekit-agents[openai]~=1.8.3",
+    "python-dotenv>=1.0",
+    "aiohttp>=3.9",
+    "certifi>=2024.2",
+    "filelock>=3.12",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

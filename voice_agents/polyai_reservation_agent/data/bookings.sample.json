@@ -1,0 +1,11 @@
+{
+  "_comment": "Starting bookings, copied to bookings.json on first run. 'day' is the next such weekday (today counts). Friday 19:00-20:30 is nearly full on purpose, so you can hear the agent offer other times.",
+  "bookings": [
+    { "code": "4821", "name": "Sam Rivera", "party_size": 2, "day": "saturday", "time": "20:00", "table": "T1", "notes": "anniversary" },
+    { "code": "3107", "name": "Priya Nair", "party_size": 4, "day": "friday", "time": "19:00", "table": "T4", "notes": "" },
+    { "code": "3108", "name": "Leo Martins", "party_size": 3, "day": "friday", "time": "19:00", "table": "T5", "notes": "" },
+    { "code": "3109", "name": "Grace Okafor", "party_size": 4, "day": "friday", "time": "19:30", "table": "T6", "notes": "one nut allergy" },
+    { "code": "3110", "name": "Tom Becker", "party_size": 6, "day": "friday", "time": "19:15", "table": "T7", "notes": "" },
+    { "code": "3111", "name": "Ana Silva", "party_size": 7, "day": "friday", "time": "19:30", "table": "T8", "notes": "birthday" }
+  ]
+}
