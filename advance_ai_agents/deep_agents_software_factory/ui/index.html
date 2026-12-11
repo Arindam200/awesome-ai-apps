@@ -218,8 +218,16 @@ function bind() {
     const b = e.target.closest("button[data-approve]"); if (!b) return;
     const buttons = b.parentElement.querySelectorAll("button");
     buttons.forEach(x => x.disabled = true);
-    const r = await fetch("/api/approve", {method: "POST", body: JSON.stringify(
-      {issue: b.dataset.issue, approved: b.dataset.approve === "1", token: b.dataset.token})});
+    let r;
+    try {
+      r = await fetch("/api/approve", {method: "POST", body: JSON.stringify(
+        {issue: b.dataset.issue, approved: b.dataset.approve === "1", token: b.dataset.token})});
+    } catch {  // the request never reached the factory: let the person try again
+      buttons.forEach(x => x.disabled = false);
+      $("hint").textContent = "Couldn't reach the factory. Try again.";
+      return;
+    }
+    // Accepted: the buttons stay disabled until the approval event removes the card.
     if (!r.ok) {  // this request is no longer waiting (or the click was for an older one)
       buttons.forEach(x => x.disabled = false);
       $("hint").textContent = "That approval request is no longer waiting.";

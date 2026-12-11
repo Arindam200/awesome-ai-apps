@@ -129,7 +129,10 @@ class Factory:
         if lessons:
             parts.append("Lessons the QA gate taught other workers on this codebase:\n"
                          + "\n".join(f"- {line}" for line in lessons))
-        if feedback:
+        if feedback and fresh:
+            # After a merge conflict the worktree starts over from the latest main: the old edits are gone.
+            parts.append(f"{feedback}\n\nReapply your fix to the latest code.")
+        elif feedback:
             parts.append(f"Your previous attempt came back from the QA gate:\n{feedback}\n\n"
                          "Your earlier edits are still in the code. Fix what the gate found.")
         return "\n\n".join(parts)
@@ -152,11 +155,11 @@ class Factory:
         outside = [f for f in files if not f.startswith(APP_DIR)]
         if not files:
             result("changes app code only", False, "no files changed")
-            return self.reject(iid, "You didn't change any file. The ticket is not fixed yet.")
+            return self.reject(issue, "You didn't change any file. The ticket is not fixed yet.")
         if outside:
             result("changes app code only", False, ", ".join(outside))
-            return self.reject(iid, f"Your change edits files outside {APP_DIR} ({', '.join(outside)}). "
-                                    "Tests and test settings stay as they are: fix the app code instead.")
+            return self.reject(issue, f"Your change edits files outside {APP_DIR} ({', '.join(outside)}). "
+                                      "Tests and test settings stay as they are: fix the app code instead.")
         result("changes app code only", True, ", ".join(files))
 
         if not self.ws.catch_up(iid):
@@ -167,23 +170,25 @@ class Factory:
 
         ok, out = visible_tests(tree)
         if not result("existing tests pass", ok, out.splitlines()[-1] if out else ""):
-            return self.reject(iid, "The existing tests fail with your change:\n" + last_lines(out, 20))
+            return self.reject(issue, "The existing tests fail with your change:\n" + last_lines(out, 20))
 
         with self.lock:
             merged = list(self.merged)
         ok, problems = hidden_checks(tree, [iid] + merged)
         if not result("hidden checks pass", ok, "; ".join(problems)):
-            self.learn(issue, problems)
-            return self.reject(iid, "\n".join(f"- {p}" for p in problems), problems)
+            return self.reject(issue, "\n".join(f"- {p}" for p in problems), problems)
 
         risky = sorted(f for f in files if f in RISKY_PATHS)
         self.log.emit("gate_pass", issue=iid, risky=risky)
         return {"kind": "pass", "risky": risky, "sha": self.ws.main_sha()}
 
-    def reject(self, iid: str, feedback: str, problems: list[str] | None = None) -> dict:
+    def reject(self, issue: dict, feedback: str, problems: list[str] | None = None) -> dict:
+        """Every rejection, whatever check failed, goes back to the worker and becomes one lesson."""
         with self.lock:
             self.caught += 1
-        self.log.emit("sent_back", issue=iid, reason="failed", feedback=problems or [feedback])
+        problems = problems or [feedback]
+        self.learn(issue, problems)
+        self.log.emit("sent_back", issue=issue["id"], reason="failed", feedback=problems)
         return {"kind": "fail", "feedback": feedback}
 
     def land(self, issue: dict, attempt: int, checked_sha: str) -> dict | None:

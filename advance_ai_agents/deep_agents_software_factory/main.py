@@ -129,8 +129,9 @@ def parse_issues(text: str) -> list[str]:
         iid = part if part.startswith("ISSUE-") else f"ISSUE-{part}"
         if iid not in BY_ID:
             raise SystemExit(f"Unknown ticket {part!r}. Choose from 1-{len(ISSUES)}.")
-        ids.append(iid)
-    return list(dict.fromkeys(ids))  # "1,1" means ticket 1 once
+        if iid not in ids:  # "1,1" means ticket 1 once; the factory also drops duplicates itself
+            ids.append(iid)
+    return ids
 
 
 def new_run_dir(mode: str) -> Path:

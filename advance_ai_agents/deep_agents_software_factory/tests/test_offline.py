@@ -1,7 +1,6 @@
 """Offline tests: the gate, the git plumbing and approvals, with no model and no API key.
 `tests/solution/` holds a known-good fix for every ticket."""
 import json
-import os
 import shutil
 import subprocess
 import threading
@@ -14,7 +13,7 @@ from backlog import ISSUES
 from factory.events import EventLog
 from factory.gate import hidden_checks, score, symptom, visible_tests
 from factory.line import Factory
-from factory.workspace import Workspace
+from factory.workspace import Workspace, git_env
 
 SOLUTION = Path(__file__).parent / "solution" / "shop"
 
@@ -36,6 +35,25 @@ def apply_fix(tree: Path, *files: str) -> None:
 
 def events(log: EventLog) -> list[dict]:
     return [json.loads(line) for line in log.path.read_text(encoding="utf-8").splitlines()]
+
+
+def wait_for_token(log: EventLog, seconds: float = 5.0) -> str | None:
+    """The token of the approval request the factory just published, or None if none appeared."""
+    for _ in range(int(seconds / 0.02)):
+        token = next((e["token"] for e in events(log) if e["type"] == "approval_needed"), None)
+        if token:
+            return token
+        threading.Event().wait(0.02)
+    return None
+
+
+def release(factory: Factory, issue_id: str, thread: threading.Thread) -> None:
+    """Unblock a waiting approval (if the test didn't) and wait for its thread, even after a failure."""
+    with factory.lock:
+        slot = factory.decisions.pop(issue_id, None)
+    if slot is not None:
+        slot["event"].set()
+    thread.join(5)
 
 
 def types(log: EventLog) -> list[str]:
@@ -144,14 +162,13 @@ def test_browser_approval_unblocks_the_worker(tmp_path):
     apply_fix(factory.ws.fresh_tree("ISSUE-3"), "pricing.py")
     factory.ws.commit("ISSUE-3", "codes")
     result = {}
-    t = threading.Thread(target=lambda: result.setdefault("ok", factory.approve(factory.issues[0])))
+    t = threading.Thread(target=lambda: result.setdefault("ok", factory.approve(factory.issues[0])), daemon=True)
     t.start()
-    for _ in range(100):
-        token = next((e["token"] for e in events(log) if e["type"] == "approval_needed"), None)
-        if token and factory.decide("ISSUE-3", True, token):
-            break
-        threading.Event().wait(0.02)
-    t.join(5)
+    try:
+        token = wait_for_token(log)
+        assert token and factory.decide("ISSUE-3", True, token)
+    finally:
+        release(factory, "ISSUE-3", t)
     assert result["ok"] is True
     assert "approval" in types(log)
 
@@ -220,16 +237,15 @@ def test_a_stale_approval_token_is_refused(tmp_path):
     factory, log = make_factory(tmp_path, ["ISSUE-3"], approver=None)
     apply_fix(factory.ws.fresh_tree("ISSUE-3"), "pricing.py")
     factory.ws.commit("ISSUE-3", "codes")
-    t = threading.Thread(target=lambda: factory.approve(factory.issues[0]))
+    t = threading.Thread(target=lambda: factory.approve(factory.issues[0]), daemon=True)
     t.start()
-    for _ in range(100):
-        token = next((e["token"] for e in events(log) if e["type"] == "approval_needed"), None)
-        if token:
-            break
-        threading.Event().wait(0.02)
-    assert factory.decide("ISSUE-3", True, "an-old-token") is False
-    assert factory.decide("ISSUE-3", False, token) is True
-    t.join(5)
+    try:
+        token = wait_for_token(log)
+        assert token
+        assert factory.decide("ISSUE-3", True, "an-old-token") is False
+        assert factory.decide("ISSUE-3", False, token) is True
+    finally:
+        release(factory, "ISSUE-3", t)
     last = events(log)[-1]
     assert last["type"] == "approval" and last["approved"] is False
 
@@ -237,12 +253,11 @@ def test_a_stale_approval_token_is_refused(tmp_path):
 def test_git_ignores_an_inherited_git_dir(tmp_path, monkeypatch):
     outer = tmp_path / "outer"
     outer.mkdir()
-    subprocess.run(["git", "init", "-q", str(outer)], check=True)
+    subprocess.run(["git", "init", "-q", str(outer)], check=True, env=git_env())
     monkeypatch.setenv("GIT_DIR", str(outer / ".git"))
     ws = Workspace(tmp_path / "run")
     assert (ws.repo / ".git").exists()
-    log = subprocess.run(["git", "log", "--oneline"], cwd=outer, capture_output=True, text=True,
-                         env={k: v for k, v in os.environ.items() if k != "GIT_DIR"})
+    log = subprocess.run(["git", "log", "--oneline"], cwd=outer, capture_output=True, text=True, env=git_env())
     assert log.returncode != 0 or not log.stdout.strip()   # the outer repo got no commit
 
 
@@ -268,3 +283,23 @@ def test_runs_started_in_the_same_second_get_their_own_folders(tmp_path, monkeyp
     monkeypatch.setattr(main.time, "strftime", lambda fmt: "20261211_120000")
     first, second = main.new_run_dir("factory"), main.new_run_dir("factory")
     assert first != second and first.is_dir() and second.is_dir()
+
+
+def test_every_rejection_writes_one_lesson(tmp_path):
+    """A broken visible test is a rejection too, so it gets a lesson, and only one."""
+    factory, log = make_factory(tmp_path, ["ISSUE-1"])
+    tree = factory.ws.fresh_tree("ISSUE-1")
+    (tree / "shop" / "catalog.py").write_text("def search(:\n", encoding="utf-8")   # a syntax error
+    factory.ws.commit("ISSUE-1", "broken")
+    assert factory.check(factory.issues[0], 1)["kind"] == "fail"
+    assert factory.lessons == ["Round money to cents."]
+    assert types(log).count("lesson") == 1
+
+
+def test_retry_after_a_conflict_asks_to_reapply_the_fix(tmp_path):
+    factory, _ = make_factory(tmp_path, ["ISSUE-1"])
+    after_conflict = factory.task(factory.issues[0], "Your change conflicted.", fresh=True)
+    after_rejection = factory.task(factory.issues[0], "- search returned []", fresh=False)
+    assert "Reapply your fix to the latest code" in after_conflict
+    assert "still in the code" not in after_conflict
+    assert "Your earlier edits are still in the code" in after_rejection
