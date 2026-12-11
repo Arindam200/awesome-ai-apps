@@ -1,0 +1,63 @@
+{
+  "mode": "factory",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "issues": [
+    "ISSUE-1",
+    "ISSUE-2",
+    "ISSUE-3",
+    "ISSUE-4",
+    "ISSUE-5",
+    "ISSUE-6"
+  ],
+  "merged": [
+    "ISSUE-1",
+    "ISSUE-4",
+    "ISSUE-2",
+    "ISSUE-3",
+    "ISSUE-6"
+  ],
+  "handed_back": [
+    "ISSUE-5"
+  ],
+  "caught_by_gate": 9,
+  "fixed": 5,
+  "total": 6,
+  "broken_but_merged": [],
+  "existing_tests_pass": true,
+  "per_issue": {
+    "ISSUE-1": {
+      "ok": true,
+      "problems": []
+    },
+    "ISSUE-2": {
+      "ok": true,
+      "problems": []
+    },
+    "ISSUE-3": {
+      "ok": true,
+      "problems": []
+    },
+    "ISSUE-4": {
+      "ok": true,
+      "problems": []
+    },
+    "ISSUE-5": {
+      "ok": false,
+      "problems": [
+        "Dune ($9.99) plus shipping should cost $14.98, got 9.99",
+        "Dune + The Hobbit ($22.49) plus shipping should cost $27.48, got 22.49"
+      ]
+    },
+    "ISSUE-6": {
+      "ok": true,
+      "problems": []
+    }
+  },
+  "tokens": {
+    "input": 446346,
+    "cached": 411648,
+    "output": 11866
+  },
+  "cost_usd": 0.02712,
+  "seconds": 202.46
+}
