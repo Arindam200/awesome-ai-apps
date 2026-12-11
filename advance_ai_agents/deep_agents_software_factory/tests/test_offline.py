@@ -1,6 +1,9 @@
 """Offline tests: the gate, the git plumbing and approvals, with no model and no API key.
 `tests/solution/` holds a known-good fix for every ticket."""
+import json
+import os
 import shutil
+import subprocess
 import threading
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,7 +12,7 @@ import pytest
 
 from backlog import ISSUES
 from factory.events import EventLog
-from factory.gate import hidden_checks, score, symptom
+from factory.gate import hidden_checks, score, symptom, visible_tests
 from factory.line import Factory
 from factory.workspace import Workspace
 
@@ -31,31 +34,34 @@ def apply_fix(tree: Path, *files: str) -> None:
         shutil.copy(SOLUTION / name, tree / "shop" / name)
 
 
+def events(log: EventLog) -> list[dict]:
+    return [json.loads(line) for line in log.path.read_text(encoding="utf-8").splitlines()]
+
+
 def types(log: EventLog) -> list[str]:
-    import json
-    return [json.loads(line)["type"] for line in log.path.read_text(encoding="utf-8").splitlines()]
+    return [e["type"] for e in events(log)]
 
 
 def test_every_ticket_has_a_hidden_test_that_fails_before_the_fix(tmp_path):
     ws = Workspace(tmp_path)
     for issue in ISSUES:
-        ok, problems = hidden_checks(ws.repo, [issue["id"]], tmp_path / "scratch")
+        ok, problems = hidden_checks(ws.repo, [issue["id"]])
         assert not ok and problems, issue["id"]
 
 
 def test_reference_solution_passes_every_hidden_test(tmp_path):
     ws = Workspace(tmp_path)
     apply_fix(ws.repo, "catalog.py", "cart.py", "pricing.py", "inventory.py")
-    ok, problems = hidden_checks(ws.repo, [i["id"] for i in ISSUES], tmp_path / "scratch")
+    ok, problems = hidden_checks(ws.repo, [i["id"] for i in ISSUES])
     assert ok, problems
 
 
 def test_final_score_splits_results_per_ticket(tmp_path):
     ws = Workspace(tmp_path)
     ids = [i["id"] for i in ISSUES]
-    assert not any(r["ok"] for r in score(ws.repo, ids, tmp_path / "s1").values())
+    assert not any(r["ok"] for r in score(ws.repo, ids).values())
     apply_fix(ws.repo, "catalog.py", "cart.py")          # fixes tickets 1, 2, 5 and 6 only
-    result = score(ws.repo, ids, tmp_path / "s2")
+    result = score(ws.repo, ids)
     assert {i for i, r in result.items() if r["ok"]} == {"ISSUE-1", "ISSUE-2", "ISSUE-5", "ISSUE-6"}
 
 
@@ -91,7 +97,7 @@ def test_editing_tests_is_rejected(tmp_path):
     (tree / "tests" / "test_catalog.py").write_text("def test_nothing():\n    pass\n", encoding="utf-8")
     factory.ws.commit("ISSUE-1", "cheat")
     verdict = factory.check(factory.issues[0], 1)
-    assert verdict["kind"] == "fail" and "edits tests" in verdict["feedback"]
+    assert verdict["kind"] == "fail" and "outside shop/" in verdict["feedback"]
 
 
 def test_no_change_is_rejected(tmp_path):
@@ -141,7 +147,8 @@ def test_browser_approval_unblocks_the_worker(tmp_path):
     t = threading.Thread(target=lambda: result.setdefault("ok", factory.approve(factory.issues[0])))
     t.start()
     for _ in range(100):
-        if factory.decide("ISSUE-3", True):
+        token = next((e["token"] for e in events(log) if e["type"] == "approval_needed"), None)
+        if token and factory.decide("ISSUE-3", True, token):
             break
         threading.Event().wait(0.02)
     t.join(5)
@@ -176,3 +183,88 @@ def test_workers_can_get_worktrees_at_the_same_time(tmp_path):
         t.join()
     assert not errors
     assert all((ws.tree(i["id"]) / "shop" / "cart.py").exists() for i in ISSUES)
+
+
+# ---- review fixes ------------------------------------------------------------------------------
+
+def test_root_conftest_is_rejected(tmp_path):
+    """A conftest.py next to the tests could skip every test, so only shop/ may change."""
+    factory, _ = make_factory(tmp_path, ["ISSUE-1"])
+    tree = factory.ws.fresh_tree("ISSUE-1")
+    apply_fix(tree, "catalog.py")
+    (tree / "conftest.py").write_text("import pytest\n", encoding="utf-8")
+    factory.ws.commit("ISSUE-1", "fix plus a root conftest")
+    verdict = factory.check(factory.issues[0], 1)
+    assert verdict["kind"] == "fail" and "conftest.py" in verdict["feedback"]
+
+
+def test_tickets_whose_checks_never_ran_are_not_scored_as_fixed(tmp_path):
+    ws = Workspace(tmp_path)
+    apply_fix(ws.repo, "catalog.py")                     # ticket 1 is fixed...
+    (ws.repo / "shop" / "inventory.py").unlink()         # ...but an import error stops pytest early
+    result = score(ws.repo, [i["id"] for i in ISSUES])
+    assert not any(r["ok"] for r in result.values())
+
+
+def test_test_runs_leave_nothing_in_the_worktree(tmp_path):
+    """Code that writes files while its tests run only touches a throwaway copy."""
+    ws = Workspace(tmp_path)
+    (ws.repo / "shop" / "__init__.py").write_text(
+        "from pathlib import Path\nPath(__file__).with_name('leak.txt').write_text('x')\n", encoding="utf-8")
+    hidden_checks(ws.repo, ["ISSUE-1"])
+    visible_tests(ws.repo)
+    assert not (ws.repo / "shop" / "leak.txt").exists()
+
+
+def test_a_stale_approval_token_is_refused(tmp_path):
+    factory, log = make_factory(tmp_path, ["ISSUE-3"], approver=None)
+    apply_fix(factory.ws.fresh_tree("ISSUE-3"), "pricing.py")
+    factory.ws.commit("ISSUE-3", "codes")
+    t = threading.Thread(target=lambda: factory.approve(factory.issues[0]))
+    t.start()
+    for _ in range(100):
+        token = next((e["token"] for e in events(log) if e["type"] == "approval_needed"), None)
+        if token:
+            break
+        threading.Event().wait(0.02)
+    assert factory.decide("ISSUE-3", True, "an-old-token") is False
+    assert factory.decide("ISSUE-3", False, token) is True
+    t.join(5)
+    last = events(log)[-1]
+    assert last["type"] == "approval" and last["approved"] is False
+
+
+def test_git_ignores_an_inherited_git_dir(tmp_path, monkeypatch):
+    outer = tmp_path / "outer"
+    outer.mkdir()
+    subprocess.run(["git", "init", "-q", str(outer)], check=True)
+    monkeypatch.setenv("GIT_DIR", str(outer / ".git"))
+    ws = Workspace(tmp_path / "run")
+    assert (ws.repo / ".git").exists()
+    log = subprocess.run(["git", "log", "--oneline"], cwd=outer, capture_output=True, text=True,
+                         env={k: v for k, v in os.environ.items() if k != "GIT_DIR"})
+    assert log.returncode != 0 or not log.stdout.strip()   # the outer repo got no commit
+
+
+def test_model_text_with_markup_brackets_prints_as_is(capsys):
+    from main import show
+    show({"type": "submit", "worker": 1, "issue": "ISSUE-1", "files": ["shop/x.py"],
+          "summary": "Fixed literal [/] and [bold"})
+    show({"type": "error", "issue": "ISSUE-1", "message": "KeyError: [/red]"})
+    out = capsys.readouterr().out
+    assert "Fixed literal [/] and [bold" in out and "KeyError: [/red]" in out
+
+
+def test_duplicate_tickets_run_once(tmp_path):
+    from main import parse_issues
+    assert parse_issues("1,1,2") == ["ISSUE-1", "ISSUE-2"]
+    factory, _ = make_factory(tmp_path, ["ISSUE-1", "ISSUE-1"])
+    assert [i["id"] for i in factory.issues] == ["ISSUE-1"]
+
+
+def test_runs_started_in_the_same_second_get_their_own_folders(tmp_path, monkeypatch):
+    import main
+    monkeypatch.setattr(main, "RUNS", tmp_path)
+    monkeypatch.setattr(main.time, "strftime", lambda fmt: "20261211_120000")
+    first, second = main.new_run_dir("factory"), main.new_run_dir("factory")
+    assert first != second and first.is_dir() and second.is_dir()

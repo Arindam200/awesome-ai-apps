@@ -14,6 +14,9 @@ from config import cost_usd
 class EventLog:
     def __init__(self, path: Path | None = None):
         self.lock = threading.Lock()
+        # Usage totals are cumulative, so they must be published in the order they were added.
+        # A separate lock covers "add, then publish" as one step (emit takes self.lock on its own).
+        self.usage_lock = threading.Lock()
         self.t0 = time.perf_counter()
         self.path = path
         self.listeners: list = []
@@ -37,13 +40,15 @@ class EventLog:
         return event
 
     def add_usage(self, inp: int, cached: int, out: int, **where) -> None:
-        with self.lock:
-            self.tokens["input"] += inp
-            self.tokens["cached"] += cached
-            self.tokens["output"] += out
-            totals = dict(self.tokens)
-        self.emit("usage", input=inp, cached=cached, output=out, total_tokens=totals["input"] + totals["output"],
-                  cost=round(cost_usd(totals["input"], totals["cached"], totals["output"]), 5), **where)
+        with self.usage_lock:
+            with self.lock:
+                self.tokens["input"] += inp
+                self.tokens["cached"] += cached
+                self.tokens["output"] += out
+                totals = dict(self.tokens)
+            self.emit("usage", input=inp, cached=cached, output=out,
+                      total_tokens=totals["input"] + totals["output"],
+                      cost=round(cost_usd(totals["input"], totals["cached"], totals["output"]), 5), **where)
 
     def cost(self) -> float:
         return round(cost_usd(self.tokens["input"], self.tokens["cached"], self.tokens["output"]), 5)

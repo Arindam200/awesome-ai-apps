@@ -3,6 +3,7 @@ gets its own git worktree: a separate folder on its own branch, so workers never
 other's files."""
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import threading
@@ -20,9 +21,21 @@ class GitError(RuntimeError):
 GIT_LOCK = threading.Lock()
 
 
+# If these are set in your shell (a git hook or an IDE can set them), git ignores `cwd` and works
+# on that other repository instead. The factory always means the folder it passes as `cwd`.
+GIT_LOCATION_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+                     "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE",
+                     "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM")
+
+
+def git_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k not in GIT_LOCATION_VARS}
+
+
 def git(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
     with GIT_LOCK:
-        proc = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8")
+        proc = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+                              env=git_env())
     if check and proc.returncode != 0:
         raise GitError(f"git {' '.join(args)} failed:\n{proc.stdout}{proc.stderr}")
     return proc

@@ -49,6 +49,14 @@ BY_ID = {issue["id"]: issue for issue in ISSUES}
 # Changes to these files wait for a person to approve them before they merge.
 RISKY_PATHS = ["shop/pricing.py"]
 
+# Workers may only change files inside the app. Tests, pytest config and conftest.py files stay put.
+APP_DIR = "shop/"
+
+
+def unique_issues(issue_ids: list[str]) -> list[dict]:
+    """The tickets to run, in order, each at most once (a duplicate would share one worktree)."""
+    return [BY_ID[i] for i in dict.fromkeys(issue_ids)]
+
 
 def hidden_test_file(issue_id: str) -> str:
     return f"test_{issue_id.lower().replace('-', '_')}.py"

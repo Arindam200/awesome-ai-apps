@@ -216,8 +216,14 @@ function bind() {
   };
   $("top").onclick = async e => {
     const b = e.target.closest("button[data-approve]"); if (!b) return;
-    b.disabled = true;
-    await fetch("/api/approve", {method: "POST", body: JSON.stringify({issue: b.dataset.issue, approved: b.dataset.approve === "1"})});
+    const buttons = b.parentElement.querySelectorAll("button");
+    buttons.forEach(x => x.disabled = true);
+    const r = await fetch("/api/approve", {method: "POST", body: JSON.stringify(
+      {issue: b.dataset.issue, approved: b.dataset.approve === "1", token: b.dataset.token})});
+    if (!r.ok) {  // this request is no longer waiting (or the click was for an older one)
+      buttons.forEach(x => x.disabled = false);
+      $("hint").textContent = "That approval request is no longer waiting.";
+    }
   };
 }
 
@@ -348,7 +354,7 @@ function render() {
       <div class="hint">${esc(a.title)} · it passed every check, but it changes payments code, so a person decides.</div>
       <div class="diff">${diff}</div>
       <div class="acts">${S.replay ? `<span class="hint">Replay: waiting for the recorded decision…</span>` :
-        `<button class="btn ok" data-approve="1" data-issue="${a.issue}">Approve &amp; merge</button><button class="btn no" data-approve="0" data-issue="${a.issue}">Reject</button>`}</div></div>`;
+        `<button class="btn ok" data-approve="1" data-issue="${esc(a.issue)}" data-token="${esc(a.token)}">Approve &amp; merge</button><button class="btn no" data-approve="0" data-issue="${esc(a.issue)}" data-token="${esc(a.token)}">Reject</button>`}</div></div>`;
   }
   if (S.result) top += resultCard(S.result);
   else if (S.scoring) top += `<div class="card banner"><span class="hint">Scoring main with every hidden test…</span></div>`;

@@ -146,7 +146,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"run": run_id})
         if self.path == "/api/approve":
             factory = RUN.factory
-            ok = bool(factory and factory.decide(str(body.get("issue")), bool(body.get("approved"))))
+            ok = bool(factory and factory.decide(str(body.get("issue")), bool(body.get("approved")),
+                                                 str(body.get("token", ""))))
             return self._json({"ok": ok}, 200 if ok else 409)
         self._json({"error": "not found"}, 404)
 

@@ -10,11 +10,12 @@ from __future__ import annotations
 import json
 import queue
 import threading
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
-from backlog import BY_ID, RISKY_PATHS
+from backlog import APP_DIR, RISKY_PATHS, unique_issues
 from config import MAX_ATTEMPTS, MAX_CONFLICTS, MODEL, WORKERS, make_model
 from factory.events import EventLog, ModelUsage
 from factory.gate import hidden_checks, last_lines, score, visible_tests
@@ -33,7 +34,7 @@ def ticket_text(issue: dict) -> str:
 class Factory:
     def __init__(self, issue_ids: list[str], log: EventLog, run_dir: Path, workers: int = WORKERS,
                  approver=None, approved_by: str = "a person", model=None):
-        self.issues = [BY_ID[i] for i in issue_ids]
+        self.issues = unique_issues(issue_ids)
         self.log, self.run_dir = log, run_dir
         self.workers = max(1, min(workers, len(self.issues)))
         self.approver = approver                  # None = wait for decide() (the browser)
@@ -148,13 +149,14 @@ class Factory:
             return ok
 
         files = self.ws.files_vs_main(iid)
-        touched_tests = [f for f in files if f.startswith("tests/") or f == "pytest.ini"]
+        outside = [f for f in files if not f.startswith(APP_DIR)]
         if not files:
             result("changes app code only", False, "no files changed")
             return self.reject(iid, "You didn't change any file. The ticket is not fixed yet.")
-        if touched_tests:
-            result("changes app code only", False, ", ".join(touched_tests))
-            return self.reject(iid, "Your change edits tests. Fix the app code instead.")
+        if outside:
+            result("changes app code only", False, ", ".join(outside))
+            return self.reject(iid, f"Your change edits files outside {APP_DIR} ({', '.join(outside)}). "
+                                    "Tests and test settings stay as they are: fix the app code instead.")
         result("changes app code only", True, ", ".join(files))
 
         if not self.ws.catch_up(iid):
@@ -169,7 +171,7 @@ class Factory:
 
         with self.lock:
             merged = list(self.merged)
-        ok, problems = hidden_checks(tree, [iid] + merged, self.run_dir / "gate" / iid.lower())
+        ok, problems = hidden_checks(tree, [iid] + merged)
         if not result("hidden checks pass", ok, "; ".join(problems)):
             self.learn(issue, problems)
             return self.reject(iid, "\n".join(f"- {p}" for p in problems), problems)
@@ -203,23 +205,29 @@ class Factory:
     def approve(self, issue: dict) -> bool:
         iid = issue["id"]
         diff = self.ws.diff_vs_main(iid)
-        self.log.emit("approval_needed", issue=iid, title=issue["title"], diff=diff[:5000])
+        # Each request gets its own token, so a late click meant for an earlier request (or an
+        # earlier run) can't approve this one.
+        token = uuid.uuid4().hex
         if self.approver is not None:
+            self.log.emit("approval_needed", issue=iid, title=issue["title"], diff=diff[:5000], token=token)
             ok = bool(self.approver(issue, diff))
         else:
-            slot = {"event": threading.Event(), "ok": False}
-            with self.lock:
+            slot = {"event": threading.Event(), "ok": False, "token": token}
+            with self.lock:                       # ready before the browser can see the request
                 self.decisions[iid] = slot
+            self.log.emit("approval_needed", issue=iid, title=issue["title"], diff=diff[:5000], token=token)
             slot["event"].wait()
             ok = slot["ok"]
         self.log.emit("approval", issue=iid, approved=ok, by=self.approved_by)
         return ok
 
-    def decide(self, issue_id: str, ok: bool) -> bool:
+    def decide(self, issue_id: str, ok: bool, token: str) -> bool:
+        """A person's decision from the browser. Accepted only for the request that's waiting now."""
         with self.lock:
-            slot = self.decisions.pop(issue_id, None)
-        if slot is None:
-            return False
+            slot = self.decisions.get(issue_id)
+            if slot is None or slot["token"] != token:
+                return False
+            del self.decisions[issue_id]
         slot["ok"] = ok
         slot["event"].set()
         return True
@@ -254,7 +262,7 @@ class Factory:
 
 def run_plain(issue_ids: list[str], log: EventLog, run_dir: Path) -> dict:
     """The baseline: one plain Deep Agent, the whole backlog, no gate. Whatever it writes ships."""
-    issues = [BY_ID[i] for i in issue_ids]
+    issues = unique_issues(issue_ids)
     ws = Workspace(run_dir)
     log.emit("run_start", mode="plain", model=MODEL, workers=1,
              issues=[{**i, "risky": i["area"] == "payments"} for i in issues])
@@ -281,7 +289,7 @@ def finish(log: EventLog, repo: Path, run_dir: Path, mode: str, issues: list[dic
            handed_back: list[str], caught: int) -> dict:
     """Score the final main branch with every hidden test, the same way for both modes."""
     log.emit("scoring")
-    fixed = score(repo, [i["id"] for i in issues], run_dir / "score")
+    fixed = score(repo, [i["id"] for i in issues])
     suite_ok, _ = visible_tests(repo)
     summary = {
         "mode": mode, "model": MODEL, "issues": [i["id"] for i in issues],

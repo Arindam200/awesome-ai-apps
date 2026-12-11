@@ -34,11 +34,13 @@ and its tests are in /tests. Work through every ticket in the backlog you are gi
 Use the file tools to read and edit the code, and run_tests to check your work.
 When every ticket is done, finish with one line per ticket saying what you changed."""
 
-# Workers may read anything in their folder, write app code only, and never touch .git.
+# Workers may read anything in their folder, write only inside /shop (no tests, no pytest config,
+# no root conftest.py), and never touch .git. The first rule that matches a path wins.
 WORKER_PERMISSIONS = [
     FilesystemPermission(operations=["read", "write"], mode="deny", paths=["/.git", "/.git/**"]),
-    FilesystemPermission(operations=["write"], mode="deny", paths=["/tests/**", "/pytest.ini"]),
-    FilesystemPermission(operations=["read", "write"], mode="allow", paths=["/**"]),
+    FilesystemPermission(operations=["write"], mode="allow", paths=["/shop/**"]),
+    FilesystemPermission(operations=["write"], mode="deny", paths=["/**"]),
+    FilesystemPermission(operations=["read"], mode="allow", paths=["/**"]),
 ]
 # The plain baseline gets Deep Agents' defaults: it can edit anything in the repo except .git.
 PLAIN_PERMISSIONS = [
