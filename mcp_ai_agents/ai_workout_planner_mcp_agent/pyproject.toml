@@ -1,0 +1,21 @@
+[project]
+name = "ai-workout-planner-mcp-agent"
+version = "0.1.0"
+description = "Weekly workout planner built over MoveKit's keyless remote MCP exercise catalog with optional OpenAI coaching summaries."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.26.0,<2",
+    "openai>=1.60.0",
+    "python-dotenv>=1.1.0",
+    "rich>=14.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
