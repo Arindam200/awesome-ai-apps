@@ -274,8 +274,9 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 
 ### 🔬 Advanced Agents
 
-**Complex multi-agent pipelines for production-ready end-to-end workflows.** _47 projects_
+**Complex multi-agent pipelines for production-ready end-to-end workflows.** _48 projects_
 
+- [Agent Observability and Trace Analysis](advance_ai_agents/agent_observability_trace_analysis): Local agent, tool, retrieval, and model traces with offline metrics and optional Nebius-powered failure analysis
 - [AI Hedge Fund Research Team](advance_ai_agents/ai-hedgefund): Agentic workflow for comprehensive financial analysis
 - [AI Knowledge Explorer](advance_ai_agents/ai_knowledge_explorer): Pydantic AI agent over AG-UI and CopilotKit that turns dropped documents or source code into a live, explorable knowledge graph, powered by [Nebius Token Factory](https://dub.sh/nebius)
 - [AI Trend Research Agent](advance_ai_agents/trend_analyzer_agent): AI trend mining and analysis with Google ADK
