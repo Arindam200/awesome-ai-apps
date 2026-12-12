@@ -132,7 +132,7 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 | [🗂️ MCP Agents](#️-mcp-agents) | MCP tool integrations and A2A agent collaboration | 16 |
 | [🧠 Memory Agents](#-memory-agents) | Agents that remember users and context across sessions | 13 |
 | [📚 RAG Applications](#-rag-applications) | Retrieval, reranking, GraphRAG, OCR and citation checking | 20 |
-| [🔬 Advanced Agents](#-advanced-agents) | Multi-agent pipelines and production-shaped end-to-end workflows | 47 |
+| [🔬 Advanced Agents](#-advanced-agents) | Multi-agent pipelines and production-shaped end-to-end workflows | 48 |
 | [🧬 Fine-Tuning](#-fine-tuning) | LoRA fine-tuning, distillation and deployment of open models | 6 |
 
 **Also here:** [Tutorials & Videos](#-tutorials--videos) · [Quick Start](#-quick-start) · [Contributing](#-contributing) · [Contributors](#-contributors) · [Maintainers](#-maintainers) · [License](#-license)
@@ -274,7 +274,7 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 
 ### 🔬 Advanced Agents
 
-**Complex multi-agent pipelines for production-ready end-to-end workflows.** _47 projects_
+**Complex multi-agent pipelines for production-ready end-to-end workflows.** _48 projects_
 
 - [AI Hedge Fund Research Team](advance_ai_agents/ai-hedgefund): Agentic workflow for comprehensive financial analysis
 - [AI Knowledge Explorer](advance_ai_agents/ai_knowledge_explorer): Pydantic AI agent over AG-UI and CopilotKit that turns dropped documents or source code into a live, explorable knowledge graph, powered by [Nebius Token Factory](https://dub.sh/nebius)
@@ -287,6 +287,7 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 - [Contract Review Crew (Paralegal)](advance_ai_agents/paralegal_crew): CrewAI contract review workflow for clause extraction, risk analysis, and recommended redlines
 - [Cosmos Arena Debate Council](advance_ai_agents/cosmos_arena_debate_council): Multi-agent debate council built with LangGraph and the NVIDIA Cosmos reasoning model via Nebius Token Factory
 - [Customer Support Resolution Agent](advance_ai_agents/customer_support_resolution_agent): LangChain and Nebius support agent with knowledge-base retrieval, order lookup, and human ticket escalation
+- [Deep Agents Software Factory](advance_ai_agents/deep_agents_software_factory): A small software factory on LangChain Deep Agents and [Nebius Token Factory](https://dub.sh/nebius): three agents fix a backlog in parallel git worktrees, a hidden-test gate sends bad changes back with symptoms, a person approves payments code, and every rejection becomes a lesson for the next worker
 - [Deep Research + Writing Agents Workshop](advance_ai_agents/deep_research_writing_agents_nebius_okahu): Nebius-powered LangChain MCP workshop with Exa research, Gemini image generation, and Okahu/Monocle eval observability
 - [Deep Research Workflow](advance_ai_agents/deep_researcher_agent): Multi-stage research agent with Agno and ScrapeGraph AI
 - [Due Diligence Agent](advance_ai_agents/due_diligence_agent): Multi-agent company due diligence pipeline with AG2 and TinyFish deep web scraping
