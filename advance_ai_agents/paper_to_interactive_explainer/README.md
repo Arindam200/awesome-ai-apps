@@ -119,6 +119,10 @@ paper_to_interactive_explainer/
 
 Kimi is told to use only numbers that appear in the paper and to cite where each idea comes from. Explainers are still a teaching aid, not a substitute for the paper. Check important claims against the original.
 
+## 🔒 A note on generated code
+
+Each explainer is HTML and JavaScript written by the model, and a paper could carry prompt-injected instructions. The in-app preview runs the page in a sandboxed iframe with an opaque origin (`sandbox="allow-scripts"` without `allow-same-origin`), so its scripts can't reach the Streamlit app, its cookies or its storage. A downloaded `.html` file has no such sandbox when you open it, so review a page before you open it outside the app or publish it.
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request. See the [CONTRIBUTING.md](https://github.com/Arindam200/awesome-ai-apps/blob/main/CONTRIBUTING.md) for more details.

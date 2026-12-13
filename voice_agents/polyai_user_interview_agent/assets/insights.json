@@ -1,0 +1,16 @@
+{
+  "summary": "A developer using Claude reported that an AI assistant saved time on a self-healing agent project by helping with planning and coding, but also caused a delay when video rendering with AI editing broke and took almost an hour to render. The participant was cut off before explaining how they check AI-written code before shipping.",
+  "tools_they_use": [
+    "Claude"
+  ],
+  "pain_points": [
+    "There was a time when I need to render the video and it understood wrong and it took almost an hour to render it.",
+    "I told it to render it, uh, with some AI editing, but it broke it."
+  ],
+  "wishes": [],
+  "best_quote": "There was a time when I need to render the video and it understood wrong and it took almost an hour to render it.",
+  "sentiment": "mixed",
+  "how_they_sounded": "unknown (transcript only)",
+  "follow_up": "How do you check AI-written code before shipping it?",
+  "written_by": "transcript (after the call)"
+}

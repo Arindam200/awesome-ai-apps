@@ -32,7 +32,7 @@ if __name__ == "__main__":
 #       "command": "python",
 #       "args": [
 #         "--directory",
-#         "/Users/arindammajumder/Developer/Python/awesome-llm-apps/advance_ai_agents/deep_researcher_agent",
+#         "/path/to/awesome-ai-apps/advance_ai_agents/deep_researcher_agent",
 #         "run",
 #         "server.py"
 #       ],

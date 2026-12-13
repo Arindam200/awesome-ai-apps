@@ -64,4 +64,4 @@ The application uses:
 
 ## License
 
-This project is part of the awesome-llm-apps collection.
+This project is part of the awesome-ai-apps collection.

@@ -143,7 +143,7 @@ Options:
 | Standard worker and revisions | `thinkingmachines/Inkling-2-Small` | $0.30 / $1.00 |
 | Fast worker | `nvidia/Nemotron-3_5-Lightning` | $0.06 / $0.24 |
 
-Other worker options in the app: MiniMax M3.1 Flash, GPT-OSS 120B, GLM-5.3 Flash and Qwen3 30B A3B. All of them support tool calling. Prices are list prices on 2026-11-16; the app reads the live catalog on every start.
+Other worker options in the app: GPT-OSS 120B, GLM-5.3 Flash and Qwen3 30B A3B. All of them support tool calling. Prices are list prices on 2026-11-16; the app reads the live catalog on every start.
 
 Kimi K3.1 Pro supports tool calling but not JSON mode, so plans and reviews use structured output through tool calling.
 

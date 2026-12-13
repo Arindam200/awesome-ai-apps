@@ -46,8 +46,8 @@ TAVILY_API_KEY="your_tavily_api_key"
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/Arindam200/awesome-llm-apps.git
-   cd awesome-llm-apps/advance_ai_agents/startup_idea_validator_agent
+   git clone https://github.com/Arindam200/awesome-ai-apps.git
+   cd awesome-ai-apps/advance_ai_agents/startup_idea_validator_agent
    ```
 
 2. **Install dependencies using uv:**

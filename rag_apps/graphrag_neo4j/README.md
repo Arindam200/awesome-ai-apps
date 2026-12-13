@@ -54,8 +54,8 @@ NEO4J_PASSWORD="your_password"
 ### Installation
 
 ```bash
-git clone https://github.com/Arindam200/awesome-llm-apps.git
-cd awesome-llm-apps/rag_apps/graphrag_neo4j
+git clone https://github.com/Arindam200/awesome-ai-apps.git
+cd awesome-ai-apps/rag_apps/graphrag_neo4j
 ```
 
 **Recommended – using [uv](https://github.com/astral-sh/uv):**
@@ -113,11 +113,11 @@ graphrag_neo4j/
 
 ## 🤝 Contributing
 
-See the root [CONTRIBUTING.md](https://github.com/Arindam200/awesome-llm-apps/blob/main/CONTRIBUTING.md).
+See the root [CONTRIBUTING.md](https://github.com/Arindam200/awesome-ai-apps/blob/main/CONTRIBUTING.md).
 
 ## 📄 License
 
-MIT – see [LICENSE](https://github.com/Arindam200/awesome-llm-apps/blob/main/LICENSE).
+MIT – see [LICENSE](https://github.com/Arindam200/awesome-ai-apps/blob/main/LICENSE).
 
 ## 🙏 Acknowledgments
 

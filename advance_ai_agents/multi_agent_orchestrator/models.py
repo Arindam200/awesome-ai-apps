@@ -37,7 +37,6 @@ ORCHESTRATOR_FALLBACKS = ["moonshotai/Kimi-K3"]
 # Workers: Inkling 2 Small or anything cheaper that supports tool calling.
 WORKER_OPTIONS = [
     "thinkingmachines/Inkling-2-Small",
-    "MiniMaxAI/MiniMax-M3.1-Flash",
     "openai/gpt-oss-120b",
     "zai-org/GLM-5.3-Flash",
     "Qwen/Qwen3-30B-A3B-Instruct-2507",
@@ -48,7 +47,6 @@ LABELS = {
     "moonshotai/Kimi-K3.1-Pro": "Kimi K3.1 Pro",
     "moonshotai/Kimi-K3": "Kimi K3",
     "thinkingmachines/Inkling-2-Small": "Inkling 2 Small",
-    "MiniMaxAI/MiniMax-M3.1-Flash": "MiniMax M3.1 Flash",
     "openai/gpt-oss-120b": "GPT-OSS 120B",
     "zai-org/GLM-5.3-Flash": "GLM-5.3 Flash",
     "Qwen/Qwen3-30B-A3B-Instruct-2507": "Qwen3 30B A3B",
@@ -60,7 +58,6 @@ FALLBACK_PRICES = {
     "moonshotai/Kimi-K3.1-Pro": (2.00, 10.00),
     "moonshotai/Kimi-K3": (3.00, 15.00),
     "thinkingmachines/Inkling-2-Small": (0.30, 1.00),
-    "MiniMaxAI/MiniMax-M3.1-Flash": (0.15, 0.60),
     "openai/gpt-oss-120b": (0.15, 0.60),
     "zai-org/GLM-5.3-Flash": (0.15, 0.50),
     "Qwen/Qwen3-30B-A3B-Instruct-2507": (0.10, 0.30),
