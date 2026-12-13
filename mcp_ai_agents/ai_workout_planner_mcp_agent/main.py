@@ -65,15 +65,27 @@ def render_plan(
     table.add_column("Preview Slug", style="dim")
 
     for day in plan.schedule:
-        for idx, ex in enumerate(day.exercises):
+        row_idx = 0
+        for ex in day.exercises:
             table.add_row(
-                day.day if idx == 0 else "",
+                day.day if row_idx == 0 else "",
                 ex.name,
                 ", ".join(ex.muscles),
                 ", ".join(ex.equipment) or "Bodyweight",
                 f"{ex.sets} x {ex.reps} ({ex.rest_seconds}s)",
                 ex.slug,
             )
+            row_idx += 1
+        for muscle in day.unavailable_muscles:
+            table.add_row(
+                day.day if row_idx == 0 else "",
+                "[dim]Unavailable for filter[/dim]",
+                muscle,
+                equip_label,
+                "[dim]n/a[/dim]",
+                "[dim]no matching exercise[/dim]",
+            )
+            row_idx += 1
 
     console.print(table)
 

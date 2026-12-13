@@ -72,10 +72,16 @@ MOVEKIT_MCP_URL="https://movekit.com/mcp/catalog"
 
 ## ⚙️ Usage
 
+Use `uv run ...` with `uv`, or activate `.venv` and run `python ...` / `pytest` directly if you installed with `pip`.
+
 1. **Run the weekly planner with zero API keys:**
 
    ```bash
+   # With uv
    uv run python main.py --split push-pull-legs --equipment Dumbbell --goal hypertrophy --no-llm
+
+   # With pip (.venv active)
+   python main.py --split push-pull-legs --equipment Dumbbell --goal hypertrophy --no-llm
    ```
 
 2. **Try other splits, goals, or JSON output:**
@@ -83,6 +89,10 @@ MOVEKIT_MCP_URL="https://movekit.com/mcp/catalog"
    ```bash
    uv run python main.py --split upper-lower --equipment Barbell --goal strength --no-llm
    uv run python main.py --split full-body --equipment any --json --no-llm
+
+   # With pip (.venv active)
+   python main.py --split upper-lower --equipment Barbell --goal strength --no-llm
+   python main.py --split full-body --equipment any --json --no-llm
    ```
 
 3. **Enable the optional LLM progression brief:**
@@ -90,12 +100,19 @@ MOVEKIT_MCP_URL="https://movekit.com/mcp/catalog"
    ```bash
    export OPENAI_API_KEY="your_openai_api_key_here"
    uv run python main.py --split push-pull-legs --equipment Dumbbell
+   # or with pip (.venv active):
+   python main.py --split push-pull-legs --equipment Dumbbell
    ```
 
 4. **Run the offline unit tests:**
 
    ```bash
+   # With uv
    uv run pytest -v
+
+   # With pip (.venv active)
+   pip install pytest
+   pytest -v
    ```
 
 ## 📂 Project Structure

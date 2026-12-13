@@ -172,10 +172,38 @@ def test_build_weekly_plan_assembles_unique_days_and_spotlight() -> None:
     slugs = [ex.slug for day in plan.schedule for ex in day.exercises]
     assert len(slugs) == 9
     assert len(set(slugs)) == 9
+    assert all(not day.unavailable_muscles for day in plan.schedule)
     assert plan.spotlight is not None
     assert plan.spotlight.slug == "dumbbell-bench-press"
     assert len(plan.spotlight.instructions) == 2
     assert plan.spotlight.alternatives[0]["name"] == "Dumbbell Decline Bench Press"
+
+
+def test_equipment_filter_preserves_filter_and_reports_unavailable_slots() -> None:
+    calls: list[tuple[str, str | None]] = []
+
+    class SparseEquipmentCatalog(FakeCatalog):
+        async def search_exercises(
+            self, *, muscle: str, equipment: str | None = None, limit: int = 12
+        ) -> list[dict[str, Any]]:
+            calls.append((muscle, equipment))
+            if equipment == "Battle Ropes" and muscle == "Chest":
+                return []
+            return SAMPLE_EXERCISES.get(muscle, [])[:limit]
+
+    plan = asyncio.run(
+        build_weekly_plan(
+            SparseEquipmentCatalog(),
+            split="push-pull-legs",
+            goal="hypertrophy",
+            equipment="Battle Ropes",
+        )
+    )
+    assert plan.equipment == "Battle Ropes"
+    assert all(equip == "Battle Ropes" for _, equip in calls)
+    push_day = plan.schedule[0]
+    assert push_day.unavailable_muscles == ("Chest",)
+    assert all(ex.slug != "dumbbell-bench-press" for ex in push_day.exercises)
 
 
 def test_coaching_brief_skips_gracefully_without_key() -> None:

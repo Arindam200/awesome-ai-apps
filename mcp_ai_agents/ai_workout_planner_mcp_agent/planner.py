@@ -76,11 +76,13 @@ class ExerciseSlot:
 class DaySchedule:
     day: str
     exercises: tuple[ExerciseSlot, ...]
+    unavailable_muscles: tuple[str, ...] = field(default_factory=tuple)
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "day": self.day,
             "exercises": [ex.to_dict() for ex in self.exercises],
+            "unavailable_muscles": list(self.unavailable_muscles),
         }
 
 
@@ -266,6 +268,7 @@ async def build_weekly_plan(
 
     for day_name, target_muscles in WEEKLY_SPLITS[split]:
         day_slots: list[ExerciseSlot] = []
+        unavailable: list[str] = []
         for slot_idx, muscle in enumerate(target_muscles):
             if muscle not in search_cache:
                 found = await catalog.search_exercises(
@@ -273,8 +276,6 @@ async def build_weekly_plan(
                     equipment=equipment,
                     limit=12,
                 )
-                if not found and equipment:
-                    found = await catalog.search_exercises(muscle=muscle, limit=12)
                 search_cache[muscle] = found
 
             candidates = search_cache[muscle]
@@ -292,6 +293,7 @@ async def build_weekly_plan(
                     break
 
             if not picked:
+                unavailable.append(muscle)
                 continue
 
             slug = slug_from_exercise(picked)
@@ -311,7 +313,13 @@ async def build_weekly_plan(
             if anchor is None:
                 anchor = slot
 
-        schedule.append(DaySchedule(day=day_name, exercises=tuple(day_slots)))
+        schedule.append(
+            DaySchedule(
+                day=day_name,
+                exercises=tuple(day_slots),
+                unavailable_muscles=tuple(unavailable),
+            )
+        )
 
     spotlight: AnchorSpotlight | None = None
     if anchor is not None:
