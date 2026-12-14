@@ -39,7 +39,10 @@ INSTRUCTIONS = {
     ),
     "reviewer": (
         "You are the reviewer on a small software team. Before you answer, search the "
-        "team's memory with the recall tool. Answer only from the memories it returns. "
+        "team's memory with the recall tool. Call it once for each topic the question "
+        "touches, with a short query per topic (for example the schedule, the owner, the "
+        "rules), in one turn. Answer only from the memories it returns, and add nothing "
+        "they do not say. "
         "End every sentence that uses a memory with that memory's key in the form "
         "(#key), as recall shows it. If no memory is relevant, say that the team has "
         "not recorded it."

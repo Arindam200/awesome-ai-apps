@@ -1,6 +1,6 @@
 ![A run of the planner and the reviewer](./assets/demo.png)
 
-The capture uses `gpt-4.1-mini` through an alternative OpenAI-compatible endpoint, against Loom 1.2.0. The capture predates the recall confidence filter and enforced reviewer recall, which are covered by offline tests. The Nebius Token Factory default below has not been tested end to end.
+The capture is a run on Nebius Token Factory with `Qwen/Qwen3-30B-A3B-Instruct-2507`, the default in `.env.example`, against Loom 1.2.0, recorded on 14 December 2026.
 
 # Shared Memory Agents with ClickHouse Loom
 
@@ -62,7 +62,7 @@ NEBIUS_BASE_URL="https://api.tokenfactory.nebius.com/v1/"
 LOOM_BASE_URL="http://localhost:7777"
 ```
 
-For another OpenAI-compatible endpoint with tool calling, put that provider's key in `NEBIUS_API_KEY`, and set `NEBIUS_BASE_URL` and `NEBIUS_MODEL` to its URL and model. The variable names stay the same for either provider. `main.py` reads `NEBIUS_API_KEY`, `NEBIUS_BASE_URL` and `NEBIUS_MODEL` from `.env` and has no built-in values for them, so it stops with a message if one is missing. The recorded run used this configuration route; the Nebius endpoint and model in `.env.example` are unverified. For a team Loom server, set `LOOM_BASE_URL`, `LOOM_ORG`, `LOOM_NAMESPACE` and a `LOOM_API_KEY` from its dashboard.
+For another OpenAI-compatible endpoint with tool calling, put that provider's key in `NEBIUS_API_KEY`, and set `NEBIUS_BASE_URL` and `NEBIUS_MODEL` to its URL and model. The variable names stay the same for either provider. `main.py` reads `NEBIUS_API_KEY`, `NEBIUS_BASE_URL` and `NEBIUS_MODEL` from `.env` and has no built-in values for them, so it stops with a message if one is missing. The Nebius endpoint and model in `.env.example` were tested end to end on 14 December 2026. For a team Loom server, set `LOOM_BASE_URL`, `LOOM_ORG`, `LOOM_NAMESPACE` and a `LOOM_API_KEY` from its dashboard.
 
 ### Installation
 
@@ -97,7 +97,7 @@ For another OpenAI-compatible endpoint with tool calling, put that provider's ke
    With pip, run `python main.py` instead of `uv run main.py`. The planner prints one line per saved fact, for example:
 
    ```text
-     planner -> remember: saved deploy_schedule
+     planner -> remember: saved deployment_days
      planner -> remember: saved staging_requirement
      planner -> remember: saved billing_service_owner
      planner -> remember: saved release_freeze_start
@@ -109,15 +109,14 @@ For another OpenAI-compatible endpoint with tool calling, put that provider's ke
    uv run main.py --agent reviewer "Can I ship the billing fix to production this Friday, and who should review it?"
    ```
 
-   The reviewer must search memory and is instructed to cite the keys it uses, for example (the tool line shows the first result of each search):
+   The reviewer must search memory, once for each topic the question touches, and is instructed to cite the keys it uses, for example (each tool line shows the first result of that search):
 
    ```text
-     reviewer -> recall: [billing_service_owner] "Priya owns the billing service." (#billing_service_owner)
-   reviewer: You cannot ship the billing fix to production this Friday because deployments
-   are only done on Tuesdays and Thursdays, never on Fridays (#deploy_schedule). Priya owns
-   the billing service and should review the billing fix (#billing_service_owner). Also, keep
-   in mind that staging must stay green for 24 hours before a production deploy
-   (#staging_requirement).
+     reviewer -> recall: [deployment_days] "Deployments are scheduled for Tuesdays and Thursdays, and never on Fridays." (#deployment_days)
+     reviewer -> recall: [billing_service_owner] "Priya is the owner of the billing service." (#billing_service_owner)
+   reviewer: No, you cannot ship the billing fix to production this Friday because deployments
+   are scheduled only on Tuesdays and Thursdays, and never on Fridays (#deployment_days). The
+   fix should be reviewed by Priya, who is the owner of the billing service (#billing_service_owner).
    ```
 
    The model is instructed to say "not recorded" when memory cannot answer the question. The exact wording and any citations depend on the model.
