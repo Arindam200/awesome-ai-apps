@@ -1,5 +1,5 @@
-import os
 import json
+import os
 import re
 import shutil
 import tempfile
@@ -7,29 +7,58 @@ import tempfile
 import streamlit as st
 from dotenv import load_dotenv
 from llama_index.core import Settings, SimpleDirectoryReader, VectorStoreIndex
+from llama_index.core.llms import LLM, ChatMessage
 from llama_index.embeddings.nebius import NebiusEmbedding
 from llama_index.llms.nebius import NebiusLLM
-from openai import OpenAI
 
 load_dotenv()
 
-NEBIUS_BASE_URL = "https://api.studio.nebius.com/v1/"
-DEFAULT_GEN_MODEL = "Qwen/Qwen3-235B-A22B"
-DEFAULT_VERIFIER_MODEL = "meta-llama/Meta-Llama-3.1-70B-Instruct"
-DEFAULT_EMBED_MODEL = "BAAI/bge-en-icl"
+NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
+DEFAULT_GEN_MODEL = "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+DEFAULT_VERIFIER_MODEL = "zai-org/GLM-5.3-Flash"
+DEFAULT_EMBED_MODEL = "Qwen/Qwen3-Embedding-8B"
+GEN_MODELS = [
+    DEFAULT_GEN_MODEL,
+    "zai-org/GLM-5.3-Flash",
+    "Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "google/gemma-3-27b-it",
+]
+VERIFIER_MODELS = [
+    DEFAULT_VERIFIER_MODEL,
+    "openai/gpt-oss-120b",
+    "google/gemma-3-27b-it",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+]
+# Reasoning models think before they answer. Keep it short: these are answer and
+# judge calls, and DeepSeek V4.1 Flash only honours "none".
+REASONING_EFFORT = {
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017": "none",
+    "zai-org/GLM-5.3-Flash": "low",
+    "openai/gpt-oss-120b": "low",
+}
 
 
-def get_nebius_client() -> OpenAI:
+def build_nebius_llm(model: str, temperature: float = 0.0) -> LLM:
     api_key = os.getenv("NEBIUS_API_KEY")
     if not api_key:
         raise RuntimeError("NEBIUS_API_KEY is not set")
-    return OpenAI(base_url=NEBIUS_BASE_URL, api_key=api_key)
+    extra = {"reasoning_effort": REASONING_EFFORT[model]} if model in REASONING_EFFORT else {}
+    return NebiusLLM(
+        model=model,
+        api_key=api_key,
+        api_base=NEBIUS_BASE_URL,
+        temperature=temperature,
+        max_tokens=4096,
+        additional_kwargs=extra,
+    )
 
 
 def build_index(documents, embed_model: str, gen_model: str):
-    Settings.llm = NebiusLLM(model=gen_model, api_key=os.getenv("NEBIUS_API_KEY"))
+    Settings.llm = build_nebius_llm(gen_model)
     Settings.embed_model = NebiusEmbedding(
-        model_name=embed_model, api_key=os.getenv("NEBIUS_API_KEY")
+        model_name=embed_model,
+        api_key=os.getenv("NEBIUS_API_KEY"),
+        api_base=NEBIUS_BASE_URL,
     )
     return VectorStoreIndex.from_documents(documents)
 
@@ -52,7 +81,7 @@ def retrieve_context(index, query: str, top_k: int = 5):
     return sources
 
 
-def generate_cited_answer(client: OpenAI, model: str, query: str, sources: list) -> str:
+def generate_cited_answer(llm: LLM, query: str, sources: list) -> str:
     context_block = "\n\n".join(
         f"[{s['id']}] (file: {s['file']}, page: {s['page']})\n{s['text']}" for s in sources
     )
@@ -62,12 +91,13 @@ def generate_cited_answer(client: OpenAI, model: str, query: str, sources: list)
         "If the sources are insufficient, say so explicitly. Do not invent facts or sources."
     )
     user = f"Question: {query}\n\nSources:\n{context_block}\n\nWrite a concise, cited answer."
-    resp = client.chat.completions.create(
-        model=model,
-        messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-        temperature=0.1,
+    resp = llm.chat(
+        [
+            ChatMessage(role="system", content=system),
+            ChatMessage(role="user", content=user),
+        ]
     )
-    raw = resp.choices[0].message.content or ""
+    raw = resp.message.content or ""
     return re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL).strip()
 
 
@@ -87,7 +117,7 @@ def extract_cited_ids(claim: str) -> list:
     return sorted(set(ids))
 
 
-def verify_claim(client: OpenAI, model: str, claim: str, cited_sources: list) -> dict:
+def verify_claim(llm: LLM, claim: str, cited_sources: list) -> dict:
     if not cited_sources:
         return {"verdict": "UNSUPPORTED", "confidence": 0.9, "reason": "No citation provided."}
     evidence = "\n\n".join(f"[{s['id']}]: {s['text']}" for s in cited_sources)
@@ -97,15 +127,13 @@ def verify_claim(client: OpenAI, model: str, claim: str, cited_sources: list) ->
         "confidence (0-1 float), reason (<=25 words).\n\n"
         f"CLAIM: {claim}\n\nEVIDENCE:\n{evidence}\n\nJSON:"
     )
-    resp = client.chat.completions.create(
-        model=model,
-        messages=[
-            {"role": "system", "content": "Return ONLY valid JSON, no prose."},
-            {"role": "user", "content": prompt},
+    resp = llm.chat(
+        [
+            ChatMessage(role="system", content="Return ONLY valid JSON, no prose."),
+            ChatMessage(role="user", content=prompt),
         ],
-        temperature=0.0,
     )
-    text = resp.choices[0].message.content or "{}"
+    text = resp.message.content or "{}"
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
     match = re.search(r"\{.*\}", text, re.DOTALL)
     try:
@@ -157,16 +185,8 @@ def main():
 
     with st.sidebar:
         st.header("Configuration")
-        gen_model = st.selectbox(
-            "Answer Model",
-            [DEFAULT_GEN_MODEL, "deepseek-ai/DeepSeek-V3", "meta-llama/Meta-Llama-3.1-70B-Instruct"],
-            index=0,
-        )
-        verifier_model = st.selectbox(
-            "Verifier Model",
-            [DEFAULT_VERIFIER_MODEL, "Qwen/Qwen3-235B-A22B", "deepseek-ai/DeepSeek-V3"],
-            index=0,
-        )
+        gen_model = st.selectbox("Answer Model", GEN_MODELS, index=0)
+        verifier_model = st.selectbox("Verifier Model", VERIFIER_MODELS, index=0)
         top_k = st.slider("Top-K retrieved chunks", 2, 10, 5)
         st.divider()
         st.subheader("Upload PDF")
@@ -192,13 +212,14 @@ def main():
     run = st.button("Run Trustworthy RAG", type="primary", disabled=st.session_state.index is None)
 
     if run and query:
-        client = get_nebius_client()
+        answer_llm = build_nebius_llm(gen_model, temperature=0.1)
+        verifier_llm = build_nebius_llm(verifier_model, temperature=0.0)
 
         with st.spinner("Retrieving relevant context..."):
             sources = retrieve_context(st.session_state.index, query, top_k=top_k)
 
         with st.spinner("Generating cited answer..."):
-            answer = generate_cited_answer(client, gen_model, query, sources)
+            answer = generate_cited_answer(answer_llm, query, sources)
 
         st.subheader("Answer")
         st.markdown(answer)
@@ -209,7 +230,7 @@ def main():
             for claim in claims:
                 cited_ids = extract_cited_ids(claim)
                 cited_sources = [s for s in sources if s["id"] in cited_ids]
-                result = verify_claim(client, verifier_model, claim, cited_sources)
+                result = verify_claim(verifier_llm, claim, cited_sources)
                 verifications.append({"claim": claim, "cited_ids": cited_ids, "result": result})
 
         trust_score = compute_trust_score(verifications)
@@ -236,7 +257,7 @@ def main():
         with st.expander("Retrieved sources"):
             for s in sources:
                 st.markdown(
-                    f"**[{s['id']}]** `{s['file']}` — page {s['page']} — score {s['score']:.3f}"
+                    f"**[{s['id']}]** `{s['file']}` · page {s['page']} · score {s['score']:.3f}"
                 )
                 st.text(s["text"][:600] + ("..." if len(s["text"]) > 600 else ""))
 

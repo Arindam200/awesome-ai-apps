@@ -26,8 +26,8 @@ The agent is built using the `agno` framework. It uses the `meta-llama/Meta-Llam
 
 1.  **Clone the repository:**
     ```bash
-    git clone https://github.com/your-username/awesome-llm-apps.git
-    cd awesome-llm-apps/mcp_ai_agents/database_mcp_agent
+    git clone https://github.com/Arindam200/awesome-ai-apps.git
+    cd awesome-ai-apps/mcp_ai_agents/database_mcp_agent
     ```
 
 2.  **Set up a virtual environment and install dependencies:**

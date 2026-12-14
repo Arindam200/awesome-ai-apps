@@ -6,7 +6,7 @@ This example runs a single Pipecat pipeline (mic → STT → LLM → TTS → spe
 
 ## Features
 
-- **Streaming voice loop**: Sarvam streaming STT and TTS with Nebius `openai/gpt-oss-120b` (configurable)
+- **Streaming voice loop**: Sarvam streaming STT (`saaras:v4`) and TTS (`bulbul:v3`) with Nebius `Qwen/Qwen3-30B-A3B-Instruct-2507` (configurable)
 - **Indian languages**: Sarvam models are aimed at Indic speech; swap STT/TTS `model` and `voice_id` in `main.py` as needed
 - **Two transports**: Local **WebRTC** client (default) or **Daily** rooms for remote testing
 - **Small codebase**: One `main.py` entrypoint plus `pyproject.toml`
@@ -85,9 +85,9 @@ Use `uv run python main.py --help` for more runner options (host, port, etc.).
 
 In `main.py` you can pass **`model`** (and for Sarvam TTS, **`voice_id`**) into the service constructors. Examples:
 
-- **STT**: e.g. `saarika:v2.5` (default in Pipecat if omitted), `saaras:v2.5`, `saaras:v3` (with `mode` where applicable)
-- **TTS**: e.g. `bulbul:v2` (default), `bulbul:v3`, `bulbul:v3-beta`
-- **LLM**: any Nebius Token Factory model id (e.g. `openai/gpt-oss-120b`, `openai/gpt-oss-20b`) — browse available models at [api.tokenfactory.nebius.com](https://dub.sh/nebius)
+- **STT**: `saaras:v4` (Sarvam's current default: 22 Indian languages + English). `saaras:v3` still works but is now Sarvam's legacy model
+- **TTS**: `bulbul:v3` (default, speaker `shubh`) or `bulbul:v4-flash` (lower latency). `bulbul:v2` is deprecated and Sarvam's API rejects it
+- **LLM**: any Nebius Token Factory model id. This example uses `Qwen/Qwen3-30B-A3B-Instruct-2507`, a fast non-thinking model that suits voice (and Pipecat's default for Nebius) — browse available models at [api.tokenfactory.nebius.com](https://dub.sh/nebius)
 
 See Pipecat’s `pipecat.services.sarvam` modules and [Sarvam API docs](https://docs.sarvam.ai) for the exact identifiers.
 
