@@ -58,10 +58,11 @@ Copy `.env.example` to `.env` and add your key:
 ```env
 NEBIUS_API_KEY="your_nebius_token_factory_api_key"
 NEBIUS_MODEL="Qwen/Qwen3-30B-A3B-Instruct-2507"
+NEBIUS_BASE_URL="https://api.tokenfactory.nebius.com/v1/"
 LOOM_BASE_URL="http://localhost:7777"
 ```
 
-For another OpenAI-compatible endpoint with tool calling, put that provider's key in `NEBIUS_API_KEY`, and set `NEBIUS_BASE_URL` and `NEBIUS_MODEL` to its URL and model. The variable names stay the same for either provider. The recorded run used this configuration route; the default Nebius endpoint and model are unverified. For a team Loom server, set `LOOM_BASE_URL`, `LOOM_ORG`, `LOOM_NAMESPACE` and a `LOOM_API_KEY` from its dashboard.
+For another OpenAI-compatible endpoint with tool calling, put that provider's key in `NEBIUS_API_KEY`, and set `NEBIUS_BASE_URL` and `NEBIUS_MODEL` to its URL and model. The variable names stay the same for either provider. `main.py` reads `NEBIUS_API_KEY`, `NEBIUS_BASE_URL` and `NEBIUS_MODEL` from `.env` and has no built-in values for them, so it stops with a message if one is missing. The recorded run used this configuration route; the Nebius endpoint and model in `.env.example` are unverified. For a team Loom server, set `LOOM_BASE_URL`, `LOOM_ORG`, `LOOM_NAMESPACE` and a `LOOM_API_KEY` from its dashboard.
 
 ### Installation
 

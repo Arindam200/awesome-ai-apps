@@ -23,8 +23,6 @@ from loom import Agent
 from loom.errors import BackendUnavailable
 from openai import AsyncOpenAI, OpenAIError
 
-DEFAULT_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
-DEFAULT_MODEL = "Qwen/Qwen3-30B-A3B-Instruct-2507"
 MAX_TURNS = 6
 
 
@@ -158,13 +156,20 @@ async def main() -> int:
     parser.add_argument("prompt")
     args = parser.parse_args()
 
-    api_key = os.environ.get("NEBIUS_API_KEY", "")
-    if not api_key:
-        print("NEBIUS_API_KEY is not set: copy .env.example to .env and add it.", file=sys.stderr)
+    # The model settings come from .env (see .env.example), not from constants here.
+    missing = [
+        name
+        for name in ("NEBIUS_API_KEY", "NEBIUS_BASE_URL", "NEBIUS_MODEL")
+        if not os.environ.get(name)
+    ]
+    if missing:
+        print(
+            f"{', '.join(missing)} not set: copy .env.example to .env and fill it in.",
+            file=sys.stderr,
+        )
         return 2
-    base_url = os.environ.get("NEBIUS_BASE_URL") or DEFAULT_BASE_URL
-    llm = AsyncOpenAI(api_key=api_key, base_url=base_url)
-    model = os.environ.get("NEBIUS_MODEL") or DEFAULT_MODEL
+    llm = AsyncOpenAI(api_key=os.environ["NEBIUS_API_KEY"], base_url=os.environ["NEBIUS_BASE_URL"])
+    model = os.environ["NEBIUS_MODEL"]
 
     # Both agents use one org and namespace: that is what makes the memory shared.
     # Loom records each write under the agent that made it.

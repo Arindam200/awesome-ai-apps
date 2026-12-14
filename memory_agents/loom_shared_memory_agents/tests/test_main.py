@@ -299,7 +299,14 @@ def run_main(llm: FakeLLM, fail: Exception | None = None) -> tuple[int, str]:
     argv = ["main.py", "--agent", "reviewer", "When do we deploy?"]
     with (
         mock.patch.object(sys, "argv", argv),
-        mock.patch.dict(os.environ, {"NEBIUS_API_KEY": "test"}),
+        mock.patch.dict(
+            os.environ,
+            {
+                "NEBIUS_API_KEY": "test",
+                "NEBIUS_BASE_URL": "http://localhost:9/v1/",
+                "NEBIUS_MODEL": "test-model",
+            },
+        ),
         mock.patch.object(main, "load_dotenv"),
         mock.patch.object(main, "Agent", FakeAgent),
         mock.patch.object(main, "AsyncOpenAI", lambda **kw: llm),
