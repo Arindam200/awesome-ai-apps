@@ -27,7 +27,11 @@ export function ThemeSwitch() {
   return (
     <button type="button" role="switch" aria-checked={dark} aria-label="Dark mode" title="Dark mode" className="theme-switch" onClick={toggle}>
       <span className="theme-thumb">
-        <Icon name="sun" className="ic-sun" />
+        {/* A plain sun: a disc and eight short rays. */}
+        <svg className="ic ic-sun st" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.25" fill="currentColor" />
+          <path stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" d="M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.46 5.46l1.42 1.42M17.12 17.12l1.42 1.42M5.46 18.54l1.42-1.42M17.12 6.88l1.42-1.42" />
+        </svg>
         <Icon name="moon" className="ic-moon" />
       </span>
     </button>

@@ -78,34 +78,35 @@ a { color: inherit; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ic { width: 18px; height: 18px; flex: none; overflow: visible; vertical-align: middle; }
 .ic-lg { width: 24px; height: 24px; }
-/* mascot: a 14 x 11 x 6 box (1em = one pixel of the drawing) that turns to look around */
-.mascot { flex: none; display: inline-block; font-size: 2.4px; width: 14em; height: 11em; margin: 4em 2em 0 1em; }
-/* Drawn four times larger and scaled down, so the browser keeps the moving faces sharp. */
-.mascot-stage { display: block; font-size: 4em; width: 14em; height: 11em; transform: scale(0.25); transform-origin: 0 0; perspective: 70em; }
-.mascot-rig { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(-10deg) rotateY(-24deg); animation: mascot-look 8s cubic-bezier(0.45, 0, 0.2, 1) infinite; }
-.m-face { position: absolute; display: block; backface-visibility: hidden; }
-.m-face svg, .m-hat-slice svg { display: block; width: 100%; height: 100%; }
-.m-front { inset: 0; transform: translateZ(3em); }
-.m-back { inset: 0; transform: rotateY(180deg) translateZ(3em); background: #c2410c; }
-.m-left, .m-right { top: 0; left: 4em; width: 6em; height: 11em; background: #c2410c; }
-.m-left { transform: rotateY(-90deg) translateZ(7em); }
-.m-right { transform: rotateY(90deg) translateZ(7em); }
-.m-top, .m-bottom { left: 0; top: 2.5em; width: 14em; height: 6em; }
-.m-top { transform: rotateX(90deg) translateZ(5.5em); background: #fdba74; }
-.m-bottom { transform: rotateX(-90deg) translateZ(5.5em); background: #9a3412; }
-.m-hat { position: absolute; left: 1.200em; top: -7em; width: 12em; height: 8em; transform-style: preserve-3d; transform: rotateZ(-4deg); }
-.m-hat-slice { position: absolute; inset: 0; display: block; }
-.m-eye { transform-box: fill-box; transform-origin: center; animation: mascot-blink 5.200s infinite; }
-@keyframes mascot-look {
-  0%, 12% { transform: rotateX(-10deg) rotateY(-24deg); }
-  30%, 44% { transform: rotateX(-6deg) rotateY(26deg); }
-  58%, 68% { transform: rotateX(-16deg) rotateY(4deg); }
-  82%, 100% { transform: rotateX(-10deg) rotateY(-24deg); }
+/* mascot: a 3D model on a canvas (components/mascot-scene.ts) with a flat mark underneath as the fallback.
+   .mascot is its slot in the header; .mascot-actor is a 180px stage that can leave the slot and fly around. */
+.mascot { position: relative; flex: none; display: inline-block; width: 52px; height: 62px; margin: -18px 0 -6px -6px; }
+.mascot-still { position: absolute; left: -65px; top: -56px; width: 180px; height: 180px; max-width: none; pointer-events: none; user-select: none; }
+.mascot-actor { --home-x: -65px; --home-y: -56px; position: absolute; left: var(--home-x); top: var(--home-y); width: 180px; height: 180px; pointer-events: none; visibility: hidden; z-index: 5; }
+.mascot-actor.free { position: fixed; left: 0; top: 0; z-index: 60; will-change: transform; }
+.mascot-actor canvas { display: block; width: 100%; height: 100%; }
+.mascot-hit { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.mascot-hit:active { cursor: grabbing; }
+.mascot-hit-body { left: 66px; top: 82px; width: 48px; height: 36px; }
+.mascot-hit-hat { left: 72px; top: 54px; width: 46px; height: 28px; }
+.mascot-hat-sprite { position: fixed; left: 0; top: 0; width: 180px; height: 180px; display: none; pointer-events: none; user-select: none; z-index: 61; }
+.mascot.live .mascot-actor { visibility: visible; }
+/* exhaust puffs and hearts the mascot leaves in the page */
+.mascot-fx { position: fixed; z-index: 59; pointer-events: none; display: block; }
+.mascot-fx-smoke { border-radius: 50%; background: radial-gradient(circle, currentColor 0%, color-mix(in srgb, currentColor 45%, transparent) 45%, transparent 70%); filter: blur(1px); animation: mascot-smoke 0.85s ease-out forwards; }
+.mascot-fx-heart { animation: mascot-heart 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+.mascot-fx-heart svg { display: block; width: 100%; height: 100%; }
+@keyframes mascot-smoke {
+  from { opacity: 0.6; transform: translate(0, 0) scale(0.6); }
+  to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(2.6); }
 }
-@keyframes mascot-blink {
-  0%, 46%, 50%, 94%, 100% { transform: scaleY(1); }
-  48%, 97% { transform: scaleY(0.1); }
+@keyframes mascot-heart {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.2) rotate(0deg); }
+  18% { opacity: 1; transform: translate(calc(var(--dx) * 0.25), calc(var(--dy) * 0.25)) scale(1.15) rotate(var(--spin)); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.8) rotate(var(--spin)); }
 }
+.mascot.live .mascot-still { visibility: hidden; }
 .sicon { width: 20px; height: 20px; }
 /* Glass is drawn light-on-dark. On the light theme, deepen the neutral icons; tinted status icons (.st) keep their colour. */
 [data-theme="light"] .ic { filter: drop-shadow(0 1px 1px rgba(15, 20, 30, 0.25)); }
@@ -250,7 +251,6 @@ a { color: inherit; }
 .row-chev { color: var(--muted); transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1), color 0.15s; }
 .run-row:hover .row-chev, .run.open .row-chev { color: var(--text); }
 .run.open .row-chev { transform: rotate(90deg); }
-.run.open .run-summary { white-space: normal; }
 .run.open .run-row:hover { background: none; }
 
 /* one run's details */
@@ -265,6 +265,7 @@ a { color: inherit; }
 .detail section { min-width: 0; }
 .d-title { margin: 0 0 9px; font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .detail-text { max-width: 76ch; line-height: 1.6; }
+.detail-lead { font-weight: 550; margin-bottom: 6px; }
 .error-box { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 8px; background: var(--red-soft); border: 1px solid color-mix(in srgb, var(--red) 45%, transparent); }
 .error-box .ic { margin-top: 1px; }
 .error-box b { display: block; font-weight: 600; }
@@ -310,6 +311,7 @@ a.output:hover .ext, .btn:hover .ext { color: var(--text); translate: 1px -1px; 
 .theme-thumb .ic { grid-area: 1 / 1; width: 18px; height: 18px; transition: opacity 0.2s, scale 0.2s; }
 .theme-thumb .ic-sun, [data-theme="light"] .theme-thumb .ic-moon { opacity: 0; scale: 0.5; }
 [data-theme="light"] .theme-thumb .ic-sun { opacity: 1; scale: 1; }
+.theme-thumb .ic-sun { width: 16px; height: 16px; color: #e8930c; filter: none; }
 
 /* toast */
 .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 30; width: min(380px, calc(100vw - 32px)); }
@@ -365,4 +367,9 @@ a.output:hover .ext, .btn:hover .ext { color: var(--text); translate: 1px -1px; 
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
+}
+
+@media (max-width: 720px) {
+  /* the row already shows the whole summary on small screens */
+  .detail-lead { display: none; }
 }

@@ -17,7 +17,7 @@ interface Props {
   model: string;
   result: ResultFilter;
   routine: string | null;
-  openId: string | null;
+  openIds: string[];
   onResult: (r: ResultFilter) => void;
   onRoutine: (name: string | null) => void;
   onToggle: (id: string) => void;
@@ -40,10 +40,11 @@ const OUTPUT_KIND: Record<string, { label: string; icon: LucideIcon }> = {
 export const runDomId = (id: string) => `run-${id}`;
 
 export function RunsPanel(props: Props) {
-  const { runs, routines, result, routine, openId } = props;
+  const { runs, routines, result, routine, openIds } = props;
   // Runs whose details have been opened at least once.
   const [seen, setSeen] = useState<string[]>([]);
-  if (openId && !seen.includes(openId)) setSeen([...seen, openId]);
+  const unseen = openIds.filter((id) => !seen.includes(id));
+  if (unseen.length > 0) setSeen([...seen, ...unseen]);
   const titles = new Map(routines.map((r) => [r.name, r]));
   const inRoutine = routine ? runs.filter((r) => r.routine === routine) : runs;
   const counts = summarize(inRoutine);
@@ -86,7 +87,7 @@ export function RunsPanel(props: Props) {
           </div>
           <ul className="runs">
             {shown.map((run) => {
-              const open = run.id === openId;
+              const open = openIds.includes(run.id);
               return (
                 <li key={run.id} id={runDomId(run.id)} className={`run${open ? " open" : ""}`}>
                   <button type="button" className="run-row" aria-expanded={open} onClick={() => props.onToggle(run.id)}>
@@ -129,10 +130,11 @@ function RunDetail({ run, routine, prices, model }: { run: Run; routine?: Routin
         </div>
       )}
 
-      {run.details && (
+      {(run.summary || run.details) && (
         <section>
           <h4 className="d-title">What it did</h4>
-          <p className="detail-text">{run.details}</p>
+          {run.summary && <p className="detail-text detail-lead">{run.summary}</p>}
+          {run.details && <p className="detail-text">{run.details}</p>}
         </section>
       )}
 

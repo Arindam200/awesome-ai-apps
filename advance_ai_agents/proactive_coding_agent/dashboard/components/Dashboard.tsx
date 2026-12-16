@@ -28,7 +28,8 @@ export function Dashboard({ data }: { data: DashboardData }) {
 
   const [result, setResult] = useState<ResultFilter>("all");
   const [routine, setRoutine] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  // Several runs can be open at once, so opening one never moves the others.
+  const [openIds, setOpenIds] = useState<string[]>([]);
   const [scrollTo, setScrollTo] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -55,7 +56,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
   function openRun(run: Run) {
     setResult("all");
     setRoutine(null);
-    setOpenId(run.id);
+    setOpenIds((ids) => (ids.includes(run.id) ? ids : [...ids, run.id]));
     setScrollTo(runDomId(run.id));
   }
 
@@ -184,10 +185,10 @@ export function Dashboard({ data }: { data: DashboardData }) {
         model={data.model}
         result={result}
         routine={routine}
-        openId={openId}
+        openIds={openIds}
         onResult={setResult}
         onRoutine={setRoutine}
-        onToggle={(id) => setOpenId(openId === id ? null : id)}
+        onToggle={(id) => setOpenIds((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))}
       />
 
       <footer className="footer muted">
