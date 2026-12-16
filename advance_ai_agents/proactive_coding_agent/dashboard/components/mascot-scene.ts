@@ -1,8 +1,9 @@
 // The mascot: a real 3D model (three.js) of a chunky orange window with a pixel-art face and a
 // Santa hat, plus everything you can do with it:
 //   - it looks around on its own and watches the pointer
-//   - click: a different little move each time, with a code expression on its screen
-//   - stroke it with the pointer: it purrs, makes heart eyes, and hearts pop out
+//   - click: one of ten reactions, picked at random, each with its own face and move
+//   - stroke it with the pointer: it enjoys it in one of four ways, with hearts or sparkles
+//   - press and hold: a hug
 //   - drag: carry it anywhere; let go and it flies home on its jetpack, trailing exhaust.
 //     You can catch it again mid-flight.
 //   - double-click: it follows the pointer around; double-click anywhere (or press Esc) to send it home
@@ -34,22 +35,41 @@ const FRAME = 0.8; // how far the window frame stands out from the screen
 /** The orange of the Studio1 logo. */
 const BRAND_ORANGE = 0xf97316;
 
-/** Top speeds in CSS pixels per second: an unhurried jetpack, not a snap back. */
-const SPEED = { return: 400, fetch: 480, follow: 620 };
+/** Cruising speeds in CSS pixels per second. */
+const SPEED = { return: 470, fetch: 560, follow: 680 };
 
 type Mode = "home" | "drag" | "follow" | "return" | "fetch";
-type Face = "normal" | "happy" | "love" | "annoyed" | "angry" | "furious" | "surprised" | "code-tag" | "code-braces" | "code-prompt";
-type Move = "hop" | "wiggle" | "spin" | "nod" | "squish";
+type Face =
+  | "normal" | "happy" | "love" | "wink" | "stars" | "blush" | "laugh" | "surprised"
+  | "annoyed" | "angry" | "furious"
+  | "code-tag" | "code-braces" | "code-prompt";
+type Move = "hop" | "doublehop" | "wiggle" | "sway" | "spin" | "nod" | "squish" | "shimmy" | "peek";
+type Extra = "hearts" | "sparkles";
 
-/** What a click does, in turn. */
-const CLICKS: { face: Face; move: Move }[] = [
+/** What a click can do. One is picked at random each time, never the same twice running. */
+const CLICKS: { face: Face; move: Move; extra?: Extra }[] = [
   { face: "code-tag", move: "hop" },
   { face: "happy", move: "wiggle" },
   { face: "code-braces", move: "spin" },
-  { face: "love", move: "squish" },
+  { face: "love", move: "squish", extra: "hearts" },
   { face: "code-prompt", move: "nod" },
+  { face: "wink", move: "sway" },
+  { face: "stars", move: "doublehop", extra: "sparkles" },
+  { face: "blush", move: "peek", extra: "hearts" },
+  { face: "laugh", move: "shimmy" },
+  { face: "surprised", move: "hop" },
 ];
-const MOVE_SECONDS: Record<Move, number> = { hop: 0.42, wiggle: 0.7, spin: 0.75, nod: 0.6, squish: 0.45 };
+const MOVE_SECONDS: Record<Move, number> = {
+  hop: 0.42, doublehop: 0.75, wiggle: 0.7, sway: 1, spin: 0.75, nod: 0.6, squish: 0.45, shimmy: 0.6, peek: 0.85,
+};
+
+/** The ways it enjoys being stroked. A new one is picked each time the stroking starts. */
+const PETS: { face: Face; extra: Extra; every: number }[] = [
+  { face: "love", extra: "hearts", every: 170 }, // purring
+  { face: "blush", extra: "hearts", every: 300 }, // leaning into it
+  { face: "stars", extra: "sparkles", every: 150 }, // bouncing
+  { face: "laugh", extra: "sparkles", every: 220 }, // ticklish
+];
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
@@ -120,17 +140,6 @@ function hatCone(material: THREE.Material): { mesh: THREE.Mesh; tip: THREE.Vecto
   return { mesh: new THREE.Mesh(geometry, material), tip: curve.getPoint(1) };
 }
 
-/** A flame: a soft outer cone with a hot core, pointing up. Turn the group to aim it. */
-function flameMeshes(outer: THREE.Material, inner: THREE.Material, radius: number, length: number) {
-  const jet = new THREE.Group();
-  const a = new THREE.Mesh(new THREE.ConeGeometry(radius, length, 14), outer);
-  const b = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.5, length * 0.6, 12), inner);
-  a.position.y = length / 2;
-  b.position.y = length * 0.3;
-  jet.add(a, b);
-  return jet;
-}
-
 // ---- face: pixel art drawn onto the screen ----------------------------------
 
 const FACE_W = 48; // 4 texture pixels per model unit; the screen is 12 x 8 units
@@ -147,6 +156,7 @@ const GLYPHS: Record<string, string[]> = {
   " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
 };
 const HEART = ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"];
+const SPARKLE = ["0001000", "0001000", "0011100", "1111111", "0011100", "0001000", "0001000"];
 
 function drawBitmap(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, cell: number) {
   rows.forEach((row, r) => {
@@ -181,6 +191,35 @@ function drawFace(ctx: CanvasRenderingContext2D, face: Face, lookX: number, look
     ctx.fillStyle = "#ff5c8a";
     drawBitmap(ctx, HEART, left - 4, mid - 6, 2);
     drawBitmap(ctx, HEART, right - 4, mid - 6, 2);
+    return;
+  }
+  if (face === "stars") {
+    ctx.fillStyle = "#ffd84a";
+    drawBitmap(ctx, SPARKLE, left - 4, mid - 7, 2);
+    drawBitmap(ctx, SPARKLE, right - 4, mid - 7, 2);
+    return;
+  }
+  if (face === "laugh") {
+    // eyes squeezed shut: > <
+    ctx.fillStyle = "#ffffff";
+    drawBitmap(ctx, GLYPHS[">"], left - 2, mid - 7, 2);
+    drawBitmap(ctx, GLYPHS["<"], right - 2, mid - 7, 2);
+    return;
+  }
+  if (face === "wink") {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(left, mid - 6, 6, 13);
+    [4, 2, 0, 2, 4].forEach((dy, i) => ctx.fillRect(right - 2 + i * 2, mid - 4 + dy, 2, 4));
+    return;
+  }
+  if (face === "blush") {
+    ctx.fillStyle = "#ffffff";
+    for (const x of [left - 2, right - 2]) {
+      [4, 2, 0, 2, 4].forEach((dy, i) => ctx.fillRect(x + i * 2, mid - 6 + dy, 2, 4));
+    }
+    ctx.fillStyle = "#ff7aa2";
+    ctx.fillRect(left - 6, mid + 5, 6, 3);
+    ctx.fillRect(right + 6, mid + 5, 6, 3);
     return;
   }
   if (face === "happy") {
@@ -232,8 +271,6 @@ function buildMascot() {
   const screen = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.2, metalness: 0.3 });
   const felt = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.85, bumpMap: grain, bumpScale: 1.2 });
   const fluff = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, bumpMap: grain, bumpScale: 2 });
-  const flameOuter = new THREE.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.95, toneMapped: false });
-  const flameInner = new THREE.MeshBasicMaterial({ color: 0xffe27a, toneMapped: false });
 
   const head = new THREE.Group();
   const body = new THREE.Group();
@@ -272,33 +309,6 @@ function buildMascot() {
   face.position.set(0, -0.5, front + 0.24);
   body.add(face);
 
-  // Jetpack: two flames under the body, shown only while it flies.
-  const jetpack = new THREE.Group();
-  for (const x of [-3.6, 3.6]) {
-    const jet = flameMeshes(flameOuter, flameInner, 1.5, 7);
-    jet.rotation.x = Math.PI; // point down
-    jet.position.set(x, -5.5, 0);
-    jetpack.add(jet);
-  }
-  jetpack.visible = false;
-  head.add(jetpack);
-
-  // Fire that bursts out of its head and sides when it is furious.
-  const fury = new THREE.Group();
-  const spots: [number, number, number, number][] = [
-    [-3.6, 5.5, 0, 1], [0, 5.5, 0, 1.25], [3.6, 5.5, 0, 1], // top
-    [-7, 1, 1.1, 0.7], [7, 1, -1.1, 0.7], // sides, leaning outward
-  ];
-  for (const [x, y, lean, size] of spots) {
-    const flame = flameMeshes(flameOuter, flameInner, 1.6, 6.5);
-    flame.position.set(x, y, 0);
-    flame.rotation.z = lean;
-    flame.userData.size = size;
-    fury.add(flame);
-  }
-  fury.visible = false;
-  head.add(fury);
-
   // Hat: fluffy brim, bent felt cone, pom-pom. Squashed front to back to sit on the slim body.
   const hat = new THREE.Group();
   const brim = new THREE.Mesh(new THREE.TorusGeometry(4.2, 1.35, 20, 48), fluff);
@@ -312,19 +322,184 @@ function buildMascot() {
   hat.rotation.z = 0.1;
   head.add(hat);
 
-  return { head, body, hat, jetpack, fury, orange, faceCanvas, faceTexture };
+  return { head, body, hat, orange, faceCanvas, faceTexture };
 }
 
-// ---- little effects drawn in the page: exhaust puffs and hearts --------------
+// ---- smoke and fire: particles drawn on a canvas laid over the page ------------------
 
-const HEART_SVG =
-  '<svg viewBox="0 0 7 6" shape-rendering="crispEdges"><path fill="currentColor" d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg>';
+interface Puff {
+  x: number; y: number; vx: number; vy: number;
+  age: number; life: number; size: number; grow: number;
+  rot: number; spin: number; shape: number;
+}
+interface Ember {
+  x: number; y: number; vx: number; vy: number;
+  age: number; life: number; size: number; rise: number; seed: number;
+}
 
-function spawn(kind: "smoke" | "heart", x: number, y: number, dx: number, dy: number, size: number, color: string) {
+/** A lumpy, soft-edged cloud: several faint blobs piled up off-centre. */
+function puffSprite(rgb: string): HTMLCanvasElement {
+  const size = 96;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  for (let i = 0; i < 9; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const reach = Math.random() * 13;
+    const x = size / 2 + Math.cos(angle) * reach;
+    const y = size / 2 + Math.sin(angle) * reach;
+    const radius = 20 + Math.random() * 12;
+    const blob = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    blob.addColorStop(0, `rgba(${rgb}, 0.26)`);
+    blob.addColorStop(0.5, `rgba(${rgb}, 0.11)`);
+    blob.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = blob;
+    ctx.fillRect(0, 0, size, size);
+  }
+  return canvas;
+}
+
+/** A soft round glow in one colour: the building block of a flame. */
+function glowSprite(rgb: string): HTMLCanvasElement {
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const glow = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  glow.addColorStop(0, `rgba(${rgb}, 1)`);
+  glow.addColorStop(0.3, `rgba(${rgb}, 0.6)`);
+  glow.addColorStop(0.65, `rgba(${rgb}, 0.16)`);
+  glow.addColorStop(1, `rgba(${rgb}, 0)`);
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, size, size);
+  return canvas;
+}
+
+function createParticles() {
+  const canvas = document.createElement("canvas");
+  canvas.className = "mascot-smoke";
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext("2d")!;
+  const shapes = [0, 1, 2, 3];
+  const smokeSprites = {
+    dark: shapes.map(() => puffSprite("214, 214, 220")), // pale smoke for the dark theme
+    light: shapes.map(() => puffSprite("96, 96, 104")), // darker smoke for the light theme
+  };
+  // A flame particle cools as it ages: white-hot, yellow, orange, then deep red.
+  const heat = [glowSprite("255, 250, 225"), glowSprite("255, 205, 80"), glowSprite("255, 122, 26"), glowSprite("196, 44, 14")];
+  const puffs: Puff[] = [];
+  const embers: Ember[] = [];
+  let scale = 1;
+  let dirty = false;
+
+  function resize() {
+    scale = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(window.innerWidth * scale);
+    canvas.height = Math.round(window.innerHeight * scale);
+  }
+  resize();
+
+  /** Adds one puff of smoke at (x, y) moving at (vx, vy) pixels per second. */
+  function smoke(x: number, y: number, vx: number, vy: number, size: number, life: number) {
+    if (puffs.length > 600) return;
+    puffs.push({
+      x, y, vx, vy, age: 0, life, size, grow: 38 + Math.random() * 30,
+      rot: Math.random() * Math.PI * 2, spin: (Math.random() - 0.5) * 1.6,
+      shape: Math.floor(Math.random() * shapes.length),
+    });
+  }
+
+  /** Adds one bit of flame. `rise` is how hard hot air pulls it upward (0 for a jet). */
+  function flame(x: number, y: number, vx: number, vy: number, size: number, life: number, rise: number) {
+    if (embers.length > 1200) return;
+    embers.push({ x, y, vx, vy, age: 0, life, size, rise, seed: Math.random() * 100 });
+  }
+
+  function step(dt: number, seconds: number) {
+    if (puffs.length === 0 && embers.length === 0) {
+      if (dirty) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      dirty = false;
+      return;
+    }
+    const light = document.documentElement.dataset.theme === "light";
+    const grey = light ? smokeSprites.light : smokeSprites.dark;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+    ctx.globalCompositeOperation = "source-over";
+    const drag = Math.exp(-2.6 * dt); // the air slows it quickly
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.age += dt;
+      if (p.age >= p.life) {
+        puffs.splice(i, 1);
+        continue;
+      }
+      p.vx *= drag;
+      p.vy = p.vy * drag - 16 * dt; // warm smoke drifts back up
+      p.x += (p.vx + Math.sin(seconds * 2.3 + p.rot * 3) * 9) * dt; // slow curling, different for every puff
+      p.y += p.vy * dt;
+      p.rot += p.spin * dt;
+      const t = p.age / p.life;
+      const size = p.size + p.grow * p.age;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.min(1, t / 0.15) * (1 - t) ** 1.5 * 0.36;
+      ctx.drawImage(grey[p.shape], -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+
+    // Fire adds light to what is behind it; on a white page that would vanish, so there it is painted on.
+    ctx.globalCompositeOperation = light ? "source-over" : "lighter";
+    for (let i = embers.length - 1; i >= 0; i--) {
+      const e = embers[i];
+      e.age += dt;
+      if (e.age >= e.life) {
+        embers.splice(i, 1);
+        continue;
+      }
+      e.vy -= e.rise * dt;
+      e.x += (e.vx + Math.sin(seconds * 13 + e.seed) * e.rise * 0.07) * dt; // flames lick from side to side
+      e.y += e.vy * dt;
+      const t = e.age / e.life;
+      const size = e.size * (1 - 0.72 * t); // a flame narrows to a point
+      const stage = Math.min(2.999, t * 3.4); // which two colours it is between
+      const k = Math.floor(stage);
+      const mix = stage - k;
+      const alpha = (1 - t) ** 0.8 * (light ? 0.55 : 0.4);
+      ctx.globalAlpha = alpha * (1 - mix);
+      ctx.drawImage(heat[k], e.x - size / 2, e.y - size / 2, size, size);
+      ctx.globalAlpha = alpha * mix;
+      ctx.drawImage(heat[k + 1], e.x - size / 2, e.y - size / 2, size, size);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    dirty = true;
+  }
+
+  return { smoke, flame, step, resize, remove: () => canvas.remove() };
+}
+
+// ---- hearts, drawn in the page -------------------------------------------------
+
+const POP_SVG: Record<Extra, string> = {
+  hearts: '<svg viewBox="0 0 7 6" shape-rendering="crispEdges"><path fill="currentColor" d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg>',
+  sparkles: '<svg viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h1v2h1v1h2v1H5v1H4v2H3V5H2V4H0V3h2V2h1z"/></svg>',
+};
+const POP_COLOURS: Record<Extra, string[]> = { hearts: ["#ff5c8a", "#ff8fb1"], sparkles: ["#ffd84a", "#fff1a8"] };
+
+/** Pops a heart or sparkle out at (x, y); it drifts by (dx, dy) and fades. */
+function pop(kind: Extra, x: number, y: number, dx: number, dy: number, size: number) {
   const el = document.createElement("span");
-  el.className = `mascot-fx mascot-fx-${kind}`;
-  el.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;color:${color};--dx:${dx}px;--dy:${dy}px;--spin:${(Math.random() - 0.5) * 50}deg`;
-  if (kind === "heart") el.innerHTML = HEART_SVG; // a constant, not page data
+  el.className = "mascot-fx mascot-fx-heart";
+  const colours = POP_COLOURS[kind];
+  const colour = colours[Math.floor(Math.random() * colours.length)];
+  el.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;color:${colour};--dx:${dx}px;--dy:${dy}px;--spin:${(Math.random() - 0.5) * 50}deg`;
+  el.innerHTML = POP_SVG[kind]; // a constant, not page data
   el.addEventListener("animationend", () => el.remove(), { once: true });
   document.body.appendChild(el);
 }
@@ -351,7 +526,7 @@ export function startMascot(parts: MascotParts): () => void {
   rim.position.set(18, 6, -10);
   scene.add(key, fill, rim);
 
-  const { head, body, hat, jetpack, fury, orange, faceCanvas, faceTexture } = buildMascot();
+  const { head, body, hat, orange, faceCanvas, faceTexture } = buildMascot();
   scene.add(head);
   const faceCtx = faceCanvas.getContext("2d")!;
   const calm = new THREE.Color(BRAND_ORANGE);
@@ -371,9 +546,11 @@ export function startMascot(parts: MascotParts): () => void {
   const vel = { x: 0, y: 0 };
   const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, movedAt: 0 };
   let grab = { x: 0, y: 0 }; // pointer-to-middle offset while dragging
-  let press: { x: number; y: number; target: "body" | "hat"; dragging: boolean } | null = null;
+  let press: { x: number; y: number; at: number; target: "body" | "hat"; dragging: boolean; hugged: boolean } | null = null;
   let lastClickAt = 0;
-  let clickCount = 0;
+  let lastReaction = -1;
+  let petStyle = 0;
+  let wasPetted = false;
   let faceOverride: { face: Face; until: number } | null = null;
   let move: { kind: Move; at: number } | null = null;
   let landAt = -10;
@@ -393,7 +570,12 @@ export function startMascot(parts: MascotParts): () => void {
   let stroke = 0; // how far the pointer has travelled over it lately, in pixels
   let strokedAt = 0;
   let nextHeartAt = 0;
-  let nextPuffAt = 0;
+  // Particles still to emit, carried between frames so the rate stays even.
+  let smokeOwed = 0;
+  let jetOwed = 0;
+  let furyOwed = 0;
+  const lastNozzle = [{ x: 0, y: 0, set: false }, { x: 0, y: 0, set: false }];
+  const fx = createParticles();
   let faceKey = "";
 
   const buzz = (ms: number) => navigator.vibrate?.(ms);
@@ -417,25 +599,31 @@ export function startMascot(parts: MascotParts): () => void {
     actor.classList.add("free");
   }
 
-  function arriveHome(now: number) {
+  function arriveHome(now: number, seen = true) {
     const c = { x: pos.x, y: pos.y };
     mode = "home";
     actor.classList.remove("free");
     actor.style.transform = "";
     vel.x = vel.y = 0;
+    if (!seen) return;
     landAt = now / 1000;
-    for (let i = 0; i < 4; i++) spawn("smoke", c.x - 22 + i * 10, c.y + 26, (i - 1.5) * 12, 5, 11, "#b4b4bb");
+    // A little dust kicked out sideways as it sits down.
+    for (let i = 0; i < 12; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      fx.smoke(c.x + side * (4 + Math.random() * 10), c.y + 24, side * (40 + Math.random() * 70), -6 - Math.random() * 14, 10 + Math.random() * 6, 0.5 + Math.random() * 0.35);
+    }
   }
 
   function showFace(face: Face, ms: number, now = performance.now()) {
     faceOverride = { face, until: now + ms };
   }
 
-  function hearts(count: number) {
+  /** Pops hearts or sparkles out around its head. */
+  function pops(kind: Extra, count: number) {
     const c = centreNow();
     for (let i = 0; i < count; i++) {
       const side = Math.random() - 0.5;
-      spawn("heart", c.x + side * 44 - 6, c.y - 30 + Math.random() * 14, side * 46, -46 - Math.random() * 34, 10 + Math.random() * 7, Math.random() < 0.5 ? "#ff5c8a" : "#ff8fb1");
+      pop(kind, c.x + side * 44 - 6, c.y - 30 + Math.random() * 14, side * 46, -46 - Math.random() * 34, 10 + Math.random() * 7);
     }
   }
 
@@ -448,14 +636,9 @@ export function startMascot(parts: MascotParts): () => void {
     head.position.set(0, 0, 0);
     head.scale.set(1, 1, 1);
     body.visible = false;
-    const wasJet = jetpack.visible;
-    const wasFury = fury.visible;
-    jetpack.visible = fury.visible = false;
     renderer.render(scene, camera);
     const url = canvas.toDataURL("image/png");
     body.visible = true;
-    jetpack.visible = wasJet;
-    fury.visible = wasFury;
     head.rotation.copy(saved);
     head.position.copy(savedPos);
     head.scale.copy(savedScale);
@@ -498,7 +681,7 @@ export function startMascot(parts: MascotParts): () => void {
       if (event.button !== 0) return;
       event.preventDefault(); // no text selection or image drag while playing
       (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-      press = { x: event.clientX, y: event.clientY, target, dragging: false };
+      press = { x: event.clientX, y: event.clientY, at: performance.now(), target, dragging: false, hugged: false };
       onMouse(event);
     };
   }
@@ -554,18 +737,23 @@ export function startMascot(parts: MascotParts): () => void {
         toggleFollow(now);
         return;
       }
+      if (released.hugged) return; // that press was a hug, not a click
       lastClickAt = now;
-      const reaction = CLICKS[clickCount++ % CLICKS.length];
+      let pick = Math.floor(Math.random() * CLICKS.length);
+      if (pick === lastReaction) pick = (pick + 1) % CLICKS.length;
+      lastReaction = pick;
+      const reaction = CLICKS[pick];
       showFace(reaction.face, 1300, now);
       move = { kind: reaction.move, at: now / 1000 };
-      if (reaction.face === "love") hearts(3);
+      if (reaction.extra) pops(reaction.extra, 3);
       buzz(12);
       return;
     }
     if (released.target === "body") {
       mode = following ? "follow" : "return";
-      vel.x *= 0.25;
-      vel.y = Math.max(vel.y * 0.25, 0) + 60; // it sinks for a moment before the jetpack catches it
+      // It keeps a little of the throw and drops for a moment before the jetpack catches it.
+      vel.x = clamp(vel.x * 0.35, -420, 420);
+      vel.y = clamp(vel.y * 0.35, -420, 420) + 130;
       return;
     }
     if (hatHeld) {
@@ -611,6 +799,7 @@ export function startMascot(parts: MascotParts): () => void {
     // ---- where it is
     let target: { x: number; y: number } | null = null;
     let topSpeed = 0;
+    let longHaul = false;
     if (mode === "drag") {
       const nx = mouse.x + grab.x;
       const ny = mouse.y + grab.y;
@@ -629,9 +818,24 @@ export function startMascot(parts: MascotParts): () => void {
     } else if (mode === "return") {
       target = homeCentre();
       topSpeed = SPEED.return;
+      longHaul = true;
+      // Scrolling can leave it off screen. If its seat is off screen too, nobody is watching: just sit
+      // down. If the seat is in view, start from the screen edge so it is seen flying in.
+      const edge = STAGE / 2;
+      const gone = pos.y < -edge || pos.y > window.innerHeight + edge || pos.x < -edge || pos.x > window.innerWidth + edge;
+      if (gone) {
+        if (target.y < -30 || target.y > window.innerHeight + 30) {
+          arriveHome(now, false);
+          target = null;
+        } else {
+          pos.x = clamp(pos.x, -edge, window.innerWidth + edge);
+          pos.y = clamp(pos.y, -edge, window.innerHeight + edge);
+        }
+      }
     } else if (mode === "fetch") {
       target = { x: hatAt.x + STAGE / 2, y: hatAt.y + STAGE / 2 };
       topSpeed = SPEED.fetch + rage * 160; // the angrier, the more of a hurry
+      longHaul = true;
     }
 
     if (target) {
@@ -639,11 +843,14 @@ export function startMascot(parts: MascotParts): () => void {
       const dx = target.x - pos.x;
       const dy = target.y - pos.y;
       const far = Math.hypot(dx, dy);
-      const cruise = Math.min(topSpeed, far * 3.2 + 14);
-      const sway = mode === "follow" ? 0 : Math.sin(seconds * 3.1) * Math.min(18, far * 0.2); // a jetpack never flies dead straight
+      // Only a trip longer than the screen is tall (the page was scrolled) is hurried along.
+      if (longHaul && far > window.innerHeight) topSpeed = Math.max(topSpeed, far * 0.9);
+      const cruise = Math.min(topSpeed, far * 4 + 28);
+      const sway = mode === "follow" ? 0 : Math.sin(seconds * 2.6) * Math.min(7, far * 0.05); // a jetpack never flies dead straight
       const wantX = far > 0.01 ? (dx / far) * cruise + (-dy / far) * sway : 0;
       const wantY = far > 0.01 ? (dy / far) * cruise + (dx / far) * sway : 0;
-      const grip = Math.min(1, dt * (mode === "follow" ? 6 : 3.4));
+      // Thrust has to turn its momentum around first, so it swings out of a throw before heading home.
+      const grip = Math.min(1, dt * (mode === "follow" ? 6 : 3));
       vel.x += (wantX - vel.x) * grip;
       vel.y += (wantY - vel.y) * grip;
       pos.x += vel.x * dt;
@@ -663,41 +870,83 @@ export function startMascot(parts: MascotParts): () => void {
     // ---- jetpack
     const speed = mode === "home" ? 0 : Math.hypot(vel.x, vel.y);
     const powered = mode === "return" || mode === "fetch";
-    const wantThrust = powered ? clamp(speed / 420, 0.35, 1) : mode === "follow" ? clamp(speed / 380, 0, 1) : 0;
+    // While it follows you it is airborne the whole time, so the jets never go out: they idle when it hovers.
+    const wantThrust = powered ? clamp(speed / 420, 0.35, 1) : mode === "follow" ? clamp(0.3 + speed / 420, 0.3, 1) : 0;
     thrust += (wantThrust - thrust) * Math.min(1, dt * 10);
-    jetpack.visible = thrust > 0.03;
-    if (jetpack.visible) {
-      // Flames flicker and stretch with speed.
-      jetpack.children.forEach((jet, i) => {
-        const flicker = 0.8 + 0.2 * Math.sin(seconds * 47 + i * 2) + 0.1 * Math.sin(seconds * 91 + i);
-        jet.scale.set(0.7 + thrust * 0.4, thrust * flicker * 1.15, 0.7 + thrust * 0.4);
-      });
-      // Exhaust: soft smoke left behind under the flames, drifting down and thinning out.
-      if (powered && now > nextPuffAt) {
-        nextPuffAt = now + 55;
-        const side = Math.random() < 0.5 ? -1 : 1;
-        const size = 9 + Math.random() * 7;
-        spawn(
-          "smoke",
-          pos.x + side * 11 + (Math.random() - 0.5) * 6 - size / 2,
-          pos.y + 40,
-          -vel.x * 0.1 + (Math.random() - 0.5) * 16,
-          26 + Math.random() * 22 - Math.min(0, vel.y) * 0.08,
-          size,
-          Math.random() < 0.25 ? "#ffb86b" : "#b4b4bb",
+    // Each jet is a stream of flame particles blown out of the nozzle, with smoke left behind where it ends.
+    const burning = thrust > 0.06 && mode !== "home";
+    const smoking = (powered && thrust > 0.12) || (mode === "follow" && thrust > 0.5); // hovering burns clean
+    if (burning) jetOwed += dt * 560;
+    if (smoking) smokeOwed += dt * (110 + thrust * 90);
+    const down = { x: Math.sin(rollNow), y: Math.cos(rollNow) }; // which way the jets point on screen
+    const flicker = 0.85 + 0.15 * Math.sin(seconds * 41) + 0.08 * Math.sin(seconds * 97);
+    const blast = (130 + thrust * 190) * flicker; // how fast the flame leaves the nozzle
+    const jets = burning ? Math.floor(jetOwed / 2) : 0;
+    const puffsNow = smoking ? Math.floor(smokeOwed / 2) : 0;
+    [-1, 1].forEach((side, i) => {
+      const across = side * 10.8 * Math.cos(yawNow);
+      const nozzle = {
+        x: pos.x + across * down.y + 14 * down.x,
+        y: pos.y + 9.6 - across * down.x + 14 * down.y,
+      };
+      const from = lastNozzle[i].set ? lastNozzle[i] : nozzle;
+      for (let n = 0; n < jets; n++) {
+        const k = Math.random(); // spread along the path since the last frame, so a fast flight leaves no gaps
+        const speedOut = blast * (0.75 + Math.random() * 0.5);
+        const spread = (Math.random() - 0.5) * 16;
+        const head = Math.random() * dt; // already part-way out, so the stream is even instead of pulsing each frame
+        fx.flame(
+          from.x + (nozzle.x - from.x) * k + (Math.random() - 0.5) * 3 + down.x * speedOut * head,
+          from.y + (nozzle.y - from.y) * k + (Math.random() - 0.5) * 3 + down.y * speedOut * head,
+          down.x * speedOut + down.y * spread + vel.x,
+          down.y * speedOut - down.x * spread + vel.y,
+          (15 + Math.random() * 6) * (0.75 + thrust * 0.35),
+          0.13 + Math.random() * 0.11,
+          0,
         );
       }
-    }
+      const reach = blast * 0.16; // about where the flame gives out
+      for (let n = 0; n < puffsNow; n++) {
+        const out = 70 + Math.random() * 60;
+        fx.smoke(
+          nozzle.x + down.x * reach + (Math.random() - 0.5) * 5,
+          nozzle.y + down.y * reach + (Math.random() - 0.5) * 5,
+          down.x * out + vel.x * 0.3 + (Math.random() - 0.5) * 30,
+          down.y * out + vel.y * 0.3 + (Math.random() - 0.5) * 30,
+          12 + Math.random() * 7,
+          0.8 + Math.random() * 0.8,
+        );
+      }
+      lastNozzle[i].x = nozzle.x;
+      lastNozzle[i].y = nozzle.y;
+      lastNozzle[i].set = burning;
+    });
+    if (burning) jetOwed %= 2;
+    if (smoking) smokeOwed %= 2;
 
-    // ---- petting
+    // ---- petting and hugging
     if (now - strokedAt > 380) stroke = Math.max(0, stroke - dt * 500);
     const petted = stroke > 80 && !press && hatOn;
+    if (petted && !wasPetted) petStyle = (petStyle + 1 + Math.floor(Math.random() * (PETS.length - 1))) % PETS.length;
+    wasPetted = petted;
+    const pet = PETS[petStyle];
     if (petted) {
       stroke = Math.min(stroke, 260);
       if (now > nextHeartAt) {
-        nextHeartAt = now + 170;
-        hearts(1);
+        nextHeartAt = now + pet.every;
+        pops(pet.extra, 1);
       }
+    }
+    // Holding the button down on it without moving is a hug.
+    if (press && press.target === "body" && !press.dragging && !press.hugged && hatOn && now - press.at > 480) {
+      press.hugged = true;
+      pops("hearts", 6);
+      buzz(25);
+    }
+    const hugged = !!press?.hugged && !press.dragging;
+    if (hugged && now > nextHeartAt) {
+      nextHeartAt = now + 420;
+      pops("hearts", 1);
     }
 
     // ---- mood
@@ -707,14 +956,28 @@ export function startMascot(parts: MascotParts): () => void {
     anger += ([0, 0.15, 0.6, 1][level] - anger) * Math.min(1, dt * 6);
     orange.color.lerpColors(calm, furious, anger * 0.85);
     fire += ((level === 3 ? 1 : 0) - fire) * Math.min(1, dt * 5);
-    fury.visible = fire > 0.03;
-    if (fury.visible) {
-      fury.children.forEach((flame, i) => {
-        const flicker = 0.75 + 0.25 * Math.sin(seconds * 39 + i * 1.7) + 0.12 * Math.sin(seconds * 83 + i);
-        const size = flame.userData.size as number;
-        flame.scale.set(size * (0.6 + fire * 0.4), size * fire * flicker, size * (0.6 + fire * 0.4));
-      });
+    if (fire > 0.05) {
+      // Flames pour off the top of its head and lick out of its sides, pulled upward by their own heat.
+      const c = centreNow();
+      furyOwed += dt * 420 * fire;
+      for (; furyOwed >= 1; furyOwed--) {
+        const onTop = Math.random() < 0.72;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const x = onTop ? (Math.random() - 0.5) * 38 : side * (19 + Math.random() * 3);
+        const y = onTop ? -8 - Math.random() * 4 : -4 + Math.random() * 22;
+        fx.flame(
+          c.x + x,
+          c.y + y,
+          (onTop ? x * 0.4 : side * 30) + (Math.random() - 0.5) * 22 + vel.x * 0.6,
+          -30 - Math.random() * 40 + vel.y * 0.6,
+          (onTop ? 20 : 13) + Math.random() * 9,
+          0.32 + Math.random() * 0.3,
+          190 + Math.random() * 120,
+        );
+        if (Math.random() < 0.05) fx.smoke(c.x + x * 0.6, c.y - 34, (Math.random() - 0.5) * 20, -50 - Math.random() * 30, 14, 1 + Math.random() * 0.6);
+      }
     }
+    fx.step(dt, seconds);
 
     // ---- where it looks: the hat while it is gone, the pointer if it moved lately, else it idles
     const centre = centreNow();
@@ -741,30 +1004,51 @@ export function startMascot(parts: MascotParts): () => void {
     rollNow += (lean - rollNow) * Math.min(1, dt * 7);
 
     // ---- moves on top of that: the click reactions, purring, landing, shaking
-    let lift = Math.sin(seconds * 1.8) * 0.25;
+    // A gentle bob; deeper while it hovers on its jets.
+    let lift = Math.sin(seconds * 1.8) * 0.25 + (mode === "follow" ? Math.sin(seconds * 3.1) * 0.5 : 0);
     let turn = 0;
     let tip = 0;
     let tilt = 0;
     let squash = 0;
+    let slide = 0;
     if (move) {
       const t = (seconds - move.at) / MOVE_SECONDS[move.kind];
+      const arc = Math.sin(t * Math.PI);
       if (t >= 1) move = null;
       else if (move.kind === "hop") {
-        lift += Math.sin(t * Math.PI) * 3.2;
-        squash -= Math.sin(t * Math.PI) * 0.06;
-      } else if (move.kind === "wiggle") tilt += Math.sin(t * Math.PI * 4) * 0.3 * (1 - t);
+        lift += arc * 3.2;
+        squash -= arc * 0.06;
+      } else if (move.kind === "doublehop") lift += Math.abs(Math.sin(t * Math.PI * 2)) * 2.6;
+      else if (move.kind === "wiggle") tilt += Math.sin(t * Math.PI * 4) * 0.3 * (1 - t);
+      else if (move.kind === "sway") tilt += Math.sin(t * Math.PI * 2) * 0.22;
       else if (move.kind === "spin") turn += (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2) * Math.PI * 2;
       else if (move.kind === "nod") tip += Math.sin(t * Math.PI * 4) * 0.28 * (1 - t);
-      else squash += Math.sin(t * Math.PI) * 0.22;
+      else if (move.kind === "shimmy") slide += Math.sin(t * Math.PI * 8) * 1.5 * (1 - t);
+      else if (move.kind === "peek") {
+        // duck down shyly, then pop back up
+        lift -= arc * 2.4;
+        tip += arc * 0.3;
+      } else squash += arc * 0.22;
     }
     if (petted) {
-      tilt += Math.sin(seconds * 9) * 0.07; // purr
-      squash += 0.07 + Math.sin(seconds * 9) * 0.02;
+      if (petStyle === 0) {
+        tilt += Math.sin(seconds * 9) * 0.07; // purring
+        squash += 0.07 + Math.sin(seconds * 9) * 0.02;
+      } else if (petStyle === 1) {
+        tilt += 0.16 + Math.sin(seconds * 3) * 0.05; // leaning into the hand
+        squash += 0.04;
+      } else if (petStyle === 2) {
+        lift += Math.abs(Math.sin(seconds * 7)) * 1.5; // bouncing
+      } else {
+        slide += Math.sin(seconds * 24) * 0.45; // ticklish
+        tilt += Math.sin(seconds * 12) * 0.05;
+      }
     }
+    if (hugged) squash += 0.16 + Math.sin(seconds * 5) * 0.02; // squeezed
     squash += Math.sin(clamp((seconds - landAt) / 0.32, 0, 1) * Math.PI) * 0.16;
     const shake = level >= 2 ? anger : 0;
     head.rotation.set(pitchNow + tip, yawNow + turn, rollNow + tilt);
-    head.position.set(shake > 0.05 ? Math.sin(seconds * 62) * 0.5 * shake : 0, lift, 0);
+    head.position.set(slide + (shake > 0.05 ? Math.sin(seconds * 62) * 0.5 * shake : 0), lift, 0);
     head.scale.set(1 + squash, 1 - squash, 1);
     if (hatOn) hat.rotation.z = 0.1 + Math.sin(seconds * 2.2) * 0.03;
 
@@ -775,7 +1059,8 @@ export function startMascot(parts: MascotParts): () => void {
     else if (level === 2) face = "angry";
     else if (level === 1) face = "annoyed";
     else if (mode === "drag") face = "surprised";
-    else if (petted) face = "love";
+    else if (hugged) face = "blush";
+    else if (petted) face = pet.face;
     else if (faceOverride) face = faceOverride.face;
     const blink = seconds % 4.2 < 0.13;
     const lookX = yawNow * 4;
@@ -824,6 +1109,7 @@ export function startMascot(parts: MascotParts): () => void {
   }
   const onResize = () => {
     resize();
+    fx.resize();
     if (still) renderer.render(scene, camera);
   };
   window.addEventListener("resize", onResize);
@@ -846,6 +1132,7 @@ export function startMascot(parts: MascotParts): () => void {
     hatSprite.style.display = "none";
     hatHit.style.pointerEvents = "";
     document.querySelectorAll(".mascot-fx").forEach((el) => el.remove());
+    fx.remove();
     scene.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
       object.geometry.dispose();

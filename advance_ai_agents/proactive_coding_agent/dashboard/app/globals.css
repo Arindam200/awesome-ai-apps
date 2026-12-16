@@ -93,13 +93,9 @@ a { color: inherit; }
 .mascot.live .mascot-actor { visibility: visible; }
 /* exhaust puffs and hearts the mascot leaves in the page */
 .mascot-fx { position: fixed; z-index: 59; pointer-events: none; display: block; }
-.mascot-fx-smoke { border-radius: 50%; background: radial-gradient(circle, currentColor 0%, color-mix(in srgb, currentColor 45%, transparent) 45%, transparent 70%); filter: blur(1px); animation: mascot-smoke 0.85s ease-out forwards; }
+.mascot-smoke { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 59; pointer-events: none; }
 .mascot-fx-heart { animation: mascot-heart 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
 .mascot-fx-heart svg { display: block; width: 100%; height: 100%; }
-@keyframes mascot-smoke {
-  from { opacity: 0.6; transform: translate(0, 0) scale(0.6); }
-  to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(2.6); }
-}
 @keyframes mascot-heart {
   0% { opacity: 0; transform: translate(0, 0) scale(0.2) rotate(0deg); }
   18% { opacity: 1; transform: translate(calc(var(--dx) * 0.25), calc(var(--dy) * 0.25)) scale(1.15) rotate(var(--spin)); }
