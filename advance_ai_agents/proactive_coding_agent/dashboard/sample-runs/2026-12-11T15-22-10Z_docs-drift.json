@@ -1,0 +1,28 @@
+{
+  "id": "2026-12-11T15-22-10Z_docs-drift",
+  "routine": "docs-drift",
+  "trigger": {
+    "type": "event",
+    "value": "push.main"
+  },
+  "started_at": "2026-12-11T15:22:10Z",
+  "duration_s": 94.5,
+  "result": "acted",
+  "summary": "README still said --port after it was renamed to --listen: opened a docs PR",
+  "details": "The push renamed the CLI flag --port to --listen in src/cli.ts. README.md and docs/setup.md still used --port. Opened one PR updating both files.",
+  "outputs": [
+    {
+      "kind": "pull_request",
+      "title": "#49 Docs: update --port to --listen",
+      "url": "https://github.com/acme/web-shop/pull/49"
+    }
+  ],
+  "tokens": {
+    "input": 27400,
+    "cached": 8000,
+    "output": 1820
+  },
+  "cost_usd": 0.0586,
+  "actions_run_url": "https://github.com/acme/web-shop/actions/runs/8941",
+  "error": null
+}

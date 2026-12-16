@@ -1,0 +1,63 @@
+# Proactive agent: runs your coding agent on schedules and GitHub events.
+# Copy this file into .github/workflows/ of your own repo (it does not run inside awesome-ai-apps).
+#
+# The cron lines below must match the `schedule` field of your routines in .proactive/routines/.
+# Schedules run in UTC and GitHub may start them a few minutes late.
+
+name: Proactive agent
+
+on:
+  schedule:
+    - cron: "0 9 * * 1-5"   # morning-brief
+    - cron: "0 8 * * 1"     # stale-prs
+  workflow_run:
+    workflows: ["CI"]       # TODO: set to the name of your CI workflow (used by flaky-tests)
+    types: [completed]
+  push:
+    branches: [main]        # docs-drift
+  workflow_dispatch:
+    inputs:
+      routine:
+        description: "Routine to run now (file name without .md)"
+        required: true
+        default: "morning-brief"
+
+permissions:
+  contents: write         # push PR branches and the proactive-log branch
+  pull-requests: write
+  issues: write
+  actions: read           # read CI run results for flaky-tests
+
+concurrency:
+  group: proactive-agent-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # TODO: confirm the official install method for OpenCode in CI
+      - name: Install OpenCode
+        run: curl -fsSL https://opencode.ai/install | bash
+
+      - name: Install dispatcher dependencies
+        run: pip install pyyaml
+
+      - name: Run matching routines
+        env:
+          NEBIUS_API_KEY: ${{ secrets.NEBIUS_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          EVENT_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          DISPATCH_ROUTINE: ${{ github.event.inputs.routine }}
+        run: python .proactive/run_routines.py

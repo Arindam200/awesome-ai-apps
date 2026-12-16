@@ -1,0 +1,22 @@
+{
+  "id": "2026-12-15T09-00-08Z_morning-brief",
+  "routine": "morning-brief",
+  "trigger": {
+    "type": "schedule",
+    "value": "0 9 * * 1-5"
+  },
+  "started_at": "2026-12-15T09:00:08Z",
+  "duration_s": 12.1,
+  "result": "quiet",
+  "summary": "No activity in the last 24 hours",
+  "details": "No merged PRs, no new issues, CI green. Nothing worth posting, so no comment was added.",
+  "outputs": [],
+  "tokens": {
+    "input": 6400,
+    "cached": 6000,
+    "output": 90
+  },
+  "cost_usd": 0.0029,
+  "actions_run_url": "https://github.com/acme/web-shop/actions/runs/8981",
+  "error": null
+}
