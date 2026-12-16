@@ -1,7 +1,7 @@
 // Icons come from one inline sprite (components/icon-sprite.ts, built by scripts/build-icons.mjs).
 
 export type IconName =
-  | "logo" | "sun" | "moon" | "clock" | "zap" | "play" | "history" | "chart" | "coin" | "tasks"
+  | "sun" | "moon" | "clock" | "zap" | "play" | "history" | "chart" | "coin" | "tasks"
   | "info" | "code"
   | "ok" | "warn" | "down" | "quiet";
 

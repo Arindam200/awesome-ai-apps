@@ -8,7 +8,6 @@ import { getIconById } from "runeicons";
 
 // Sprite name -> Rune glass icon id.
 const ICONS = {
-  logo: "glass-sparkle-3-2",
   sun: "glass-sunrise-2",
   moon: "glass-moon-2",
   clock: "glass-clock-1",

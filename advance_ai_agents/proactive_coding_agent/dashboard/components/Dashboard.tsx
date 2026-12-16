@@ -7,6 +7,7 @@ import { activityDays, allRoutines, runsOf, summarize } from "@/lib/stats";
 import type { DashboardData, Routine, Run } from "@/lib/types";
 import { ActivityBars, DayCount } from "./ActivityBars";
 import { Icon, type IconName } from "./Icon";
+import { Logo } from "./Logo";
 import { Routines } from "./Routines";
 import { runDomId, RunsPanel, type ResultFilter } from "./RunsPanel";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -80,7 +81,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
   return (
     <div className="page">
       <header className="top">
-        <span className="brand"><Icon name="logo" className="ic-brand" />Proactive Agent</span>
+        <span className="brand"><Logo />Proactive Agent</span>
         <div className="top-actions">
           {data.model && <span className="chip chip-model" title={data.provider}>{data.model}</span>}
           {repoUrl && (

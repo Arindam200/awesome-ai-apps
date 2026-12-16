@@ -78,7 +78,34 @@ a { color: inherit; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ic { width: 18px; height: 18px; flex: none; overflow: visible; vertical-align: middle; }
 .ic-lg { width: 24px; height: 24px; }
-.ic-brand { width: 28px; height: 28px; }
+/* mascot: a 14 x 11 x 6 box (1em = one pixel of the drawing) that turns to look around */
+.mascot { flex: none; display: inline-block; font-size: 2.4px; width: 14em; height: 11em; margin: 4em 2em 0 1em; }
+/* Drawn four times larger and scaled down, so the browser keeps the moving faces sharp. */
+.mascot-stage { display: block; font-size: 4em; width: 14em; height: 11em; transform: scale(0.25); transform-origin: 0 0; perspective: 70em; }
+.mascot-rig { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(-10deg) rotateY(-24deg); animation: mascot-look 8s cubic-bezier(0.45, 0, 0.2, 1) infinite; }
+.m-face { position: absolute; display: block; backface-visibility: hidden; }
+.m-face svg, .m-hat-slice svg { display: block; width: 100%; height: 100%; }
+.m-front { inset: 0; transform: translateZ(3em); }
+.m-back { inset: 0; transform: rotateY(180deg) translateZ(3em); background: #c2410c; }
+.m-left, .m-right { top: 0; left: 4em; width: 6em; height: 11em; background: #c2410c; }
+.m-left { transform: rotateY(-90deg) translateZ(7em); }
+.m-right { transform: rotateY(90deg) translateZ(7em); }
+.m-top, .m-bottom { left: 0; top: 2.5em; width: 14em; height: 6em; }
+.m-top { transform: rotateX(90deg) translateZ(5.5em); background: #fdba74; }
+.m-bottom { transform: rotateX(-90deg) translateZ(5.5em); background: #9a3412; }
+.m-hat { position: absolute; left: 1.200em; top: -7em; width: 12em; height: 8em; transform-style: preserve-3d; transform: rotateZ(-4deg); }
+.m-hat-slice { position: absolute; inset: 0; display: block; }
+.m-eye { transform-box: fill-box; transform-origin: center; animation: mascot-blink 5.200s infinite; }
+@keyframes mascot-look {
+  0%, 12% { transform: rotateX(-10deg) rotateY(-24deg); }
+  30%, 44% { transform: rotateX(-6deg) rotateY(26deg); }
+  58%, 68% { transform: rotateX(-16deg) rotateY(4deg); }
+  82%, 100% { transform: rotateX(-10deg) rotateY(-24deg); }
+}
+@keyframes mascot-blink {
+  0%, 46%, 50%, 94%, 100% { transform: scaleY(1); }
+  48%, 97% { transform: scaleY(0.1); }
+}
 .sicon { width: 20px; height: 20px; }
 /* Glass is drawn light-on-dark. On the light theme, deepen the neutral icons; tinted status icons (.st) keep their colour. */
 [data-theme="light"] .ic { filter: drop-shadow(0 1px 1px rgba(15, 20, 30, 0.25)); }
