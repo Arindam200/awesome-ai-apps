@@ -22,6 +22,19 @@ from . import stop
 from .config import KIT_DIR
 
 AGENT_NAME = "proactive"
+
+# OpenCode only takes its settings from the kit's config (OPENCODE_CONFIG). It ignores the project's
+# opencode.json / .opencode/ (which could otherwise override the routine's permissions), external
+# plugins and skills, and Claude Code files. Checked in OpenCode 1.4.0: with a planted opencode.json
+# that allows every command, the kit's rules still apply.
+LOCKDOWN_ENV = {
+    "OPENCODE_DISABLE_PROJECT_CONFIG": "1",
+    "OPENCODE_PURE": "1",
+    "OPENCODE_DISABLE_EXTERNAL_SKILLS": "1",
+    "OPENCODE_DISABLE_CLAUDE_CODE": "1",
+    "OPENCODE_DISABLE_AUTOUPDATE": "1",
+    "OPENCODE_DISABLE_SHARE": "1",
+}
 RESULT_RE = re.compile(r"<proactive-result>\s*(.*?)\s*</proactive-result>", re.S)
 RESULTS = {"acted", "quiet", "failed"}
 
@@ -232,7 +245,7 @@ def run_agent(prompt: str, model: str, permission: dict, max_steps: int, timeout
     binary = opencode_bin()
     with tempfile.TemporaryDirectory(prefix="proactive-") as tmp:
         config_path = write_config(model, permission, max_steps, Path(tmp))
-        env = {**os.environ, **(extra_env or {}), "OPENCODE_CONFIG": str(config_path)}
+        env = {**os.environ, **(extra_env or {}), **LOCKDOWN_ENV, "OPENCODE_CONFIG": str(config_path)}
         cmd = [binary, "run", "--format", "json", "--agent", AGENT_NAME, "--model", model]
         stdout, timed_out = _run(cmd, prompt, env, cwd, timeout_minutes * 60)
 

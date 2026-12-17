@@ -20,7 +20,6 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 from datetime import timedelta
 from pathlib import Path
 
@@ -167,7 +166,6 @@ def run_one(r: Routine, cfg: Config, event: events.Event, cwd: Path, log: record
             "PROACTIVE_TEST_SETUP": cfg.tests_setup,
             "PROACTIVE_TEST_TIMEOUT": str(cfg.tests_timeout),
             "PROACTIVE_TEST_CONTAINER": test_container_name(),
-            "PROACTIVE_TEST_WORKDIR": str(Path(tempfile.gettempdir()) / f"{test_container_name()}-src"),
         }
         outcome = run_agent(prompt, model, permission, r.max_steps or cfg.max_steps,
                             r.timeout_minutes or cfg.timeout_minutes, cwd, tool_env)
@@ -266,13 +264,13 @@ def test_container_name() -> str:
 
 
 def remove_test_container() -> None:
-    """Stop the isolated test container (if a routine started one) and delete its copy of the code."""
+    """Remove the isolated test container, if a routine started one. The code under test was copied
+    into the container's own storage, so this removes everything the tests wrote too."""
     if shutil.which("docker"):
         try:
             subprocess.run(["docker", "rm", "--force", test_container_name()], capture_output=True, timeout=60)
         except (subprocess.TimeoutExpired, OSError):
             pass
-    shutil.rmtree(Path(tempfile.gettempdir()) / f"{test_container_name()}-src", ignore_errors=True)
 
 
 def use_token_for_git() -> None:

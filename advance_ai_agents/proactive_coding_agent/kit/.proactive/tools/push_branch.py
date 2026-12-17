@@ -10,7 +10,8 @@ branch name, checks it, and pushes it to the branch of the same name:
 
 - it must start with the agent's prefix (PROACTIVE_BRANCH_PREFIX, e.g. "proactive/", ending in "/"),
 - it can never be the default branch (PROACTIVE_DEFAULT_BRANCH), even with an odd prefix,
-- it's a normal push: never forced, so existing history on the remote is never overwritten.
+- it's a normal push: never forced, so existing history on the remote is never overwritten,
+- it pushes only that branch: no tags (`--no-follow-tags`) and no submodules.
 """
 
 from __future__ import annotations
@@ -52,7 +53,9 @@ def main(argv: list[str]) -> int:
         return fail(f"No local branch {branch!r}. Create it and commit first.")
 
     ref = f"refs/heads/{branch}"
-    return subprocess.run(["git", "push", "--set-upstream", "origin", f"{ref}:{ref}"]).returncode
+    # Only this branch: no tags (even with push.followTags set) and no submodule pushes.
+    cmd = ["git", "push", "--no-follow-tags", "--recurse-submodules=no", "--set-upstream", "origin", f"{ref}:{ref}"]
+    return subprocess.run(cmd).returncode
 
 
 if __name__ == "__main__":

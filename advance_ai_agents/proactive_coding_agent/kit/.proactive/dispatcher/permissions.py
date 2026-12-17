@@ -52,9 +52,12 @@ CAPABILITY_COMMANDS = {
     "create-issue": ["gh issue create *", "gh label create *"],
     "comment-pr": ["gh pr comment *"],
     "run-tests": ["gh run download *"],  # + run_tests.py; the test commands are checked inside it
+    # Git can only switch to the agent's own branch, stage and commit. No command that writes
+    # arbitrary paths into the working tree (checkout/restore of paths, stash, merge, pull, ...):
+    # file changes go through the edit tool, whose rules protect the kit and OpenCode's config.
     "open-pr": [
-        "git checkout -b {prefix}*", "git switch -c {prefix}*", "git checkout {prefix}*",
-        "git switch {prefix}*", "git add *", "git commit *", "git restore *", "git stash*",
+        "git switch -c {prefix}*", "git switch --create {prefix}*", "git switch {prefix}*",
+        "git add *", "git commit *",
         "gh pr create *", "gh pr edit *", "gh pr comment *",
     ],
 }
@@ -67,8 +70,12 @@ HARD_DENY = [
     "git push*",  # several or forced refspecs can reach other branches: use push_branch.py
     "git * --output*", "git grep* -O*", "git grep* --open-files-in-pager*", "git fetch* --upload-pack*",
     "git * --ext-diff*",  # options that write files or run programs
-    # git can't touch the kit, workflows or OpenCode's config either (e.g. `git restore --source=... -- .proactive/...`)
+    # git can't touch the kit, workflows or OpenCode's config either
     "git *.proactive*", "git *.github*", "git *opencode.json*", "git *.opencode*", "git *AGENTS.md*",
+    # no other start point for a new branch (e.g. someone else's fetched code), and fetch can't write branches
+    # ("?*" not " *": OpenCode treats a trailing " *" as optional, which would also block `git switch -c <branch>`)
+    "git switch * * ?*", "git fetch* *:*",
+    "git checkout*", "git restore*", "git stash*",  # they can write any path into the working tree
     "gh pr merge*", "gh pr close*", "gh pr review*", "gh issue close*", "gh issue delete*",
     "gh issue transfer*", "gh issue lock*", "gh repo delete*", "gh repo edit*", "gh repo archive*",
     "gh repo rename*", "gh secret*", "gh variable*", "gh workflow run*", "gh workflow enable*",
@@ -141,6 +148,9 @@ def describe_allowed(can: list[str], dry_run: bool, tools_dir: str) -> str:
                    f"`python {tools}/run_tests.py pytest -q tests/test_x.py::test_name`. It runs them in an isolated "
                    "container on the commit CI tested; the first call also installs the project's dependencies there.")
     if "open-pr" in caps:
+        how.append("- Branches: `git switch -c <your-branch>` creates it from the current checkout; for your existing "
+                   "branch, `git fetch origin <your-branch>` then `git switch <your-branch>`. Change files with your "
+                   "edit/write tools, then `git add` and `git commit` (git checkout/restore/stash aren't available).")
         how.append(f"- Push your branch only with `python {tools}/push_branch.py <your-branch>`. Pushes are never "
                    "forced, so add commits on top instead of rewriting history.")
     return "\n".join(lines + ["", "How:"] + how)

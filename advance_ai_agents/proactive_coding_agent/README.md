@@ -24,7 +24,8 @@ Rules every routine follows:
 The limits aren't just in the prompt. Each routine declares what it `can` do, and the kit turns that into OpenCode permission rules:
 
 - Shell commands are denied unless allowed, and output redirection (`>`) is always blocked, so read-only commands can't write files.
-- A routine without `open-pr` can't edit files (except the one scratch file it writes comment text to, inside `.git/`). Routines that open PRs still can't change `.proactive/`, `.github/`, `.git/` or OpenCode's own config files.
+- A routine without `open-pr` can't edit files (except the one scratch file it writes comment text to, inside `.git/`). Routines that open PRs still can't change `.proactive/`, `.github/`, `.git/` or OpenCode's own config files, and git can only switch to the agent's own branch, stage and commit (no checkout/restore of paths).
+- OpenCode takes its settings only from the kit: it ignores the project's `opencode.json` / `.opencode/`, external plugins and skills, so files in the repo can't loosen these limits.
 - Merging, closing, force-pushing and pushing to your default branch are always blocked. The agent can't hand work to sub-agents.
 - Where a pattern can't be strict enough, the agent uses a small trusted script instead of the raw command: `tools/push_branch.py` pushes exactly one `proactive/...` branch (never forced, never the default branch), `tools/gh_get.py` reads the GitHub API (GET only, relative API paths only), and `tools/run_tests.py` runs your tests in an isolated container.
 - In GitHub Actions the kit runs from a **read-only copy outside the workspace**, so nothing the agent or your project's code does in the workspace can change the dispatcher, its rules or those scripts. The job token isn't stored in `.git/config`.
