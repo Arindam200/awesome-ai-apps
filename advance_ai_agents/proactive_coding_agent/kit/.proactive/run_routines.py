@@ -14,6 +14,7 @@ On your machine (from the repo root, with NEBIUS_API_KEY set and `gh` logged in)
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -150,8 +151,14 @@ def run_one(r: Routine, cfg: Config, event: events.Event, cwd: Path, log: record
         if r.writes and not dry_run:
             github.ensure_label(cfg.label, cwd)
         permission = build_permission(r.can, cfg.commands, r.commands, cfg.branch_prefix, dry_run)
+        test_dir, _ = events.ci_revision(event, cwd)
+        tool_env = {  # read by the wrappers in .proactive/tools/
+            "PROACTIVE_BRANCH_PREFIX": cfg.branch_prefix,
+            "PROACTIVE_TEST_PATTERNS": json.dumps(cfg.commands.get("run-tests", [])),
+            "PROACTIVE_TEST_DIR": str(test_dir or cwd),
+        }
         outcome = run_agent(prompt, model, permission, r.max_steps or cfg.max_steps,
-                            r.timeout_minutes or cfg.timeout_minutes, cwd)
+                            r.timeout_minutes or cfg.timeout_minutes, cwd, tool_env)
         record.result, record.summary, record.details = outcome.result, outcome.summary, outcome.details
         record.outputs, record.tokens = outcome.outputs, outcome.tokens
         if outcome.result == "failed":
@@ -232,6 +239,24 @@ def cmd_plan(args, cfg: Config, cwd: Path) -> int:
     return 1 if event.manual and not chosen else 0
 
 
+def exclude_from_git(cwd: Path, rel: str) -> None:
+    """Keep the CI revision checkout out of `git status` / `git add` and safe from `git clean`."""
+    if not rel:
+        return
+    try:
+        info = Path(subprocess.run(["git", "rev-parse", "--git-path", "info/exclude"], cwd=cwd,
+                                   capture_output=True, text=True, check=True).stdout.strip())
+        info = info if info.is_absolute() else cwd / info
+        entry = f"/{rel.strip('/')}/"
+        existing = info.read_text(encoding="utf-8") if info.exists() else ""
+        if entry not in existing.splitlines():
+            info.parent.mkdir(parents=True, exist_ok=True)
+            separator = "" if not existing or existing.endswith("\n") else "\n"
+            info.write_text(f"{existing}{separator}{entry}\n", encoding="utf-8")
+    except (subprocess.CalledProcessError, OSError) as exc:
+        print(f"warning: couldn't add {rel} to .git/info/exclude: {exc}")
+
+
 def cmd_run(args, cfg: Config, cwd: Path) -> int:
     routines, errors = load_routines(ROUTINES_DIR)
     for e in errors:
@@ -252,6 +277,7 @@ def cmd_run(args, cfg: Config, cwd: Path) -> int:
         for key, value in (("user.name", records.BOT_NAME), ("user.email", records.BOT_EMAIL)):
             if not subprocess.run(["git", "config", key], cwd=cwd, capture_output=True, text=True).stdout.strip():
                 subprocess.run(["git", "config", key, value], cwd=cwd, check=False)
+    exclude_from_git(cwd, os.getenv("CI_REVISION_DIR", ""))
 
     done: list[records.RunRecord] = []
     try:

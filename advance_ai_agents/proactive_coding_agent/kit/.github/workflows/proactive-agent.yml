@@ -44,12 +44,16 @@ concurrency:
 env:
   PYTHONUNBUFFERED: "1"       # show the log live, and keep it if the job is stopped
   OPENCODE_VERSION: "1.4.0" # the kit is tested with this version; newer ones changed the config format
+  # When CI fails, flaky-tests reruns tests on the exact commit CI tested, checked out into this folder.
+  # Only for CI runs from this repository: code from forks is never run in this job (it has secrets).
+  CI_REVISION_DIR: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository && '.proactive-ci' || '' }}
 
 jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      # The kit itself, from your default branch (the trusted copy that runs the agent).
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
@@ -71,9 +75,22 @@ jobs:
         if: steps.plan.outputs.has_work == 'true'
         run: npm install -g "opencode-ai@${OPENCODE_VERSION}"
 
+      # For a failed CI run: the commit CI tested, next to the kit. Without stored credentials, so the
+      # project code under test can't push with this job's token. Tests run there via tools/run_tests.py,
+      # which also strips tokens and API keys from their environment.
+      - name: Check out the commit CI tested
+        if: steps.plan.outputs.has_work == 'true' && env.CI_REVISION_DIR != ''
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: ${{ env.CI_REVISION_DIR }}
+          persist-credentials: false
+
       # Optional: install your project's dependencies so routines that run tests (flaky-tests) work.
+      # For a failed CI run they're installed into the checked-out CI commit, so reruns match CI.
       # - name: Install project dependencies
       #   if: steps.plan.outputs.has_work == 'true'
+      #   working-directory: ${{ env.CI_REVISION_DIR || '.' }}
       #   run: pip install -r requirements.txt   # or: npm ci
 
       - name: Run routines

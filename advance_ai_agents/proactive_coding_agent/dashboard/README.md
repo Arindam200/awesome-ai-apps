@@ -4,7 +4,7 @@ Shows what the proactive coding agent has been doing: every run, its result, wha
 
 ## Run it
 
-Needs Node.js 20 or newer.
+Needs Node.js 20.9.0 or newer (the minimum for Next.js 16).
 
 ```bash
 cd dashboard
@@ -18,7 +18,7 @@ Open http://localhost:3000. It opens with the demo data in `sample-runs/`.
 
 Click **Connect your repo**, enter your repo (`owner/name`) and, for a private repo, a GitHub token. The dashboard loads the run records the kit saves on your repo's `proactive-log` branch. **Refresh** loads new runs; **Back to demo data** switches back.
 
-- **Token:** create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with access to that one repo and read-only **Contents** permission. A public repo works without one, but GitHub then allows only 60 requests an hour (each run file is one request).
+- **Token:** create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with access to that one repo and read-only **Contents** permission. A public repo works without one: loading then uses a single GitHub API request (GitHub allows 60 an hour without a token) and reads the run files from `raw.githubusercontent.com`. If a limit is hit part-way, the runs already loaded are shown with a note on how many weren't.
 - The token is sent only to `api.github.com`, straight from your browser. It's kept for the current tab only and is gone when you close it. The repo name is remembered.
 - The newest 300 runs are loaded.
 

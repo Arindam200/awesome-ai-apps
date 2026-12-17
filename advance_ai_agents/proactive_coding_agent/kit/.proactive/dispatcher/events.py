@@ -168,6 +168,8 @@ def match(routine: Routine, event: Event, cwd: Path, branch_prefix: str) -> tupl
             return False, f"workflow '{run.get('name')}' not in {routine.workflows}"
         if (run.get("head_branch") or "").startswith(branch_prefix):
             return False, "run is on the agent's own branch"
+        if "run-tests" in routine.can and is_fork_run(event):
+            return False, "the CI run is from a fork: its code isn't run here, for safety"
 
     if event.name.startswith("pull_request") and routine.branches:
         base = ((p.get("pull_request") or {}).get("base") or {}).get("ref", "")
@@ -175,6 +177,45 @@ def match(routine: Routine, event: Event, cwd: Path, branch_prefix: str) -> tupl
             return False, f"PR base '{base}' not watched"
 
     return True, "trigger matches"
+
+
+# ---------- the commit CI tested (for rerunning tests) ----------
+
+
+def is_fork_run(event: Event) -> bool:
+    """A workflow_run whose code comes from another repository (a PR from a fork)."""
+    run = event.payload.get("workflow_run") or {}
+    head = (run.get("head_repository") or {}).get("full_name")
+    base = (event.payload.get("repository") or {}).get("full_name") or event.repo
+    return bool(head and base and head != base)
+
+
+def ci_revision(event: Event, cwd: Path) -> tuple[Path | None, str]:
+    """The checkout of the commit CI tested, if the workflow prepared it, and a note for the agent.
+
+    The workflow checks that commit out into CI_REVISION_DIR (only for runs from this repository),
+    separate from the trusted kit that runs the agent. We use it only if it's really that commit.
+    """
+    run = event.payload.get("workflow_run") or {}
+    sha = run.get("head_sha") or ""
+    if event.name != "workflow_run" or not sha:
+        return None, "No CI revision is checked out: tests run on the current checkout."
+    if is_fork_run(event):
+        return None, "This CI run is from a fork. Its code isn't run here, so don't rerun tests."
+    rel = os.getenv("CI_REVISION_DIR", "")
+    if not rel:
+        return None, (f"The commit CI tested (`{sha[:7]}`) isn't checked out, so tests would run on the current "
+                      "checkout instead. Only rerun tests if `git rev-parse HEAD` equals that commit.")
+    path = (cwd / rel).resolve()
+    try:
+        head = _git("rev-parse", "HEAD", cwd=path).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError, NotADirectoryError):
+        head = ""
+    if head != sha:
+        return None, (f"The commit CI tested (`{sha[:7]}`) couldn't be checked out at `{rel}/`. "
+                      "Don't rerun tests: report `failed` and say so.")
+    return path, (f"The commit CI tested (`{sha[:7]}`) is checked out at `{rel}/`. "
+                  "`python .proactive/tools/run_tests.py` runs tests there, so reruns test exactly what CI tested.")
 
 
 # ---------- describing the event to the agent ----------
@@ -238,6 +279,7 @@ def describe(event: Event, cwd: Path) -> tuple[str, dict, dict]:
             f"- Branch `{run.get('head_branch')}`, commit `{(run.get('head_sha') or '')[:7]}`, "
             f"started by a `{run.get('event')}` event",
             f"- Failed logs: `gh run view {run.get('id')} --log-failed`",
+            f"- {ci_revision(event, cwd)[1]}",
         ]
         trigger = {"type": "event", "value": f"workflow_run.{CONCLUSION_ALIASES.get(conclusion, conclusion)}"}
     else:

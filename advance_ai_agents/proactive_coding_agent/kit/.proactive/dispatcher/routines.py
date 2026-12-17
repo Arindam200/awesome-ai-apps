@@ -58,7 +58,10 @@ class Routine:
 
 
 def parse_routine(path: Path) -> Routine:
-    text = path.read_text(encoding="utf-8").lstrip("﻿").replace("\r\n", "\n")
+    try:
+        text = path.read_text(encoding="utf-8").lstrip("﻿").replace("\r\n", "\n")
+    except UnicodeDecodeError as exc:
+        raise RoutineError(f"{path.name}: not valid UTF-8 text ({exc.reason} at byte {exc.start}); save it as UTF-8") from exc
     match = FRONTMATTER_RE.match(text)
     if not match:
         raise RoutineError(f"{path.name}: must start with YAML frontmatter between '---' lines")
@@ -74,6 +77,12 @@ def parse_routine(path: Path) -> Routine:
     trigger = meta.get("trigger") or {}
     if not isinstance(trigger, dict):
         raise RoutineError(f"{path.name}: `trigger` must be a mapping")
+    settings = meta.get("settings") or {}
+    if not isinstance(settings, dict):
+        raise RoutineError(f"{path.name}: `settings` must be a mapping of name: value (got {type(settings).__name__})")
+    for key in ("name", "title", "description", "model"):
+        if meta.get(key) is not None and not isinstance(meta[key], (str, int, float)):
+            raise RoutineError(f"{path.name}: `{key}` must be text")
     can = [str(c) for c in as_list(meta.get("can"))] or ["read"]
     if "read" not in can:
         can.insert(0, "read")
@@ -92,8 +101,8 @@ def parse_routine(path: Path) -> Routine:
         workflows=[str(w) for w in as_list(trigger.get("workflows"))],
         can=can,
         commands=[str(c) for c in as_list(meta.get("commands"))],
-        settings=dict(meta.get("settings") or {}),
-        model=meta.get("model"),
+        settings={str(k): v for k, v in settings.items()},
+        model=str(meta["model"]) if meta.get("model") else None,
         max_steps=meta.get("max_steps"),
         timeout_minutes=meta.get("timeout_minutes"),
         instructions=(match.group(2) or "").strip(),
@@ -127,7 +136,7 @@ def validate(r: Routine) -> list[str]:
             problems.append(f"event '{event}' should look like 'push' or 'workflow_run.failed'")
     for key in ("max_steps", "timeout_minutes"):
         value = getattr(r, key)
-        if value is not None and (not isinstance(value, int) or value <= 0):
+        if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value <= 0):
             problems.append(f"{key} must be a positive whole number")
     return problems
 
@@ -140,6 +149,9 @@ def load_routines(directory: Path) -> tuple[list[Routine], list[str]]:
             routine = parse_routine(path)
         except (RoutineError, OSError) as exc:
             errors.append(str(exc))
+            continue
+        except Exception as exc:  # anything unforeseen in one file must not stop the other routines
+            errors.append(f"{path.name}: could not be read ({type(exc).__name__}: {exc})")
             continue
         if routine.name in seen:
             errors.append(f"{path.name}: another routine is already named '{routine.name}'")

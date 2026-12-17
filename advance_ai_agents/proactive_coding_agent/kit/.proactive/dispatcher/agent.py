@@ -226,13 +226,13 @@ def parse_result(texts: list[str]) -> dict | None:
 
 
 def run_agent(prompt: str, model: str, permission: dict, max_steps: int, timeout_minutes: int,
-              cwd: Path) -> AgentOutcome:
+              cwd: Path, extra_env: dict[str, str] | None = None) -> AgentOutcome:
     if stop.requested():
         raise Terminated(stop.message())
     binary = opencode_bin()
     with tempfile.TemporaryDirectory(prefix="proactive-") as tmp:
         config_path = write_config(model, permission, max_steps, Path(tmp))
-        env = {**os.environ, "OPENCODE_CONFIG": str(config_path)}
+        env = {**os.environ, **(extra_env or {}), "OPENCODE_CONFIG": str(config_path)}
         cmd = [binary, "run", "--format", "json", "--agent", AGENT_NAME, "--model", model]
         stdout, timed_out = _run(cmd, prompt, env, cwd, timeout_minutes * 60)
 

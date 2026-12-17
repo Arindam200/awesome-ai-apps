@@ -21,7 +21,12 @@ Rules every routine follows:
 - It never pushes to your default branch and never merges. File changes come as PRs you review.
 - Everything it creates gets the `proactive-agent` label.
 
-The limits aren't just in the prompt. Each routine declares what it `can` do, and the kit turns that into OpenCode permission rules: shell commands are denied unless allowed, a comment-only routine can't edit files, and pushing to anything but a `proactive/...` branch, merging, closing and force-pushing are always blocked.
+The limits aren't just in the prompt. Each routine declares what it `can` do, and the kit turns that into OpenCode permission rules:
+
+- Shell commands are denied unless allowed, and output redirection (`>`) is always blocked, so read-only commands can't write files.
+- A routine without `open-pr` can't edit files (except the one scratch file it writes comment text to, inside `.git/`). Routines that open PRs still can't change `.proactive/` or `.github/`.
+- Merging, closing, force-pushing and pushing to your default branch are always blocked. The agent can't hand work to sub-agents.
+- Where a pattern can't be strict enough, the agent uses a small trusted script instead of the raw command: `tools/push_branch.py` pushes exactly one `proactive/...` branch, `tools/gh_get.py` reads the GitHub API with GET only, and `tools/run_tests.py` runs your test commands without passing tokens or API keys to them.
 
 ## Get the kit
 
@@ -139,6 +144,7 @@ Every run record includes its tokens and cost, worked out from the prices in `.p
 - CI on PRs opened by the agent (the `github-actions` bot) may wait for your approval ("Action required"). Approve it from the PR's Checks tab.
 - Add `[skip proactive]` to a commit message to skip push-triggered routines.
 - The kit is tested with OpenCode 1.4.0 (pinned in the workflow). Newer OpenCode versions use a different permission format.
+- **Flaky tests reruns the exact commit CI tested.** The workflow checks it out into `.proactive-ci/` (without stored credentials), next to the trusted kit from your default branch, and installs your dependencies there if you enable that step. CI runs from **forks** are skipped: their code is never run in this job, because it has your secrets. Code from your own repo's branches is no more trusted than your CI already treats it.
 
 ## Project structure
 
@@ -152,6 +158,7 @@ proactive_coding_agent/
 │       ├── rules.md              # rules every routine follows
 │       ├── run_routines.py       # entry point: plan / run / check / list
 │       ├── dispatcher/           # routines, events, permissions, OpenCode runner, run records
+│       ├── tools/                # trusted scripts the agent calls: push_branch, gh_get, run_tests
 │       └── routines/             # one markdown file per job
 ├── dashboard/                    # optional UI
 │   └── sample-runs/              # demo data

@@ -18,8 +18,8 @@ A push just landed on `{{branch}}`. Look at what it changed (see "What started t
 Focus on things users rely on: CLI flags and commands, environment variables, config keys, public function or endpoint names, install steps, and default values. Ignore internal refactors that don't change behavior.
 
 - If the docs are out of date, update only the documentation files that are wrong. Work on the branch `{{branch_prefix}}{{routine}}`:
-  - If an open PR from that branch exists (see "Items you already created"), fetch and check out that branch, add your changes on top, push, and update the PR description.
-  - If not, create the branch from `{{branch}}`, commit, push, and open a PR with the `{{label}}` label. In the description, list each doc change and the code change that caused it.
+  - If an open PR from that branch exists (see "Items you already created"), fetch and check out that branch, add your changes on top, push it with `python .proactive/tools/push_branch.py {{branch_prefix}}{{routine}}`, and update the PR description.
+  - If not, create the branch from `{{branch}}`, commit, push it the same way, and open a PR with the `{{label}}` label. In the description, list each doc change and the code change that caused it.
 - If the docs still match, change nothing and report `quiet`.
 
 Never change code, only documentation.

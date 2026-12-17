@@ -33,7 +33,7 @@ function write(storage: () => Storage, key: string, value: string) {
 const local = () => window.localStorage;
 const session = () => window.sessionStorage;
 
-type Live = { repo: string; data: DashboardData; truncated: number; loadedAt: Date };
+type Live = { repo: string; data: DashboardData; truncated: number; omitted: number; tokenless: boolean; loadedAt: Date };
 
 export function DataSource({ demo }: { demo: DashboardData }) {
   const [live, setLive] = useState<Live | null>(null);
@@ -47,8 +47,8 @@ export function DataSource({ demo }: { demo: DashboardData }) {
     setLoading(true);
     setError(null);
     try {
-      const { data, truncated } = await loadFromGitHub(repoName.trim(), tokenValue.trim());
-      setLive({ repo: repoName.trim(), data, truncated, loadedAt: new Date() });
+      const { data, truncated, omitted } = await loadFromGitHub(repoName.trim(), tokenValue.trim());
+      setLive({ repo: repoName.trim(), data, truncated, omitted, tokenless: !tokenValue.trim(), loadedAt: new Date() });
       setFormOpen(false);
       write(local, REPO_KEY, repoName.trim());
       write(session, TOKEN_KEY, tokenValue.trim());
@@ -126,6 +126,12 @@ export function DataSource({ demo }: { demo: DashboardData }) {
 
       {live && live.truncated > 0 && (
         <p className="source-note">Showing the newest {MAX_RUNS} runs; {live.truncated} older ones aren&apos;t loaded.</p>
+      )}
+      {live && live.omitted > 0 && (
+        <p className="source-error" role="status">
+          {live.omitted} older {live.omitted === 1 ? "run wasn't" : "runs weren't"} loaded: GitHub&apos;s rate limit was
+          reached. {live.tokenless ? "Add a token to load them all." : "Click Refresh in a while to load them."}
+        </p>
       )}
 
       {formOpen && !live && (
