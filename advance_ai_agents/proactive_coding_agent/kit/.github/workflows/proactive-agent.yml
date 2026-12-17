@@ -1,8 +1,9 @@
-# Proactive agent: runs your coding agent on schedules and GitHub events.
-# Copy this file into .github/workflows/ of your own repo (it does not run inside awesome-ai-apps).
+# Proactive agent: runs your coding agent (OpenCode) on schedules and GitHub events.
+# Routines live in .proactive/routines/. Run `python .proactive/run_routines.py check` after editing.
 #
-# The cron lines below must match the `schedule` field of your routines in .proactive/routines/.
-# Schedules run in UTC and GitHub may start them a few minutes late.
+# Keep the triggers below in sync with your routines:
+# - every routine `schedule` needs the same cron line here (UTC; GitHub may start a few minutes late)
+# - every routine `event` needs its event here (e.g. push, workflow_run, pull_request)
 
 name: Proactive agent
 
@@ -11,53 +12,79 @@ on:
     - cron: "0 9 * * 1-5"   # morning-brief
     - cron: "0 8 * * 1"     # stale-prs
   workflow_run:
-    workflows: ["CI"]       # TODO: set to the name of your CI workflow (used by flaky-tests)
+    workflows: ["CI"]       # flaky-tests: the exact `name:` of your CI workflow(s)
     types: [completed]
   push:
-    branches: [main]        # docs-drift
+    branches: [main]        # docs-drift: your default branch
   workflow_dispatch:
     inputs:
       routine:
-        description: "Routine to run now (file name without .md)"
+        description: "Routine to run now: a name, several names separated by commas, or 'all'"
         required: true
-        default: "morning-brief"
+        default: morning-brief
+      dry_run:
+        description: "Dry run: read only, report what it would do"
+        type: boolean
+        default: false
+      settings:
+        description: "Optional setting overrides, e.g. idle_days=0, lookback_hours=72"
+        required: false
+        default: ""
 
 permissions:
-  contents: write         # push PR branches and the proactive-log branch
+  contents: write           # push PR branches and the proactive-log branch
   pull-requests: write
   issues: write
-  actions: read           # read CI run results for flaky-tests
+  actions: read             # read CI runs and logs
 
 concurrency:
-  group: proactive-agent-${{ github.event_name }}
+  group: proactive-agent-${{ github.event_name }}-${{ github.event.inputs.routine || github.ref }}
   cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"       # show the log live, and keep it if the job is stopped
+  OPENCODE_VERSION: "1.4.0" # the kit is tested with this version; newer ones changed the config format
 
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
-      # TODO: confirm the official install method for OpenCode in CI
-      - name: Install OpenCode
-        run: curl -fsSL https://opencode.ai/install | bash
-
       - name: Install dispatcher dependencies
-        run: pip install pyyaml
+        run: pip install -r .proactive/requirements.txt
 
-      - name: Run matching routines
+      # Decides which routines match this event, without calling the model.
+      # Most events (e.g. a CI run that passed) stop here, so they cost almost nothing.
+      - name: Plan
+        id: plan
+        run: python .proactive/run_routines.py plan
+
+      - name: Install OpenCode
+        if: steps.plan.outputs.has_work == 'true'
+        run: npm install -g "opencode-ai@${OPENCODE_VERSION}"
+
+      # Optional: install your project's dependencies so routines that run tests (flaky-tests) work.
+      # - name: Install project dependencies
+      #   if: steps.plan.outputs.has_work == 'true'
+      #   run: pip install -r requirements.txt   # or: npm ci
+
+      - name: Run routines
+        if: steps.plan.outputs.has_work == 'true'
         env:
           NEBIUS_API_KEY: ${{ secrets.NEBIUS_API_KEY }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          EVENT_NAME: ${{ github.event_name }}
-          EVENT_SCHEDULE: ${{ github.event.schedule }}
-          EVENT_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-          DISPATCH_ROUTINE: ${{ github.event.inputs.routine }}
-        run: python .proactive/run_routines.py
+          GH_TOKEN: ${{ github.token }}
+        run: python .proactive/run_routines.py run
+
+      # Make sure no agent process outlives the job, so it can't block the next run.
+      # `always()` runs this even when the job is cancelled or a step failed.
+      - name: Clean up
+        if: always()
+        run: pkill -9 -f opencode || true

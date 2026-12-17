@@ -1,156 +1,383 @@
-"""Dispatcher for the proactive coding agent.
+"""Proactive coding agent: runs your routines with OpenCode when a schedule or GitHub event fires.
 
-Runs inside GitHub Actions:
-1. Read every routine in .proactive/routines/*.md (YAML frontmatter + instructions).
-2. Keep the routines whose trigger matches the event that started this workflow.
-3. Run each one with OpenCode (headless) on Nebius Token Factory.
-4. Save one run record (JSON) per routine to the `proactive-log` branch for the dashboard.
+In GitHub Actions (the workflow calls these):
+    python .proactive/run_routines.py plan      # which routines match this event (no model calls)
+    python .proactive/run_routines.py run       # run them
 
-Structure only for now: functions marked TODO are not implemented yet.
+On your machine (from the repo root, with NEBIUS_API_KEY set and `gh` logged in):
+    python .proactive/run_routines.py check                          # validate routines + workflow triggers
+    python .proactive/run_routines.py list                           # show routines and their triggers
+    python .proactive/run_routines.py run --routine morning-brief    # run one now
+    python .proactive/run_routines.py run --routine stale-prs --set idle_days=0 --dry-run
 """
 
 from __future__ import annotations
 
-import json
+import argparse
 import os
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
+import subprocess
+import sys
+from datetime import timedelta
 from pathlib import Path
 
-import yaml
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-ROOT = Path(__file__).resolve().parent
-ROUTINES_DIR = ROOT / "routines"
-LOG_BRANCH = "proactive-log"
+import yaml  # noqa: E402
 
-MODEL_ID = os.getenv("MODEL_ID", "moonshotai/Kimi-K3.1-Pro")
-PRICES = {  # USD per 1M tokens (Token Factory, Kimi K3.1 Pro)
-    "input": float(os.getenv("PRICE_INPUT", "2.00")),
-    "cached": float(os.getenv("PRICE_CACHED", "0.20")),
-    "output": float(os.getenv("PRICE_OUTPUT", "10.00")),
-}
+from dispatcher import events, github, records, stop  # noqa: E402
+from dispatcher.agent import AgentError, Terminated, run_agent  # noqa: E402
+from dispatcher.config import IN_ACTIONS, KIT_DIR, ROUTINES_DIR, WORKFLOW_FILE, Config, load_config, repo_dir  # noqa: E402
+from dispatcher.permissions import build_permission, describe_allowed  # noqa: E402
+from dispatcher.routines import Routine, load_routines, render  # noqa: E402
 
+RESULT_FORMAT = """\
+When you're done, end your final message with this block (valid JSON, nothing after it):
 
-@dataclass
-class Routine:
-    name: str
-    schedule: str | None
-    event: str | None
-    can: list[str]
-    instructions: str
+<proactive-result>
+{"result": "acted" | "quiet" | "failed",
+ "summary": "one line: what you did, or why there was nothing to do",
+ "details": "a few lines with specifics (optional)",
+ "outputs": [{"kind": "issue" | "comment" | "pr", "title": "...", "url": "https://github.com/..."}]}
+</proactive-result>
 
-
-@dataclass
-class RunRecord:
-    """One run = one JSON file. Same shape the dashboard reads."""
-
-    id: str
-    routine: str
-    trigger: dict
-    started_at: str
-    duration_s: float = 0.0
-    result: str = "quiet"  # acted | quiet | failed
-    summary: str = ""
-    details: str = ""
-    outputs: list[dict] = field(default_factory=list)
-    tokens: dict = field(default_factory=lambda: {"input": 0, "cached": 0, "output": 0})
-    cost_usd: float = 0.0
-    actions_run_url: str = ""
-    model: str = MODEL_ID
-    error: str | None = None
+- "acted": you created or updated something. List every issue, comment and PR in outputs.
+- "quiet": nothing needed doing. outputs is [].
+- "failed": you couldn't finish (missing data, denied command, broken setup). Say why in summary."""
 
 
-def load_routines() -> list[Routine]:
-    """Parse every routine file: YAML frontmatter between --- lines, then the instructions."""
-    routines = []
-    for path in sorted(ROUTINES_DIR.glob("*.md")):
-        _, front, body = path.read_text(encoding="utf-8").split("---", 2)
-        meta = yaml.safe_load(front) or {}
-        trigger = meta.get("trigger", {})
-        routines.append(
-            Routine(
-                name=meta.get("name", path.stem),
-                schedule=trigger.get("schedule"),
-                event=trigger.get("event"),
-                can=meta.get("can", []),
-                instructions=body.strip(),
-            )
-        )
-    return routines
+# ---------- setup ----------
 
 
-def matching_routines(routines: list[Routine]) -> list[Routine]:
-    """Pick the routines that should run for the event that started this workflow."""
-    event = os.getenv("EVENT_NAME", "")
-    if event == "workflow_dispatch":
-        wanted = os.getenv("DISPATCH_ROUTINE", "")
-        return [r for r in routines if r.name == wanted]
-    if event == "schedule":
-        cron = os.getenv("EVENT_SCHEDULE", "")
-        return [r for r in routines if r.schedule == cron]
-    if event == "workflow_run":
-        if os.getenv("EVENT_CONCLUSION") != "failure":
-            return []
-        return [r for r in routines if r.event == "workflow_run.failed"]
-    if event == "push":
-        return [r for r in routines if r.event == "push.main"]
-    return []
+def parse_settings(raw: list[str] | str | None) -> dict:
+    """'idle_days=0, lookback_hours=48' or ['idle_days=0'] -> dict (numbers become numbers)."""
+    items = raw if isinstance(raw, list) else str(raw or "").split(",")
+    settings = {}
+    for item in items:
+        if "=" not in item:
+            continue
+        key, value = (s.strip() for s in item.split("=", 1))
+        settings[key] = yaml.safe_load(value) if value else ""
+    return settings
 
 
-def run_with_opencode(routine: Routine) -> dict:
-    """Run one routine headless with OpenCode and return what happened.
-
-    TODO:
-    - build the prompt: shared rules (stay quiet, never post twice, never push to main,
-      label everything `proactive-agent`) + routine.instructions + event context
-    - limit tools to routine.can
-    - call `opencode run ...` with .proactive/opencode.json
-    - collect result (acted/quiet/failed), summary, outputs (links) and token usage
-    """
-    raise NotImplementedError
+def current_event(cwd: Path, cli_routines: list[str] | None) -> events.Event:
+    if IN_ACTIONS and not cli_routines:
+        return events.from_github_env()
+    return events.manual_event(github.repo_from_git(cwd), github.default_branch(cwd))
 
 
-def cost_usd(tokens: dict) -> float:
-    uncached = tokens["input"] - tokens["cached"]
-    return round(
-        (uncached * PRICES["input"] + tokens["cached"] * PRICES["cached"] + tokens["output"] * PRICES["output"])
-        / 1_000_000,
-        4,
+def select(routines: list[Routine], event: events.Event, cwd: Path, cfg: Config,
+           cli_routines: list[str] | None) -> tuple[list[Routine], list[str]]:
+    """Routines to run now, plus notes on why others were skipped."""
+    notes = []
+    if event.manual:
+        wanted = events.requested_routines(event, cli_routines)
+        if "all" in wanted:
+            return [r for r in routines if r.enabled], notes
+        by_name = {r.name: r for r in routines}
+        unknown = [n for n in wanted if n not in by_name]
+        if unknown:
+            notes.append(f"Unknown routine(s): {', '.join(unknown)}. Available: {', '.join(by_name)}")
+        return [by_name[n] for n in wanted if n in by_name], notes  # manual runs work even if disabled
+    chosen = []
+    for r in routines:
+        if not r.enabled:
+            continue
+        ok, reason = events.match(r, event, cwd, cfg.branch_prefix)
+        (chosen.append(r) if ok else notes.append(f"{r.name}: skipped ({reason})"))
+    return chosen, notes
+
+
+# ---------- one routine ----------
+
+
+def build_prompt(r: Routine, cfg: Config, event: events.Event, cwd: Path, log: records.LogBranch | None,
+                 overrides: dict, dry_run: bool) -> tuple[str, dict]:
+    context, values, trigger = events.describe(event, cwd)
+    settings = {**r.settings, **overrides}
+    lookback = float(settings.get("lookback_hours", 24))
+    last = log.last_run(r.name) if log else None
+    since = last["started_at"] if last else records.iso(records.utc_now() - timedelta(hours=lookback))
+    values.update(settings, routine=r.name, label=cfg.label, branch_prefix=cfg.branch_prefix, since=since)
+
+    rules, _ = render((KIT_DIR / "rules.md").read_text(encoding="utf-8"), values)
+    task, missing = render(r.instructions, values)
+    if missing:
+        print(f"  note: no value for {sorted(missing)} in {r.path.name}")
+    try:
+        existing = github.open_items(cfg.label, cwd)
+    except (RuntimeError, ValueError) as exc:
+        existing = f"(couldn't list them: {exc}). Search with `gh` before creating anything."
+
+    since_note = f"Last successful run of this routine: {since}." if last else f"Look back to {since}."
+    dry = ("\n\n**DRY RUN:** you can only read. Don't create or change anything. Report what you *would* "
+           "do, with result \"quiet\" and the plan in details.") if dry_run else ""
+    prompt = (
+        f"{rules}\n\n## Your task: {r.title}\n\n{task}\n\n"
+        f"## What started this run\n\n{context}\n{since_note}\n\n"
+        f"## Items you already created (open, label `{cfg.label}`)\n\n{existing}\n\n"
+        f"## What you're allowed to do\n\n{describe_allowed(r.can, dry_run)}{dry}\n\n"
+        f"## Report\n\n{RESULT_FORMAT}\n"
     )
+    return prompt, trigger
 
 
-def save_record(record: RunRecord) -> None:
-    """Write the run record as JSON to the `proactive-log` branch.
-
-    TODO: commit runs/<id>.json to LOG_BRANCH without touching the current checkout
-    (e.g. a git worktree or the GitHub contents API).
-    """
-    print(json.dumps(record.__dict__, indent=2))
+def reset_checkout(cwd: Path, sha: str) -> None:
+    """In CI, put the checkout back where it was so the next routine starts clean."""
+    if IN_ACTIONS and sha:
+        subprocess.run(["git", "checkout", "--quiet", "--force", "--detach", sha], cwd=cwd, capture_output=True)
+        subprocess.run(["git", "clean", "-fdq"], cwd=cwd, capture_output=True)
 
 
-def main() -> None:
-    for routine in matching_routines(load_routines()):
-        started = datetime.now(timezone.utc)
-        record = RunRecord(
-            id=f"{started:%Y-%m-%dT%H-%M-%SZ}_{routine.name}",
-            routine=routine.name,
-            trigger={"type": os.getenv("EVENT_NAME", ""), "value": os.getenv("EVENT_SCHEDULE", "")},
-            started_at=started.isoformat(timespec="seconds").replace("+00:00", "Z"),
-        )
-        try:
-            outcome = run_with_opencode(routine)
-            record.result = outcome["result"]
-            record.summary = outcome["summary"]
-            record.details = outcome.get("details", "")
-            record.outputs = outcome.get("outputs", [])
-            record.tokens = outcome["tokens"]
-            record.cost_usd = cost_usd(record.tokens)
-        except Exception as exc:  # a failed routine is recorded, never hidden
-            record.result = "failed"
-            record.error = str(exc)
-        record.duration_s = round((datetime.now(timezone.utc) - started).total_seconds(), 1)
-        save_record(record)
+def run_one(r: Routine, cfg: Config, event: events.Event, cwd: Path, log: records.LogBranch | None,
+            overrides: dict, dry_run: bool) -> records.RunRecord:
+    started = records.utc_now()
+    model = r.model or cfg.model
+    record = records.RunRecord(
+        id=f"{started:%Y-%m-%dT%H-%M-%SZ}_{r.name}",
+        routine=r.name,
+        trigger={},
+        started_at=records.iso(started),
+        actions_run_url=event.run_url,
+        model=model.split("/", 1)[-1],
+        dry_run=dry_run,
+    )
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=cwd, capture_output=True, text=True).stdout.strip()
+    try:
+        prompt, record.trigger = build_prompt(r, cfg, event, cwd, log, overrides, dry_run)
+        if os.getenv("PROACTIVE_PRINT_PROMPT") == "1":
+            print(prompt)
+        if r.writes and not dry_run:
+            github.ensure_label(cfg.label, cwd)
+        permission = build_permission(r.can, cfg.commands, r.commands, cfg.branch_prefix, dry_run)
+        outcome = run_agent(prompt, model, permission, r.max_steps or cfg.max_steps,
+                            r.timeout_minutes or cfg.timeout_minutes, cwd)
+        record.result, record.summary, record.details = outcome.result, outcome.summary, outcome.details
+        record.outputs, record.tokens = outcome.outputs, outcome.tokens
+        if outcome.result == "failed":
+            record.error = outcome.summary
+    except Terminated as exc:  # before AgentError: it's a subclass
+        record.result, record.error, record.summary, record.tokens = "failed", str(exc), str(exc), exc.tokens
+        record.details = exc.transcript[-1500:]
+    except AgentError as exc:
+        record.result, record.error, record.tokens = "failed", str(exc), exc.tokens
+        record.summary = str(exc)
+        record.details = exc.transcript[-1500:]
+    except Exception as exc:  # a failed routine is recorded, never hidden
+        record.result, record.error = "failed", f"{type(exc).__name__}: {exc}"
+        record.summary = record.error
+        if stop.requested():  # e.g. a git/gh call cut short by the stop
+            record.details = stop.message()
+    finally:
+        reset_checkout(cwd, head)
+    record.cost_usd = records.cost_usd(record.tokens, cfg.prices)
+    record.duration_s = round((records.utc_now() - started).total_seconds(), 1)
+    return record
+
+
+# ---------- routines.json for the dashboard ----------
+
+
+def next_run(cron: str) -> str | None:
+    try:
+        from croniter import croniter
+    except ImportError:
+        return None
+    return records.iso(croniter(cron, records.utc_now()).get_next(type(records.utc_now())))
+
+
+def trigger_label(r: Routine) -> dict:
+    if r.schedules:
+        return {"type": "schedule", "value": r.schedules[0], "label": f"{r.schedules[0]} (UTC)"}
+    if r.events:
+        name, _, qual = r.events[0].partition(".")
+        verb = {"failed": "fails", "failure": "fails", "succeeded": "passes", "success": "passes"}.get(qual, "completes")
+        label = {"workflow_run": f"When {' / '.join(r.workflows) or 'CI'} {verb}",
+                 "push": f"Push to {qual or ', '.join(r.branches) or 'the default branch'}"}.get(
+            name, f"On {r.events[0]}")
+        return {"type": "event", "value": r.events[0], "label": label}
+    return {"type": "manual", "value": "", "label": "Manual only"}
+
+
+def routines_json(routines: list[Routine], cfg: Config, repo: str) -> dict:
+    return {
+        "repo": repo,
+        "model": cfg.model.split("/", 1)[-1],
+        "provider": cfg.provider_name,
+        "prices_usd_per_1m_tokens": cfg.prices,
+        "routines": [
+            {"name": r.name, "title": r.title, "description": r.description, "trigger": trigger_label(r),
+             "next_run_at": next_run(r.schedules[0]) if r.schedules else None, "enabled": r.enabled}
+            for r in routines
+        ],
+    }
+
+
+# ---------- commands ----------
+
+
+def cmd_plan(args, cfg: Config, cwd: Path) -> int:
+    routines, errors = load_routines(ROUTINES_DIR)
+    for e in errors:
+        print(f"::error::{e}" if IN_ACTIONS else f"error: {e}")
+    event = current_event(cwd, args.routine)
+    chosen, notes = select(routines, event, cwd, cfg, args.routine)
+    for n in notes:
+        print(n)
+    names = ",".join(r.name for r in chosen)
+    print(f"Event: {event.name or 'none'}. Routines to run: {names or 'none'}")
+    if os.getenv("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+            fh.write(f"has_work={'true' if chosen else 'false'}\nroutines={names}\n")
+    return 1 if event.manual and not chosen else 0
+
+
+def cmd_run(args, cfg: Config, cwd: Path) -> int:
+    routines, errors = load_routines(ROUTINES_DIR)
+    for e in errors:
+        print(f"::error::{e}" if IN_ACTIONS else f"error: {e}")
+    event = current_event(cwd, args.routine)
+    chosen, notes = select(routines, event, cwd, cfg, args.routine)
+    for n in notes:
+        print(n)
+    if not chosen:
+        print("No routine matches this event. Nothing to do.")
+        return 1 if errors or (event.manual and notes) else 0
+
+    overrides = {**parse_settings(event.inputs.get("settings")), **parse_settings(args.set)}
+    dry_run = args.dry_run or str(event.inputs.get("dry_run", "")).lower() == "true"
+    push_log = records.should_push_log() and cfg.log_branch and not args.no_log
+    log = records.LogBranch(cfg.log_branch, cwd) if cfg.log_branch else None
+    if IN_ACTIONS:  # the agent can't run `git config`, so give its commits an author here
+        for key, value in (("user.name", records.BOT_NAME), ("user.email", records.BOT_EMAIL)):
+            if not subprocess.run(["git", "config", key], cwd=cwd, capture_output=True, text=True).stdout.strip():
+                subprocess.run(["git", "config", key, value], cwd=cwd, check=False)
+
+    done: list[records.RunRecord] = []
+    try:
+        for r in chosen:
+            print(f"\n▶ {r.name}{' (dry run)' if dry_run else ''}")
+            if stop.requested():
+                print(f"  not started: {stop.message()}")
+                continue
+            record = run_one(r, cfg, event, cwd, log, overrides, dry_run)
+            done.append(record)
+            print(f"  {record.result}: {record.summary or record.error}")
+            for o in record.outputs:
+                print(f"  → {o['kind']}: {o['url']}")
+            print(f"  tokens in {record.tokens['input']:,} (cached {record.tokens['cached']:,}), "
+                  f"out {record.tokens['output']:,} · ${record.cost_usd:.4f} · {record.duration_s}s")
+            save_record(record, routines, cfg, event, log if push_log else None)
+    finally:
+        records.write_job_summary(done)  # even if something above went wrong
+        stop.kill_leftovers()
+
+    return 1 if errors or stop.requested() or any(r.result == "failed" for r in done) else 0
+
+
+def save_record(record: records.RunRecord, routines: list[Routine], cfg: Config, event: events.Event,
+                log: records.LogBranch | None) -> None:
+    """Keep the record locally and/or on the log branch. Never raises: losing a record is a warning,
+    not a reason to crash the run."""
+    try:
+        if not IN_ACTIONS:
+            print(f"  saved {records.save_local(record)}")
+        if log:
+            log.save({f"runs/{record.id}.json": records.to_json(record),
+                      "routines.json": records.to_json(routines_json(routines, cfg, event.repo))},
+                     f"run: {record.id} ({record.result})")
+    except Exception as exc:
+        msg = f"Could not save the record of {record.id}: {exc}"
+        print(f"::warning::{msg}" if IN_ACTIONS else f"warning: {msg}")
+
+
+def cmd_list(args, cfg: Config, cwd: Path) -> int:
+    routines, errors = load_routines(ROUTINES_DIR)
+    for r in routines:
+        t = trigger_label(r)
+        state = "" if r.enabled else "  [disabled]"
+        print(f"{r.name:<16} {t['label']:<32} can: {', '.join(r.can)}{state}")
+    for e in errors:
+        print(f"error: {e}")
+    return 1 if errors else 0
+
+
+def workflow_triggers() -> tuple[dict, list[str]]:
+    if not WORKFLOW_FILE.exists():
+        return {}, [f"workflow file not found at {WORKFLOW_FILE}"]
+    data = yaml.safe_load(WORKFLOW_FILE.read_text(encoding="utf-8")) or {}
+    on = data.get("on", data.get(True)) or {}  # YAML 1.1 reads `on` as true
+    if isinstance(on, str):
+        on = {on: {}}
+    if isinstance(on, list):
+        on = {name: {} for name in on}
+    return {k: (v or {}) for k, v in on.items()}, []
+
+
+def cmd_check(args, cfg: Config, cwd: Path) -> int:
+    routines, errors = load_routines(ROUTINES_DIR)
+    warnings: list[str] = []
+    on, wf_errors = workflow_triggers()
+    errors += wf_errors
+    if on:
+        crons = {str(c.get("cron", "")).strip() for c in on.get("schedule") or []}
+        used = set()
+        for r in routines:
+            for cron in r.schedules:
+                used.add(cron)
+                if cron not in crons:
+                    errors.append(f"{r.name}: schedule '{cron}' is missing from the workflow. Add `- cron: \"{cron}\"`")
+            for spec in r.events:
+                name = spec.partition(".")[0]
+                if name not in on:
+                    errors.append(f"{r.name}: event '{name}' is not a trigger in the workflow. Add it under `on:`")
+                if name == "workflow_run":
+                    watched = on["workflow_run"].get("workflows") or []
+                    if r.workflows and not set(r.workflows) <= set(watched):
+                        warnings.append(f"{r.name}: workflows {r.workflows} aren't all in the workflow's "
+                                        f"workflow_run.workflows {watched}")
+                    names = {str((yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("name", ""))
+                             for p in WORKFLOW_FILE.parent.glob("*.y*ml")}
+                    for w in watched:
+                        if w not in names:
+                            warnings.append(f"workflow_run watches '{w}', but no workflow here has that `name:`. "
+                                            "Set it to your CI workflow's exact name")
+        for cron in sorted(crons - used):
+            warnings.append(f"workflow cron '{cron}' isn't used by any routine")
+    if not (KIT_DIR / "opencode.json").exists():
+        errors.append("opencode.json is missing")
+    for e in errors:
+        print(f"✗ {e}")
+    for w in warnings:
+        print(f"! {w}")
+    print(f"{len(routines)} routine(s) OK" if not errors else f"{len(errors)} problem(s) found")
+    return 1 if errors else 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Proactive coding agent dispatcher")
+    sub = parser.add_subparsers(dest="command")
+    for name in ("run", "plan"):
+        p = sub.add_parser(name)
+        p.add_argument("--routine", action="append", help="routine name (repeatable, or 'all'); runs it now")
+        if name == "run":
+            p.add_argument("--dry-run", action="store_true", help="read only: report what it would do")
+            p.add_argument("--set", action="append", default=[], help="setting override, e.g. idle_days=0")
+            p.add_argument("--no-log", action="store_true", help="don't push the run record to the log branch")
+    sub.add_parser("check")
+    sub.add_parser("list")
+    args = parser.parse_args()
+    if args.command is None:  # plain `python run_routines.py` behaves like `run`
+        args = parser.parse_args(["run"])
+
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+    stop.install()
+    cfg, cwd = load_config(), repo_dir()
+    commands = {"run": cmd_run, "plan": cmd_plan, "check": cmd_check, "list": cmd_list}
+    return commands[args.command](args, cfg, cwd)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
