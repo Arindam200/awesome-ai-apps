@@ -12,28 +12,32 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. It works straight away with the demo data in `sample-runs/`.
+Open http://localhost:3000. It opens with the demo data in `sample-runs/`.
+
+## See your own runs
+
+Click **Connect your repo**, enter your repo (`owner/name`) and, for a private repo, a GitHub token. The dashboard loads the run records the kit saves on your repo's `proactive-log` branch. **Refresh** loads new runs; **Back to demo data** switches back.
+
+- **Token:** create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with access to that one repo and read-only **Contents** permission. A public repo works without one, but GitHub then allows only 60 requests an hour (each run file is one request).
+- The token is sent only to `api.github.com`, straight from your browser. It's kept for the current tab only and is gone when you close it. The repo name is remembered.
+- The newest 300 runs are loaded.
 
 ## Where the data comes from
 
-The dashboard reads one folder:
+- **Demo / local folder** (default): `sample-runs/`, or the folder in `RUNS_DIR`. It holds `routines.json` (repo, model, prices, routines) and one JSON file per run, either next to it or in a `runs/` subfolder (the layout of the `proactive-log` branch), so a checkout of that branch works too:
 
-- `routines.json`: the repo, model, prices and the list of routines
-- every other `*.json` file: one run each
+  ```bash
+  RUNS_DIR=/path/to/proactive-log npm run dev
+  ```
 
-By default that folder is `sample-runs/`. To point it at another folder (for example a checkout of your repo's `proactive-log` branch), set `RUNS_DIR`:
+  The folder is read on every page load, so a new run file shows up on refresh.
+- **Your repo on GitHub:** "Connect your repo" in the page ([`lib/github.ts`](lib/github.ts)).
 
-```bash
-RUNS_DIR=/path/to/runs npm run dev
-```
-
-The folder is read on every page load, so a new run file shows up on refresh. A file that cannot be parsed is skipped and listed in a notice at the top of the page.
-
-All loading lives in [`lib/data.ts`](lib/data.ts). To load runs from somewhere else (such as the GitHub API), change `loadDashboardData()` there and keep its return shape; nothing in the UI needs to change.
+Both go through [`lib/parse.ts`](lib/parse.ts), so records are read the same way. A file that cannot be parsed is skipped and listed in a notice at the top of the page.
 
 ## "Run now"
 
-Each routine has a **Run now** button. It is not connected yet: clicking it only shows a message. The single place to wire it up is `runNow()` in [`lib/run-now.ts`](lib/run-now.ts), which has a note on the GitHub `workflow_dispatch` call to make.
+Each routine has a **Run now** button. When your repo is connected with a token that has **Actions: Read and write** permission, it starts that routine in GitHub Actions (the same as Actions → Proactive agent → Run workflow) and links to the run. Click **Refresh** a few minutes later to see the result. With demo data, or without that permission, it explains what's missing. The code is in [`lib/run-now.ts`](lib/run-now.ts).
 
 ## What is on the page
 
@@ -50,9 +54,11 @@ Times are shown in UTC, the same clock the routine schedules use.
 ```
 dashboard/
 ├── app/            # page, layout and the stylesheet
-├── components/     # the panels (Dashboard, Routines, RunsPanel, ...)
+├── components/     # the panels (Dashboard, Routines, RunsPanel, DataSource, ...)
 ├── lib/
-│   ├── data.ts     # reads the run files (the only data source)
+│   ├── data.ts     # reads the demo / local run files
+│   ├── github.ts   # reads a repo's runs from GitHub (Connect your repo)
+│   ├── parse.ts    # turns run records into dashboard data (used by both)
 │   ├── run-now.ts  # the Run now hook
 │   ├── stats.ts    # totals, activity strip, cost breakdown
 │   └── format.ts   # dates, money, tokens

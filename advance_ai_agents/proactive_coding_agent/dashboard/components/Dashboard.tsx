@@ -17,9 +17,11 @@ interface Toast {
   ok: boolean;
   title: string;
   description: string;
+  url?: string;
 }
 
-export function Dashboard({ data }: { data: DashboardData }) {
+export function Dashboard(props: { data: DashboardData; toolbar?: React.ReactNode; live?: boolean; token?: string }) {
+  const { data, toolbar, live = false, token } = props;
   const { runs, prices } = data;
   const routines = allRoutines(data.routines, runs);
   const totals = summarize(runs);
@@ -63,7 +65,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
   async function handleRunNow(target: Routine) {
     setPending(target.name);
     try {
-      const outcome = await runNow(target, data.repo);
+      const outcome = await runNow(target, data.repo, token, live);
       setToast({ id: Date.now(), ...outcome });
     } catch (error) {
       setToast({ id: Date.now(), ok: false, title: "Could not start the run", description: error instanceof Error ? error.message : String(error) });
@@ -93,6 +95,8 @@ export function Dashboard({ data }: { data: DashboardData }) {
           <ThemeSwitch />
         </div>
       </header>
+
+      {toolbar}
 
       <Banner routines={routines} runs={runs} />
 
@@ -203,6 +207,11 @@ export function Dashboard({ data }: { data: DashboardData }) {
             <div className="toast-text">
               <span className="toast-title">{toast.title}</span>
               <span className="toast-desc">{toast.description}</span>
+              {toast.url && safeUrl(toast.url) && (
+                <a className="toast-link" href={safeUrl(toast.url)!} target="_blank" rel="noopener noreferrer">
+                  Watch it in GitHub Actions
+                </a>
+              )}
             </div>
             <button type="button" className="toast-x" aria-label="Dismiss" onClick={() => setToast(null)}>
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>

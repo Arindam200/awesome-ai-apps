@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { Dashboard } from "@/components/Dashboard";
+import { DataSource } from "@/components/DataSource";
 import { loadDashboardData } from "@/lib/data";
 
 export default async function Page() {
@@ -7,7 +7,8 @@ export default async function Page() {
   await connection();
 
   try {
-    return <Dashboard data={await loadDashboardData()} />;
+    // Shows the local/demo data first; "Connect your repo" switches to a repo's live records.
+    return <DataSource demo={await loadDashboardData()} />;
   } catch (error) {
     return (
       <div className="page">
