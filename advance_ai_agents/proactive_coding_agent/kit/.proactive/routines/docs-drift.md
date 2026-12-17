@@ -17,9 +17,9 @@ A push just landed on `{{branch}}`. Look at what it changed (see "What started t
 
 Focus on things users rely on: CLI flags and commands, environment variables, config keys, public function or endpoint names, install steps, and default values. Ignore internal refactors that don't change behavior.
 
-- If the docs are out of date, update only the documentation files that are wrong. Work on the branch `{{branch_prefix}}{{routine}}`:
-  - If an open PR from that branch exists (see "Items you already created"): `git fetch origin {{branch_prefix}}{{routine}}`, `git switch {{branch_prefix}}{{routine}}`, add your changes on top, push it with `python {{tools}}/push_branch.py {{branch_prefix}}{{routine}}`, and update the PR description.
-  - If not: `git switch -c {{branch_prefix}}{{routine}}` (the current checkout is `{{branch}}`), commit, push it the same way, and open a PR with the `{{label}}` label. In the description, list each doc change and the code change that caused it.
+- If the docs are out of date, update only the documentation files that are wrong:
+  - If you already have an open docs PR (see "Items you already created": its branch starts with `{{branch_prefix}}{{routine}}`): `git fetch origin <its branch>`, `git switch <its branch>`, add your changes on top, push it with `python {{tools}}/push_branch.py <its branch>`, and update the PR description.
+  - If not: `git switch -c {{new_branch}}` (a new branch from the current checkout, `{{branch}}`), commit, push it with `python {{tools}}/push_branch.py {{new_branch}}`, and open a PR with the `{{label}}` label. In the description, list each doc change and the code change that caused it.
 - If the docs still match, change nothing and report `quiet`.
 
 Never change code, only documentation.

@@ -2,7 +2,7 @@
 
 > Status: the kit is built and tested on a demo repo. The dashboard is optional.
 
-Your coding agent usually waits for you to type a prompt. This kit makes it work on its own inside your GitHub repo: it runs on a schedule or on GitHub events, using only GitHub Actions and [OpenCode](https://opencode.ai) with a model on [Nebius Token Factory](https://dub.sh/nebius). No server, no framework.
+Your coding agent usually waits for you to type a prompt. This kit makes it work on its own inside your GitHub repo: it runs on a schedule or on GitHub events, using only GitHub Actions and [OpenCode](https://opencode.ai) with a model on [Nebius Token Factory](https://nebius.com/services/token-factory). No server, no framework.
 
 ## What it does
 
@@ -141,8 +141,29 @@ Local runs save their records to `.proactive/runs/` (git-ignored).
 
 ## Dashboard (optional)
 
-<!-- TODO: screenshots + how to open it -->
-`dashboard/` shows every run, what it did, links to what it created, and the cost. It works with the demo data in `dashboard/sample-runs/` without any setup.
+`dashboard/` shows every run, what it did, links to what it created, and the cost. It opens with demo data; click **Connect your repo** and enter your repo to see your own runs (a token is only needed for private repos, or for the **Run now** buttons).
+
+```bash
+cd dashboard
+npm install
+npm run dev   # http://localhost:3000
+```
+
+![Dashboard overview: status, run counts, cost and activity](./assets/dashboard-overview.png)
+
+Connect your repo: no token needed for a public repo.
+
+![Connect your repo form](./assets/dashboard-connect.png)
+
+Each routine with its trigger, last result, next run and cost:
+
+![Routines](./assets/dashboard-routines.png)
+
+Every run, with what it did, links to what it created on GitHub, and a token and cost breakdown:
+
+![All runs, one opened](./assets/dashboard-runs.png)
+
+See [`dashboard/README.md`](dashboard/README.md) for details.
 
 ## Cost
 
@@ -188,5 +209,5 @@ This project is licensed under the MIT License - see the [LICENSE](https://githu
 ## 🙏 Acknowledgments
 
 - [OpenCode](https://opencode.ai) for the headless coding agent the kit runs.
-- [Nebius Token Factory](https://dub.sh/nebius) for the model API (Kimi K3.1 Pro).
+- [Nebius Token Factory](https://nebius.com/services/token-factory) for the model API (Kimi K3.1 Pro).
 - [CodeRabbit](https://coderabbit.ai) for the review that hardened the kit's safety limits.

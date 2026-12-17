@@ -104,7 +104,9 @@ def build_prompt(r: Routine, cfg: Config, event: events.Event, cwd: Path, log: r
     last = log.last_run(r.name) if log else None
     since = last["started_at"] if last else records.iso(records.utc_now() - timedelta(hours=lookback))
     values.update(settings, routine=r.name, label=cfg.label, branch_prefix=cfg.branch_prefix, since=since,
-                  tools=tools_path(cwd))
+                  tools=tools_path(cwd),
+                  # a fresh branch for each new PR, so an old branch (e.g. from a merged PR) is never reused
+                  new_branch=f"{cfg.branch_prefix}{r.name}-{records.utc_now():%Y%m%d-%H%M%S}")
 
     rules, _ = render((KIT_DIR / "rules.md").read_text(encoding="utf-8"), values)
     task, missing = render(r.instructions, values)
