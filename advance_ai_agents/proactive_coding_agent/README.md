@@ -1,6 +1,7 @@
-# Proactive Coding Agent
+<img width="1920" height="1080" alt="Screenshot (2187)" src="https://github.com/user-attachments/assets/511f7263-502d-4086-bb99-4530cce4c32d" />
 
-> Status: the kit is built and tested on a demo repo. The dashboard is optional.
+
+# Proactive Coding Agent
 
 Your coding agent usually waits for you to type a prompt. This kit makes it work on its own inside your GitHub repo: it runs on a schedule or on GitHub events, using only GitHub Actions and [OpenCode](https://opencode.ai) with a model on [Nebius Token Factory](https://nebius.com/services/token-factory). No server, no framework.
 
