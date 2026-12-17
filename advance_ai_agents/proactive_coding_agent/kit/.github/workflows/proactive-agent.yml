@@ -42,42 +42,54 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PYTHONUNBUFFERED: "1"       # show the log live, and keep it if the job is stopped
-  OPENCODE_VERSION: "1.4.0" # the kit is tested with this version; newer ones changed the config format
+  PYTHONUNBUFFERED: "1"         # show the log live, and keep it if the job is stopped
+  PYTHONDONTWRITEBYTECODE: "1"  # the kit copy is read-only
+  OPENCODE_VERSION: "1.4.0"     # the kit is tested with this version; newer ones changed the config format
+  # The kit runs from a read-only copy here, outside the workspace (see "Copy the kit" below).
+  KIT: ${{ github.workspace }}/../proactive-kit
   # When CI fails, flaky-tests reruns tests on the exact commit CI tested, checked out into this folder.
   # Only for CI runs from this repository: code from forks is never run in this job (it has secrets).
   CI_REVISION_DIR: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository && '.proactive-ci' || '' }}
 
 jobs:
   run:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest    # has Docker, which runs your tests in an isolated container
     timeout-minutes: 45
     steps:
-      # The kit itself, from your default branch (the trusted copy that runs the agent).
+      # Your default branch. The job token isn't stored in .git/config: the dispatcher passes it to git
+      # itself, so no other code (e.g. tests) can read it from the workspace.
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          persist-credentials: false
+
+      # Run everything from a read-only copy of the kit outside the workspace: nothing the agent or the
+      # project's code does in the workspace can change the dispatcher, its rules or its tools.
+      - name: Copy the kit out of the workspace
+        run: |
+          if [ -d "$KIT" ]; then chmod -R u+w "$KIT" && rm -rf "$KIT"; fi
+          cp -r .proactive "$KIT"
+          chmod -R a-w "$KIT"
 
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
       - name: Install dispatcher dependencies
-        run: pip install -r .proactive/requirements.txt
+        run: pip install -r "$KIT/requirements.txt"
 
       # Decides which routines match this event, without calling the model.
       # Most events (e.g. a CI run that passed) stop here, so they cost almost nothing.
       - name: Plan
         id: plan
-        run: python .proactive/run_routines.py plan
+        run: python "$KIT/run_routines.py" plan
 
       - name: Install OpenCode
         if: steps.plan.outputs.has_work == 'true'
         run: npm install -g "opencode-ai@${OPENCODE_VERSION}"
 
-      # For a failed CI run: the commit CI tested, next to the kit. Without stored credentials, so the
-      # project code under test can't push with this job's token. Tests run there via tools/run_tests.py,
-      # which also strips tokens and API keys from their environment.
+      # For a failed CI run: the commit CI tested. Tests never run here directly: run_tests.py copies it
+      # into an isolated Docker container (image and dependency setup: config.yml `tests`).
       - name: Check out the commit CI tested
         if: steps.plan.outputs.has_work == 'true' && env.CI_REVISION_DIR != ''
         uses: actions/checkout@v5
@@ -86,22 +98,17 @@ jobs:
           path: ${{ env.CI_REVISION_DIR }}
           persist-credentials: false
 
-      # Optional: install your project's dependencies so routines that run tests (flaky-tests) work.
-      # For a failed CI run they're installed into the checked-out CI commit, so reruns match CI.
-      # - name: Install project dependencies
-      #   if: steps.plan.outputs.has_work == 'true'
-      #   working-directory: ${{ env.CI_REVISION_DIR || '.' }}
-      #   run: pip install -r requirements.txt   # or: npm ci
-
       - name: Run routines
         if: steps.plan.outputs.has_work == 'true'
         env:
           NEBIUS_API_KEY: ${{ secrets.NEBIUS_API_KEY }}
           GH_TOKEN: ${{ github.token }}
-        run: python .proactive/run_routines.py run
+        run: python "$KIT/run_routines.py" run
 
-      # Make sure no agent process outlives the job, so it can't block the next run.
+      # Make sure nothing the agent or the tests started outlives the job, so it can't block the next run.
       # `always()` runs this even when the job is cancelled or a step failed.
       - name: Clean up
         if: always()
-        run: pkill -9 -f opencode || true
+        run: |
+          pkill -9 -f '(^|/)opencode( |$)' || true
+          docker ps --all --quiet --filter label=proactive-tests=1 | xargs --no-run-if-empty docker rm --force || true

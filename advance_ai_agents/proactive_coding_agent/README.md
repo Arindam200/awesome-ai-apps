@@ -1,6 +1,6 @@
 # Proactive Coding Agent
 
-> Status: work in progress. The kit is built; testing on a demo repo is next.
+> Status: the kit is built and tested on a demo repo. The dashboard is optional.
 
 Your coding agent usually waits for you to type a prompt. This kit makes it work on its own inside your GitHub repo: it runs on a schedule or on GitHub events, using only GitHub Actions and [OpenCode](https://opencode.ai) with a model on [Nebius Token Factory](https://dub.sh/nebius). No server, no framework.
 
@@ -24,9 +24,11 @@ Rules every routine follows:
 The limits aren't just in the prompt. Each routine declares what it `can` do, and the kit turns that into OpenCode permission rules:
 
 - Shell commands are denied unless allowed, and output redirection (`>`) is always blocked, so read-only commands can't write files.
-- A routine without `open-pr` can't edit files (except the one scratch file it writes comment text to, inside `.git/`). Routines that open PRs still can't change `.proactive/` or `.github/`.
+- A routine without `open-pr` can't edit files (except the one scratch file it writes comment text to, inside `.git/`). Routines that open PRs still can't change `.proactive/`, `.github/`, `.git/` or OpenCode's own config files.
 - Merging, closing, force-pushing and pushing to your default branch are always blocked. The agent can't hand work to sub-agents.
-- Where a pattern can't be strict enough, the agent uses a small trusted script instead of the raw command: `tools/push_branch.py` pushes exactly one `proactive/...` branch, `tools/gh_get.py` reads the GitHub API with GET only, and `tools/run_tests.py` runs your test commands without passing tokens or API keys to them.
+- Where a pattern can't be strict enough, the agent uses a small trusted script instead of the raw command: `tools/push_branch.py` pushes exactly one `proactive/...` branch (never forced, never the default branch), `tools/gh_get.py` reads the GitHub API (GET only, relative API paths only), and `tools/run_tests.py` runs your tests in an isolated container.
+- In GitHub Actions the kit runs from a **read-only copy outside the workspace**, so nothing the agent or your project's code does in the workspace can change the dispatcher, its rules or those scripts. The job token isn't stored in `.git/config`.
+- **Tests run in a Docker container** that only gets a copy of the code under test: no access to the workspace, your tokens and API keys, or the agent.
 
 ## Get the kit
 
@@ -53,6 +55,14 @@ Both add `.github/workflows/proactive-agent.yml` and `.proactive/` to your repo.
 3. In `.github/workflows/proactive-agent.yml`, set `workflow_run.workflows` to the `name:` of your CI workflow, and `push.branches` to your default branch.
 
 For routines that open PRs (docs-drift), also tick **Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve pull requests"**.
+
+For routines that run tests (flaky-tests), tell the kit how to set up your project in the test container, in `.proactive/config.yml`:
+
+```yaml
+tests:
+  image: python:3.12-slim                            # e.g. node:22, golang:1.23
+  setup: "pip install -r requirements.txt pytest"    # e.g. "npm ci"; runs once before the first test
+```
 
 That's it. Routines run on their schedule and events. To try one now: Actions → Proactive agent → Run workflow, pick a routine, and tick "Dry run" if you only want to see what it would do.
 
@@ -144,7 +154,8 @@ Every run record includes its tokens and cost, worked out from the prices in `.p
 - CI on PRs opened by the agent (the `github-actions` bot) may wait for your approval ("Action required"). Approve it from the PR's Checks tab.
 - Add `[skip proactive]` to a commit message to skip push-triggered routines.
 - The kit is tested with OpenCode 1.4.0 (pinned in the workflow). Newer OpenCode versions use a different permission format.
-- **Flaky tests reruns the exact commit CI tested.** The workflow checks it out into `.proactive-ci/` (without stored credentials), next to the trusted kit from your default branch, and installs your dependencies there if you enable that step. CI runs from **forks** are skipped: their code is never run in this job, because it has your secrets. Code from your own repo's branches is no more trusted than your CI already treats it.
+- **Flaky tests reruns the exact commit CI tested**, in the isolated test container. The workflow checks that commit out (without stored credentials) and `run_tests.py` gives the container a copy of it. CI runs from **forks** are skipped entirely: their code is never run in this job, because it has your secrets.
+- Running tests needs Docker. GitHub's `ubuntu-latest` runners have it; on your own machine without Docker, `run_tests.py` runs the tests locally and says that it isn't isolated.
 
 ## Project structure
 
@@ -164,3 +175,17 @@ proactive_coding_agent/
 │   └── sample-runs/              # demo data
 └── assets/                       # screenshots
 ```
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request. See the [CONTRIBUTING.md](https://github.com/Arindam200/awesome-ai-apps/blob/main/CONTRIBUTING.md) for more details.
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](https://github.com/Arindam200/awesome-ai-apps/blob/main/LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- [OpenCode](https://opencode.ai) for the headless coding agent the kit runs.
+- [Nebius Token Factory](https://dub.sh/nebius) for the model API (Kimi K3.1 Pro).
+- [CodeRabbit](https://coderabbit.ai) for the review that hardened the kit's safety limits.

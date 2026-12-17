@@ -14,10 +14,13 @@ On your machine (from the repo root, with NEBIUS_API_KEY set and `gh` logged in)
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import timedelta
 from pathlib import Path
 
@@ -27,7 +30,9 @@ import yaml  # noqa: E402
 
 from dispatcher import events, github, records, stop  # noqa: E402
 from dispatcher.agent import AgentError, Terminated, run_agent  # noqa: E402
-from dispatcher.config import IN_ACTIONS, KIT_DIR, ROUTINES_DIR, WORKFLOW_FILE, Config, load_config, repo_dir  # noqa: E402
+from dispatcher.config import (  # noqa: E402
+    IN_ACTIONS, KIT_DIR, ROUTINES_DIR, TOOLS_DIR, Config, ConfigError, load_config, repo_dir, workflow_file,
+)
 from dispatcher.permissions import build_permission, describe_allowed  # noqa: E402
 from dispatcher.routines import Routine, load_routines, render  # noqa: E402
 
@@ -99,7 +104,8 @@ def build_prompt(r: Routine, cfg: Config, event: events.Event, cwd: Path, log: r
     lookback = float(settings.get("lookback_hours", 24))
     last = log.last_run(r.name) if log else None
     since = last["started_at"] if last else records.iso(records.utc_now() - timedelta(hours=lookback))
-    values.update(settings, routine=r.name, label=cfg.label, branch_prefix=cfg.branch_prefix, since=since)
+    values.update(settings, routine=r.name, label=cfg.label, branch_prefix=cfg.branch_prefix, since=since,
+                  tools=tools_path(cwd))
 
     rules, _ = render((KIT_DIR / "rules.md").read_text(encoding="utf-8"), values)
     task, missing = render(r.instructions, values)
@@ -117,7 +123,7 @@ def build_prompt(r: Routine, cfg: Config, event: events.Event, cwd: Path, log: r
         f"{rules}\n\n## Your task: {r.title}\n\n{task}\n\n"
         f"## What started this run\n\n{context}\n{since_note}\n\n"
         f"## Items you already created (open, label `{cfg.label}`)\n\n{existing}\n\n"
-        f"## What you're allowed to do\n\n{describe_allowed(r.can, dry_run)}{dry}\n\n"
+        f"## What you're allowed to do\n\n{describe_allowed(r.can, dry_run, tools_path(cwd))}{dry}\n\n"
         f"## Report\n\n{RESULT_FORMAT}\n"
     )
     return prompt, trigger
@@ -150,12 +156,18 @@ def run_one(r: Routine, cfg: Config, event: events.Event, cwd: Path, log: record
             print(prompt)
         if r.writes and not dry_run:
             github.ensure_label(cfg.label, cwd)
-        permission = build_permission(r.can, cfg.commands, r.commands, cfg.branch_prefix, dry_run)
+        permission = build_permission(r.can, cfg.commands, r.commands, cfg.branch_prefix, dry_run, tools_path(cwd))
         test_dir, _ = events.ci_revision(event, cwd)
-        tool_env = {  # read by the wrappers in .proactive/tools/
+        tool_env = {  # read by the scripts in tools/
             "PROACTIVE_BRANCH_PREFIX": cfg.branch_prefix,
+            "PROACTIVE_DEFAULT_BRANCH": event.default_branch,
             "PROACTIVE_TEST_PATTERNS": json.dumps(cfg.commands.get("run-tests", [])),
             "PROACTIVE_TEST_DIR": str(test_dir or cwd),
+            "PROACTIVE_TEST_IMAGE": cfg.tests_image,
+            "PROACTIVE_TEST_SETUP": cfg.tests_setup,
+            "PROACTIVE_TEST_TIMEOUT": str(cfg.tests_timeout),
+            "PROACTIVE_TEST_CONTAINER": test_container_name(),
+            "PROACTIVE_TEST_WORKDIR": str(Path(tempfile.gettempdir()) / f"{test_container_name()}-src"),
         }
         outcome = run_agent(prompt, model, permission, r.max_steps or cfg.max_steps,
                             r.timeout_minutes or cfg.timeout_minutes, cwd, tool_env)
@@ -239,6 +251,45 @@ def cmd_plan(args, cfg: Config, cwd: Path) -> int:
     return 1 if event.manual and not chosen else 0
 
 
+def tools_path(cwd: Path) -> str:
+    """How the agent calls the kit's scripts: relative when the kit is inside the repo (local runs),
+    absolute for the read-only copy outside the workspace (GitHub Actions)."""
+    try:
+        return TOOLS_DIR.resolve().relative_to(cwd.resolve()).as_posix()
+    except ValueError:
+        return TOOLS_DIR.resolve().as_posix()
+
+
+def test_container_name() -> str:
+    run_id = os.getenv("GITHUB_RUN_ID")
+    return f"proactive-tests-{run_id}-{os.getenv('GITHUB_RUN_ATTEMPT', '1')}" if run_id else f"proactive-tests-{os.getpid()}"
+
+
+def remove_test_container() -> None:
+    """Stop the isolated test container (if a routine started one) and delete its copy of the code."""
+    if shutil.which("docker"):
+        try:
+            subprocess.run(["docker", "rm", "--force", test_container_name()], capture_output=True, timeout=60)
+        except (subprocess.TimeoutExpired, OSError):
+            pass
+    shutil.rmtree(Path(tempfile.gettempdir()) / f"{test_container_name()}-src", ignore_errors=True)
+
+
+def use_token_for_git() -> None:
+    """The workflow checks out without storing the job token (persist-credentials: false), so no code
+    can read it from .git/config. Git gets it from this process's environment instead: only the
+    dispatcher and what it starts (the agent, the scripts in tools/) see it, never the test container."""
+    token = os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN")
+    if not token:
+        return
+    server = os.getenv("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
+    basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+    n = int(os.environ.get("GIT_CONFIG_COUNT") or 0)
+    os.environ[f"GIT_CONFIG_KEY_{n}"] = f"http.{server}/.extraheader"
+    os.environ[f"GIT_CONFIG_VALUE_{n}"] = f"AUTHORIZATION: basic {basic}"
+    os.environ["GIT_CONFIG_COUNT"] = str(n + 1)
+
+
 def exclude_from_git(cwd: Path, rel: str) -> None:
     """Keep the CI revision checkout out of `git status` / `git add` and safe from `git clean`."""
     if not rel:
@@ -297,6 +348,7 @@ def cmd_run(args, cfg: Config, cwd: Path) -> int:
     finally:
         records.write_job_summary(done)  # even if something above went wrong
         stop.kill_leftovers()
+        remove_test_container()
 
     return 1 if errors or stop.requested() or any(r.result == "failed" for r in done) else 0
 
@@ -329,9 +381,10 @@ def cmd_list(args, cfg: Config, cwd: Path) -> int:
 
 
 def workflow_triggers() -> tuple[dict, list[str]]:
-    if not WORKFLOW_FILE.exists():
-        return {}, [f"workflow file not found at {WORKFLOW_FILE}"]
-    data = yaml.safe_load(WORKFLOW_FILE.read_text(encoding="utf-8")) or {}
+    path = workflow_file()
+    if not path.exists():
+        return {}, [f"workflow file not found at {path}"]
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     on = data.get("on", data.get(True)) or {}  # YAML 1.1 reads `on` as true
     if isinstance(on, str):
         on = {on: {}}
@@ -363,7 +416,7 @@ def cmd_check(args, cfg: Config, cwd: Path) -> int:
                         warnings.append(f"{r.name}: workflows {r.workflows} aren't all in the workflow's "
                                         f"workflow_run.workflows {watched}")
                     names = {str((yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("name", ""))
-                             for p in WORKFLOW_FILE.parent.glob("*.y*ml")}
+                             for p in workflow_file().parent.glob("*.y*ml")}
                     for w in watched:
                         if w not in names:
                             warnings.append(f"workflow_run watches '{w}', but no workflow here has that `name:`. "
@@ -400,7 +453,14 @@ def main() -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     stop.install()
-    cfg, cwd = load_config(), repo_dir()
+    try:
+        cfg = load_config()
+    except ConfigError as exc:
+        print(f"::error::{exc}" if IN_ACTIONS else f"error: {exc}")
+        return 1
+    cwd = repo_dir()
+    if IN_ACTIONS:
+        use_token_for_git()
     commands = {"run": cmd_run, "plan": cmd_plan, "check": cmd_check, "list": cmd_list}
     return commands[args.command](args, cfg, cwd)
 

@@ -215,7 +215,7 @@ def ci_revision(event: Event, cwd: Path) -> tuple[Path | None, str]:
         return None, (f"The commit CI tested (`{sha[:7]}`) couldn't be checked out at `{rel}/`. "
                       "Don't rerun tests: report `failed` and say so.")
     return path, (f"The commit CI tested (`{sha[:7]}`) is checked out at `{rel}/`. "
-                  "`python .proactive/tools/run_tests.py` runs tests there, so reruns test exactly what CI tested.")
+                  "run_tests.py (see \"How\" below) runs tests on a copy of it, so reruns test exactly what CI tested.")
 
 
 # ---------- describing the event to the agent ----------

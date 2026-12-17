@@ -54,10 +54,13 @@ def kill_tree(proc: subprocess.Popen) -> None:
 
 def kill_leftovers() -> None:
     """In GitHub Actions, kill any OpenCode process still running, e.g. a background server it started
-    in its own process group. Only on the CI runner, never on your machine."""
+    in its own process group. Only on the CI runner, never on your machine.
+
+    Matches the OpenCode program itself (".../opencode" as a whole word), not any command line that
+    merely contains "opencode", e.g. a repo path like /work/my-opencode-app/... running this dispatcher."""
     if os.name == "posix" and os.getenv("GITHUB_ACTIONS") == "true":
         try:
-            subprocess.run(["pkill", "-9", "-f", "opencode"], capture_output=True, timeout=10,
+            subprocess.run(["pkill", "-9", "-f", "(^|/)opencode( |$)"], capture_output=True, timeout=10,
                            preexec_fn=child_preexec)
         except (subprocess.SubprocessError, OSError):
             pass
