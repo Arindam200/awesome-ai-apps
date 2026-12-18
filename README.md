@@ -209,9 +209,10 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 
 ### 🗂️ MCP Agents
 
-**Examples using Model Context Protocol for external tool integration and A2A for agent collaboration.** _16 projects_
+**Examples using Model Context Protocol for external tool integration and A2A for agent collaboration.** _17 projects_
 
 - [A2A Multi-Agent Collaboration (Agno + LangGraph)](mcp_ai_agents/a2a_multi_agent): A client discovers an Agno architect and LangGraph reviewer through Agent Cards and delegates streamed A2A tasks
+- [Battle Training Streamable HTTP MCP Agent](mcp_ai_agents/battle_training_mcp_agent): Fail-closed Streamable HTTP MCP client for `battle.training` with SSRF/DNS checks, least-privilege tool partitioning (`set_payout_wallet` permanently blocked), and local JS controller preflight validation
 - [Couchbase LangGraph MCP Agent](mcp_ai_agents/langchain_langgraph_mcp_agent): LangChain ReAct agent with Couchbase integration
 - [Couchbase MCP Server](mcp_ai_agents/couchbase_mcp_server): Couchbase database integration with MCP protocol
 - [Custom MCP Server Starter](mcp_ai_agents/custom_mcp_server): Custom MCP server implementation example

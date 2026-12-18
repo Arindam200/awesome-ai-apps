@@ -1,0 +1,4 @@
+mcp>=2.0.0
+openai>=1.97.0
+python-dotenv>=1.1.1
+rich>=14.0.0
