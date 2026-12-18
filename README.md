@@ -217,6 +217,7 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 - [Custom MCP Server Starter](mcp_ai_agents/custom_mcp_server): Custom MCP server implementation example
 - [Documentation Q&A MCP Agent](mcp_ai_agents/docs_qna_agent): Documentation Q&A agent with MCP
 - [Documentation RAG MCP Server](mcp_ai_agents/doc_mcp): Semantic RAG documentation and Q&A system
+- [Floo MCP Agent](mcp_ai_agents/floo_mcp_agent): Deploy and manage production web apps on Floo via its remote MCP server
 - [GibsonAI Database MCP Agent](mcp_ai_agents/database_mcp_agent): Conversational AI agent for managing GibsonAI database projects and schemas
 - [GitHub MCP Agent](mcp_ai_agents/github_mcp_agent): Repository insights and analysis via MCP
 - [GitHub MCP Agent Starter](mcp_ai_agents/mcp_starter): GitHub repository analyzer starter template
