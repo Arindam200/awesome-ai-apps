@@ -1,0 +1,622 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-19T09:00:00.000Z",
+  "week": "2026-W51",
+  "weeks": ["2026-W48", "2026-W49", "2026-W50", "2026-W51"],
+  "totals": {
+    "items": 47,
+    "reporters": 33,
+    "themes": 8,
+    "spikes": 1,
+    "drafts": 2
+  },
+  "themes": [
+    {
+      "themeId": "thm_6ba9f12fea",
+      "title": "Login times out on Safari",
+      "category": "bug",
+      "urgency": "p0",
+      "firstSeenWeek": "2026-W48",
+      "reporters": 18,
+      "items": 18,
+      "weightedImpact": 28,
+      "baselineAvg": 1.33,
+      "spikeRatio": 13.5,
+      "isSpike": true,
+      "tiers": {
+        "free": 7,
+        "pro": 5,
+        "enterprise": 0,
+        "unknown": 6
+      },
+      "sources": {
+        "github": 9,
+        "discord": 3,
+        "email": 6
+      },
+      "history": [
+        {
+          "week": "2026-W48",
+          "reporters": 1
+        },
+        {
+          "week": "2026-W49",
+          "reporters": 2
+        },
+        {
+          "week": "2026-W50",
+          "reporters": 1
+        },
+        {
+          "week": "2026-W51",
+          "reporters": 18
+        }
+      ],
+      "grounding": {
+        "status": "NEW",
+        "ref": null
+      },
+      "quotes": [
+        {
+          "itemId": "dc-1582352534507356220",
+          "source": "discord",
+          "author": "kai_tanaka",
+          "tier": "pro",
+          "text": "Login on Safari just spins and then times out.",
+          "url": "https://discord.com/channels/100000000000000001/100000000000000002/1582352534507356220",
+          "createdAt": "2026-12-15T11:04:02.915Z"
+        },
+        {
+          "itemId": "gh-70",
+          "source": "github",
+          "author": "dev.okafor@cobalt-studio.example",
+          "tier": "pro",
+          "text": "I can't sign in using Safari anymore, the button spins forever and nothing happens.",
+          "url": "https://example.com/acme-tasks/issues/70",
+          "createdAt": "2026-12-15T14:45:08.964Z"
+        },
+        {
+          "itemId": "gh-86",
+          "source": "github",
+          "author": "yuki.mori@fable-games.example",
+          "tier": "pro",
+          "text": "After entering 2FA code in Safari it just hangs and logs me out again.",
+          "url": "https://example.com/acme-tasks/issues/86",
+          "createdAt": "2026-12-17T12:18:41.470Z"
+        }
+      ],
+      "draftId": "drf_0001"
+    },
+    {
+      "themeId": "thm_4ea2fab863",
+      "title": "Attachments deleted after bulk move between projects",
+      "category": "bug",
+      "urgency": "p0",
+      "firstSeenWeek": "2026-W51",
+      "reporters": 2,
+      "items": 2,
+      "weightedImpact": 20,
+      "baselineAvg": 0,
+      "spikeRatio": 2,
+      "isSpike": false,
+      "tiers": {
+        "free": 0,
+        "pro": 0,
+        "enterprise": 2,
+        "unknown": 0
+      },
+      "sources": {
+        "github": 0,
+        "discord": 0,
+        "email": 2
+      },
+      "history": [
+        {
+          "week": "2026-W48",
+          "reporters": 0
+        },
+        {
+          "week": "2026-W49",
+          "reporters": 0
+        },
+        {
+          "week": "2026-W50",
+          "reporters": 0
+        },
+        {
+          "week": "2026-W51",
+          "reporters": 2
+        }
+      ],
+      "grounding": {
+        "status": "NEW",
+        "ref": null
+      },
+      "quotes": [
+        {
+          "itemId": "em-65c4f5b63bdd8e31",
+          "source": "email",
+          "author": "omar.haddad@bluefin-health.example",
+          "tier": "enterprise",
+          "text": "We bulk-moved about 40 tasks to another project and every attachment on them is gone.",
+          "url": null,
+          "createdAt": "2026-12-16T22:40:25.991Z"
+        },
+        {
+          "itemId": "em-8747e543906117f4",
+          "source": "email",
+          "author": "lena.fischer@kestrel-bank.example",
+          "tier": "enterprise",
+          "text": "After using 'Move to project' on a batch of tasks, all their attached files disappeared.",
+          "url": null,
+          "createdAt": "2026-12-17T16:30:22.198Z"
+        }
+      ],
+      "draftId": "drf_0004"
+    },
+    {
+      "themeId": "thm_ae77fbaa0c",
+      "title": "Keyboard shortcut N no longer creates a task",
+      "category": "bug",
+      "urgency": "p1",
+      "firstSeenWeek": "2026-W49",
+      "reporters": 4,
+      "items": 4,
+      "weightedImpact": 15,
+      "baselineAvg": 0.33,
+      "spikeRatio": 4,
+      "isSpike": false,
+      "tiers": {
+        "free": 2,
+        "pro": 1,
+        "enterprise": 1,
+        "unknown": 0
+      },
+      "sources": {
+        "github": 1,
+        "discord": 3,
+        "email": 0
+      },
+      "history": [
+        {
+          "week": "2026-W48",
+          "reporters": 0
+        },
+        {
+          "week": "2026-W49",
+          "reporters": 1
+        },
+        {
+          "week": "2026-W50",
+          "reporters": 0
+        },
+        {
+          "week": "2026-W51",
+          "reporters": 4
+        }
+      ],
+      "grounding": {
+        "status": "NEW",
+        "ref": null
+      },
+      "quotes": [
+        {
+          "itemId": "dc-1582597205687009352",
+          "source": "discord",
+          "author": "maya_chen",
+          "tier": "enterprise",
+          "text": "The 'N' shortcut for a new task doesn't do anything anymore.",
+          "url": "https://discord.com/channels/100000000000000001/100000000000000002/1582597205687009352",
+          "createdAt": "2026-12-16T03:16:17.070Z"
+        },
+        {
+          "itemId": "dc-1583991548725428318",
+          "source": "discord",
+          "author": "sofia_rossi",
+          "tier": "pro",
+          "text": "The 'N' shortcut for a new task doesn't do anything anymore.",
+          "url": "https://discord.com/channels/100000000000000001/100000000000000002/1583991548725428318",
+          "createdAt": "2026-12-19T23:36:54.356Z"
+        },
+        {
+          "itemId": "gh-57",
+          "source": "github",
+          "author": "nina.petrov@quill-publishing.example",
+          "tier": "free",
+          "text": "The 'N' shortcut for a new task doesn't do anything anymore.",
+          "url": "https://example.com/acme-tasks/issues/57",
+          "createdAt": "2026-12-14T04:09:11.492Z"
+        }
+      ],
+      "draftId": null
+    },
+    {
+      "themeId": "thm_5728a07ed2",
+      "title": "Invoices show the wrong currency",
+      "category": "billing",
+      "urgency": "p1",
+      "firstSeenWeek": "2026-W48",
+      "reporters": 2,
+      "items": 3,
+      "weightedImpact": 11,
+      "baselineAvg": 1,
+      "spikeRatio": 2,
+      "isSpike": false,
+      "tiers": {
+        "free": 1,
+        "pro": 0,
+        "enterprise": 1,
+        "unknown": 0
+      },
+      "sources": {
+        "github": 0,
+        "discord": 1,
+        "email": 2
+      },
+      "history": [
+        {
+          "week": "2026-W48",
+          "reporters": 1
+        },
+        {
+          "week": "2026-W49",
+          "reporters": 1
+        },
+        {
+          "week": "2026-W50",
+          "reporters": 1
+        },
+        {
+          "week": "2026-W51",
+          "reporters": 2
+        }
+      ],
+      "grounding": {
+        "status": "NEW",
+        "ref": null
+      },
+      "quotes": [
+        {
+          "itemId": "dc-1582175443497254969",
+          "source": "discord",
+          "author": "omar_haddad",
+          "tier": "enterprise",
+          "text": "The latest invoice is in the wrong currency, we're billed in euros.",
+          "url": "https://discord.com/channels/100000000000000001/100000000000000002/1582175443497254969",
+          "createdAt": "2026-12-14T23:20:21.128Z"
+        },
+        {
+          "itemId": "em-862278538e01f1d8",
+          "source": "email",
+          "author": "omar.haddad@bluefin-health.example",
+          "tier": "enterprise",
+          "text": "My invoice PDF shows USD but our account is set to EUR.",
+          "url": null,
+          "createdAt": "2026-12-16T13:50:33.117Z"
+        },
+        {
+          "itemId": "em-a306bba669095302",
+          "source": "email",
+          "author": "hana.sato@opal-jewelry.example",
+          "tier": "free",
+          "text": "Invoice currency is wrong again, finance is asking me about it.",
+          "url": null,
+          "createdAt": "2026-12-18T11:37:58.642Z"
+        }
+      ],
+      "draftId": null
+    },
+    {
+      "themeId": "thm_ad6d0e5088",
+      "title": "How to set up webhooks",
+      "category": "question",
+      "urgency": "p2",
+      "firstSeenWeek": "2026-W48",
+      "reporters": 3,
+      "items": 3,
+      "weightedImpact": 9,
+      "baselineAvg": 2.33,
+      "spikeRatio": 1.29,
+      "isSpike": false,
+      "tiers": {
+        "free": 0,
+        "pro": 3,
+        "enterprise": 0,
+        "unknown": 0
+      },
+      "sources": {
+        "github": 1,
+        "discord": 1,
+        "email": 1
+      },
+      "history": [
+        {
+          "week": "2026-W48",
+          "reporters": 2
+        },
+        {
+          "week": "2026-W49",
+          "reporters": 3
+        },
+        {
+          "week": "2026-W50",
+          "reporters": 2
+        },
+        {
+          "week": "2026-W51",
+          "reporters": 3
+        }
+      ],
+      "grounding": {
+        "status": "ANSWERED_IN_DOCS",
+        "ref": {
+          "kind": "doc",
+          "title": "docs/webhooks.md",
+          "url": "https://example.com/acme-tasks/docs/webhooks.md"
+        }
+      },
+      "quotes": [
+        {
+          "itemId": "em-7d3790b44be26536",
+          "source": "email",
+          "author": "dev.okafor@cobalt-studio.example",
+          "tier": "pro",
+          "text": "What's the payload format for the task.created webhook?",
+          "url": null,
+          "createdAt": "2026-12-16T07:13:12.001Z"
+        },
+        {
+          "itemId": "gh-82",
+          "source": "github",
+          "author": "amara.nwosu@tidewater-labs.example",
+          "tier": "pro",
+          "text": "What's the payload format for the task.created webhook?",
+          "url": "https://example.com/acme-tasks/issues/82",
+          "createdAt": "2026-12-17T01:57:34.378Z"
+        },
+        {
+          "itemId": "dc-1583756799079612505",
+          "source": "discord",
+          "author": "yuki_mori",
+          "tier": "pro",
+          "text": "How do I add a webhook so our Slack bot hears about new tasks?",
+          "url": "https://discord.com/channels/100000000000000001/100000000000000002/1583756799079612505",
+          "createdAt": "2026-12-19T08:04:05.679Z"
+        }
+      ],
+      "draftId": null
+    },
+    {
+      "themeId": "thm_875d45c066",
+      "title": "CSV export is missing rows",
+      "category": "bug",
+      "urgency": "p1",
+      "firstSeenWeek": "2026-W48",
+      "reporters": 4,
+      "items": 4,
+      "weightedImpact": 8,
+      "baselineAvg": 3.33,
+      "spikeRatio": 1.2,
+      "isSpike": false,
+      "tiers": {
+        "free": 0,
+        "pro": 2,
+        "enterprise": 0,
+        "unknown": 2
+      },
+      "sources": {
+        "github": 0,
+        "discord": 2,
+        "email": 2
+      },
+      "history": [
+        {
+          "week": "2026-W48",
+          "reporters": 3
+        },
+        {
+          "week": "2026-W49",
+          "reporters": 4
+        },
+        {
+          "week": "2026-W50",
+          "reporters": 3
+        },
+        {
+          "week": "2026-W51",
+          "reporters": 4
+        }
+      ],
+      "grounding": {
+        "status": "ALREADY_TRACKED",
+        "ref": {
+          "kind": "issue",
+          "title": "#1 CSV export silently drops rows when task names contain emoji",
+          "url": "https://example.com/acme-tasks/issues/1"
+        }
+      },
+      "quotes": [
+        {
+          "itemId": "em-7cd5d5cd33c8de0a",
+          "source": "email",
+          "author": "yuki.mori@fable-games.example",
+          "tier": "pro",
+          "text": "When I export the board to CSV a few rows are just gone.",
+          "url": null,
+          "createdAt": "2026-12-17T06:17:32.993Z"
+        },
+        {
+          "itemId": "dc-1584045697236205664",
+          "source": "discord",
+          "author": "carlos_mendez",
+          "tier": "pro",
+          "text": "CSV export silently leaves out some tasks, our reporting is off because of it.",
+          "url": "https://discord.com/channels/100000000000000001/100000000000000002/1584045697236205664",
+          "createdAt": "2026-12-20T03:12:04.367Z"
+        },
+        {
+          "itemId": "em-f775260100aae8d1",
+          "source": "email",
+          "author": "guest036@mail.example",
+          "tier": "unknown",
+          "text": "Tasks with emoji in the name don't show up in the CSV export.",
+          "url": null,
+          "createdAt": "2026-12-15T18:08:57.413Z"
+        }
+      ],
+      "draftId": null
+    },
+    {
+      "themeId": "thm_5c393aed60",
+      "title": "Dark mode",
+      "category": "feature",
+      "urgency": "p2",
+      "firstSeenWeek": "2026-W48",
+      "reporters": 5,
+      "items": 5,
+      "weightedImpact": 7,
+      "baselineAvg": 4.33,
+      "spikeRatio": 1.15,
+      "isSpike": false,
+      "tiers": {
+        "free": 4,
+        "pro": 1,
+        "enterprise": 0,
+        "unknown": 0
+      },
+      "sources": {
+        "github": 2,
+        "discord": 3,
+        "email": 0
+      },
+      "history": [
+        {
+          "week": "2026-W48",
+          "reporters": 4
+        },
+        {
+          "week": "2026-W49",
+          "reporters": 5
+        },
+        {
+          "week": "2026-W50",
+          "reporters": 4
+        },
+        {
+          "week": "2026-W51",
+          "reporters": 5
+        }
+      ],
+      "grounding": {
+        "status": "NEW",
+        "ref": null
+      },
+      "quotes": [
+        {
+          "itemId": "dc-1584136205329498209",
+          "source": "discord",
+          "author": "amara_nwosu",
+          "tier": "pro",
+          "text": "Please add a dark mode, my eyes hurt after a long day.",
+          "url": "https://discord.com/channels/100000000000000001/100000000000000002/1584136205329498209",
+          "createdAt": "2026-12-20T09:11:43.178Z"
+        },
+        {
+          "itemId": "gh-58",
+          "source": "github",
+          "author": "noah.schmidt@vertex-climbing.example",
+          "tier": "free",
+          "text": "+1 for a dark theme, the white background is really bright.",
+          "url": "https://example.com/acme-tasks/issues/58",
+          "createdAt": "2026-12-14T06:05:36.822Z"
+        },
+        {
+          "itemId": "dc-1581984052200603703",
+          "source": "discord",
+          "author": "felix_wagner",
+          "tier": "free",
+          "text": "Would love a dark theme for the web app.",
+          "url": "https://discord.com/channels/100000000000000001/100000000000000002/1581984052200603703",
+          "createdAt": "2026-12-14T10:39:49.887Z"
+        }
+      ],
+      "draftId": null
+    },
+    {
+      "themeId": "thm_95a0a16c00",
+      "title": "Home dashboard loads slowly",
+      "category": "bug",
+      "urgency": "p1",
+      "firstSeenWeek": "2026-W48",
+      "reporters": 4,
+      "items": 4,
+      "weightedImpact": 6,
+      "baselineAvg": 2,
+      "spikeRatio": 2,
+      "isSpike": false,
+      "tiers": {
+        "free": 2,
+        "pro": 1,
+        "enterprise": 0,
+        "unknown": 1
+      },
+      "sources": {
+        "github": 1,
+        "discord": 1,
+        "email": 2
+      },
+      "history": [
+        {
+          "week": "2026-W48",
+          "reporters": 1
+        },
+        {
+          "week": "2026-W49",
+          "reporters": 2
+        },
+        {
+          "week": "2026-W50",
+          "reporters": 3
+        },
+        {
+          "week": "2026-W51",
+          "reporters": 4
+        }
+      ],
+      "grounding": {
+        "status": "NEW",
+        "ref": null
+      },
+      "quotes": [
+        {
+          "itemId": "em-f44f50637f265d0b",
+          "source": "email",
+          "author": "priya.iyer@lumen-analytics.example",
+          "tier": "pro",
+          "text": "Dashboard has gotten noticeably slower over the last few weeks.",
+          "url": null,
+          "createdAt": "2026-12-16T00:15:30.795Z"
+        },
+        {
+          "itemId": "dc-1582394175645548608",
+          "source": "discord",
+          "author": "hana_sato",
+          "tier": "free",
+          "text": "Dashboard has gotten noticeably slower over the last few weeks.",
+          "url": "https://discord.com/channels/100000000000000001/100000000000000002/1582394175645548608",
+          "createdAt": "2026-12-15T13:49:30.936Z"
+        },
+        {
+          "itemId": "em-e2273bb56be6ca50",
+          "source": "email",
+          "author": "nina.petrov@quill-publishing.example",
+          "tier": "free",
+          "text": "The home dashboard takes 8 to 10 seconds to load now.",
+          "url": null,
+          "createdAt": "2026-12-15T19:38:45.482Z"
+        }
+      ],
+      "draftId": null
+    }
+  ]
+}

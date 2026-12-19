@@ -1,0 +1,8 @@
+.env
+node_modules/
+*.log
+data/*.db
+data/*.db-*
+.omega/
+out/*
+!out/.gitkeep
