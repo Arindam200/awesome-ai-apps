@@ -2,11 +2,11 @@
   {
     "number": 1,
     "title": "CSV export silently drops rows when task names contain emoji",
-    "body": "Repro: create a task named with an emoji, export the board to CSV, the row is missing. Root cause is the CSV encoder.",
-    "html_url": "https://example.com/acme-tasks/issues/1",
+    "body": "Repro: create a task with an emoji in the title (e.g. \"Fix onboarding copy 🎉\"), then export the project to CSV. The row is missing from the file.\n\nCause: `isExportable` in `src/export/csv.ts` only accepts printable ASCII, so it rejects emoji along with control characters. It should reject control characters only.",
+    "html_url": "https://example.com/tickbento/issues/1",
     "created_at": "2026-10-01T00:00:00.000Z",
     "user": {
-      "login": "acme-maintainer"
+      "login": "tickbento-team"
     },
     "labels": [
       {
@@ -20,11 +20,11 @@
   {
     "number": 2,
     "title": "Calendar view: week should start on Monday for EU locales",
-    "body": "Calendar currently always starts on Sunday.",
-    "html_url": "https://example.com/acme-tasks/issues/2",
+    "body": "The calendar always starts on Sunday. Use the workspace locale to pick the first day of the week.",
+    "html_url": "https://example.com/tickbento/issues/2",
     "created_at": "2026-10-02T00:00:00.000Z",
     "user": {
-      "login": "acme-maintainer"
+      "login": "tickbento-team"
     },
     "labels": [
       {
@@ -37,12 +37,12 @@
   },
   {
     "number": 3,
-    "title": "Upgrade the API server to Node 24",
-    "body": "Housekeeping: move the API server runtime to Node 24 LTS.",
-    "html_url": "https://example.com/acme-tasks/issues/3",
+    "title": "Move CI and the runtime to Node 24 LTS",
+    "body": "Housekeeping: CI already runs Node 24; bump `engines` and the Docker base image to match.",
+    "html_url": "https://example.com/tickbento/issues/3",
     "created_at": "2026-10-03T00:00:00.000Z",
     "user": {
-      "login": "acme-maintainer"
+      "login": "tickbento-team"
     },
     "labels": [
       {

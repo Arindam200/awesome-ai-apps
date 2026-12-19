@@ -9,7 +9,7 @@ import type { PlannedItem } from "./plan";
  */
 
 /** Sample GitHub links point at example.com; Discord sample ids are made up and resolve to nothing. */
-export const SAMPLE_ISSUES_URL = "https://example.com/acme-tasks/issues";
+export const SAMPLE_ISSUES_URL = "https://example.com/tickbento/issues";
 export const SAMPLE_GUILD_ID = "100000000000000001";
 export const SAMPLE_CHANNEL_ID = "100000000000000002";
 const DISCORD_EPOCH_MS = 1_420_070_400_000n;
@@ -24,8 +24,8 @@ function githubLogin(item: PlannedItem): string {
 
 export function renderGitHubIssue(item: PlannedItem, number: number): GitHubIssue {
   const title = item.title ?? item.body.slice(0, 60);
-  // Issue forms ask for the account email, which is how the connector attributes the report.
-  const body = item.customer ? `${item.body}\n\n### Account email\n\n${item.customer.email}` : item.body;
+  // Exactly how GitHub renders Tickbento's feedback form; the account email attributes the report.
+  const body = `### What happened?\n\n${item.body}\n\n### Account email\n\n${item.customer?.email ?? "_No response_"}`;
   return {
     number,
     title,
@@ -67,7 +67,7 @@ export function renderEmailRow(item: PlannedItem, sequence: number): EmailRow {
         .join(" ") ?? "")
     : "";
   return {
-    message_id: `<demo-${item.week}-${String(sequence).padStart(4, "0")}@mail.acme-tasks.example>`,
+    message_id: `<demo-${item.week}-${String(sequence).padStart(4, "0")}@mail.tickbento.example>`,
     received_at: item.createdAt.toISOString(),
     from_email: fromEmail,
     from_name: fromName,

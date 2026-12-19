@@ -2,7 +2,7 @@
 
 ## Creating
 
-- `N` creates a new task in the current list
+- `N` creates a new task in the current box
 - `Shift + N` creates a new project
 
 ## Navigating

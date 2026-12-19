@@ -1,5 +1,6 @@
 import { type FeedbackItem, FeedbackItemSchema } from "../domain/feedback";
 import { compareWeeks, type WeekId } from "../domain/week";
+import { log } from "../lib/logger";
 import { type Database, inTransaction } from "./connection";
 
 interface FeedbackRow {
@@ -43,10 +44,16 @@ export class FeedbackRepository {
          (id, source, week, author, account_id, tier, created_at, title, text, url, ingested_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
+    const existingText = this.db.prepare("SELECT text FROM feedback_items WHERE id = ?");
     const ingestedAt = now.toISOString();
     return inTransaction(this.db, () => {
       let inserted = 0;
       for (const item of items) {
+        const stored = existingText.get(item.id) as { text: string } | undefined;
+        if (stored && stored.text !== item.text) {
+          // Same id, different feedback: never overwrite silently, and never drop it silently either.
+          log.warn("Feedback id already used by different text; keeping the stored item", { id: item.id });
+        }
         const result = insert.run(
           item.id,
           item.source,

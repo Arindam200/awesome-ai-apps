@@ -29,9 +29,12 @@ export type GitHubIssue = z.infer<typeof GitHubIssueSchema>;
 const ACCOUNT_EMAIL_SECTION = /^###[ \t]*Account email[ \t]*\n+([^\n]*)\n?/im;
 const NO_RESPONSE = "_no response_";
 
+/** The form's first heading; only the answer under it is feedback. */
+const DESCRIPTION_HEADING = /^###[ \t]*What happened\?[ \t]*\n+/i;
+
 /**
  * Splits an issue-form body into the reporter's account email (when the form asked for it) and the
- * remaining description. Bodies written without the form are returned unchanged.
+ * description, without the form's headings. Bodies written without the form are returned unchanged.
  */
 export function parseIssueForm(body: string): { email: string | null; description: string } {
   const match = ACCOUNT_EMAIL_SECTION.exec(body);
@@ -42,16 +45,26 @@ export function parseIssueForm(body: string): { email: string | null; descriptio
   const email = value && value.toLowerCase() !== NO_RESPONSE && value.includes("@") ? value : null;
   const description = body
     .replace(match[0], "")
+    .trim()
+    .replace(DESCRIPTION_HEADING, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   return { email, description };
 }
 
-export function mapGitHubIssue(issue: GitHubIssue): RawFeedback {
+/**
+ * Issue numbers are only unique within a repo, so the repo is part of the id: feedback from two repos
+ * (or from the sample data and a live repo) can never collide.
+ */
+export function githubSourceId(repo: string, issueNumber: number): string {
+  return `${repo.replace("/", ".")}.${issueNumber}`;
+}
+
+export function mapGitHubIssue(issue: GitHubIssue, repo: string): RawFeedback {
   const { email, description } = parseIssueForm(issue.body ?? "");
   return {
     source: "github",
-    sourceId: String(issue.number),
+    sourceId: githubSourceId(repo, issue.number),
     author: email ?? issue.user?.login ?? "ghost",
     createdAt: issue.created_at,
     title: issue.title,
@@ -128,7 +141,7 @@ export function createGitHubConnector(options: GitHubConnectorOptions): Feedback
             continue;
           }
           if (isInWeek(new Date(issue.created_at), week)) {
-            items.push(mapGitHubIssue(issue));
+            items.push(mapGitHubIssue(issue, options.repo));
           }
         }
         url = nextPageUrl(response.headers.get("link"));

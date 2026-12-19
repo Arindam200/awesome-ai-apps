@@ -1,8 +1,8 @@
 # Exporting data
 
-## Export a board to CSV
+## Export a project to CSV
 
-Open the board, click **⋯ → Export → CSV**. Choose "Visible columns" or "All columns". Large boards are emailed to you as a download link.
+Open the project, click **⋯ → Export → CSV**. Choose "Visible columns" or "All columns". Large projects are emailed to you as a download link.
 
 ## Scheduled exports
 

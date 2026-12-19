@@ -47,7 +47,7 @@ export function defaultPaths(root = join(import.meta.dirname, "..", "..")): AppP
     omegaDatabase: join(dataDir, "omega.db"),
     outDir: join(root, "out"),
     historyDir: join(dataDir, "history"),
-    customers: join(dataDir, "customers.csv"),
+    customers: process.env.CUSTOMERS_CSV_PATH ?? join(dataDir, "customers.csv"),
     emailCsv: process.env.EMAIL_CSV_PATH ?? join(dataDir, "support-email.csv"),
     sampleGitHub: join(dataDir, "live-week", "github-issues.json"),
     sampleDiscord: join(dataDir, "live-week", "discord-messages.json"),
@@ -97,7 +97,7 @@ export interface ModeSetup {
   readonly publisher: Publisher;
 }
 
-const SAMPLE_DOCS_URL = "https://example.com/acme-tasks/docs";
+const SAMPLE_DOCS_URL = "https://example.com/tickbento/docs";
 
 function offlineKnowledge(paths: AppPaths): KnowledgeSource {
   return createOfflineKnowledge({

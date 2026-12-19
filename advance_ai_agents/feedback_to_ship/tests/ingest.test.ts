@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { collectWeek } from "../src/ingest/collect";
 import { CustomerDirectory } from "../src/ingest/customers";
 import { createDiscordConnector, type DiscordMessage, isUserFeedback } from "../src/ingest/discord";
 import { mapEmailRow, parseEmailCsv } from "../src/ingest/email-csv";
-import { createGitHubConnector, nextPageUrl, parseIssueForm, repoApiUrl } from "../src/ingest/github";
+import {
+  createGitHubConnector,
+  githubSourceId,
+  nextPageUrl,
+  parseIssueForm,
+  repoApiUrl,
+} from "../src/ingest/github";
 import { feedbackId, normalize } from "../src/ingest/normalize";
 import type { FeedbackConnector, RawFeedback } from "../src/ingest/types";
 
@@ -23,6 +31,11 @@ describe("customer directory", () => {
     assert.deepEqual(directory.lookup("discord", "maya"), { accountId: "acct_1", tier: "enterprise" });
     assert.deepEqual(directory.lookup("email", "maya"), { accountId: null, tier: "unknown" });
     assert.deepEqual(directory.lookup("github", "stranger"), { accountId: null, tier: "unknown" });
+  });
+
+  it("treats a missing customer file as an empty directory", async () => {
+    const empty = await CustomerDirectory.fromFileIfExists(join(tmpdir(), "does-not-exist-customers.csv"));
+    assert.deepEqual(empty.lookup("email", "anyone@x.example"), { accountId: null, tier: "unknown" });
   });
 
   it("rejects bad rows with the spreadsheet row number", () => {
@@ -44,6 +57,16 @@ describe("GitHub", () => {
     assert.deepEqual(parseIssueForm("Plain body"), { email: null, description: "Plain body" });
   });
 
+  it("reads the feedback form exactly as GitHub renders it", () => {
+    const body = "### What happened?\n\nExport drops rows.\n\n### Account email\n\nsofia@juniper.example";
+    assert.deepEqual(parseIssueForm(body), {
+      email: "sofia@juniper.example",
+      description: "Export drops rows.",
+    });
+    const anonymous = "### What happened?\n\nExport drops rows.\n\n### Account email\n\n_No response_";
+    assert.deepEqual(parseIssueForm(anonymous), { email: null, description: "Export drops rows." });
+  });
+
   it("parses Link headers and validates repo names", () => {
     const link =
       '<https://api.github.com/x?page=2>; rel="next", <https://api.github.com/x?page=5>; rel="last"';
@@ -52,6 +75,11 @@ describe("GitHub", () => {
     assert.equal(nextPageUrl(null), null);
     assert.equal(repoApiUrl("acme/tasks"), "https://api.github.com/repos/acme/tasks");
     assert.throws(() => repoApiUrl("acme/tasks/extra"));
+  });
+
+  it("keeps issue ids from different repos apart", () => {
+    assert.equal(githubSourceId("acme/tasks", 4), "acme.tasks.4");
+    assert.notEqual(githubSourceId("acme/tasks", 4), githubSourceId("sample/tickbento", 4));
   });
 
   it("pages through issues, skips pull requests and other weeks", async () => {
@@ -84,7 +112,7 @@ describe("GitHub", () => {
     const items = await connector.fetchWeek("2026-W51");
     assert.deepEqual(
       items.map((i) => i.sourceId),
-      ["1", "4"],
+      ["acme.tasks.1", "acme.tasks.4"],
     );
     assert.ok(requested[0]?.includes("labels=feedback"));
     assert.equal(requested.length, 2);

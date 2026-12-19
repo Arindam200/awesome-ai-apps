@@ -12,7 +12,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1574365542972653568"
   },
   {
-    "id": "em-dd0838a4d0431204",
+    "id": "em-41af5ffd413d5ee4",
     "source": "email",
     "week": "2026-W48",
     "author": "hana.sato@opal-jewelry.example",
@@ -60,7 +60,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1575197360206643204"
   },
   {
-    "id": "em-e651475021b8aa89",
+    "id": "em-e53939950cb63e97",
     "source": "email",
     "week": "2026-W48",
     "author": "arjun.nair@comet-labs.example",
@@ -72,7 +72,7 @@
     "url": null
   },
   {
-    "id": "gh-10",
+    "id": "gh-sample.tickbento.10",
     "source": "github",
     "week": "2026-W48",
     "author": "mia.costa@bramble-books.example",
@@ -81,7 +81,7 @@
     "createdAt": "2026-11-27T04:49:39.254Z",
     "title": "Dark mode please",
     "text": "Dark mode please\n\nDark mode would make late-night planning much nicer. Most of our team works at night.",
-    "url": "https://example.com/acme-tasks/issues/10"
+    "url": "https://example.com/tickbento/issues/10"
   },
   {
     "id": "dc-1575855134099898375",
@@ -96,7 +96,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1575855134099898375"
   },
   {
-    "id": "em-58a672d4c9e32ee9",
+    "id": "em-06db8eeb50551f71",
     "source": "email",
     "week": "2026-W48",
     "author": "leo.garcia@pixel-pals.example",
@@ -108,7 +108,7 @@
     "url": null
   },
   {
-    "id": "em-eda8eca9ff30be14",
+    "id": "em-73da4316758405d7",
     "source": "email",
     "week": "2026-W48",
     "author": "maya.chen@northwind-logistics.example",
@@ -120,7 +120,7 @@
     "url": null
   },
   {
-    "id": "gh-14",
+    "id": "gh-sample.tickbento.14",
     "source": "github",
     "week": "2026-W48",
     "author": "guest088",
@@ -129,7 +129,7 @@
     "createdAt": "2026-11-28T06:13:28.493Z",
     "title": "Native Linux app",
     "text": "Native Linux app\n\nAny chance of a native Linux desktop app?",
-    "url": "https://example.com/acme-tasks/issues/14"
+    "url": "https://example.com/tickbento/issues/14"
   },
   {
     "id": "dc-1576215523488694283",
@@ -144,7 +144,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1576215523488694283"
   },
   {
-    "id": "gh-16",
+    "id": "gh-sample.tickbento.16",
     "source": "github",
     "week": "2026-W48",
     "author": "lena.fischer@kestrel-bank.example",
@@ -153,7 +153,7 @@
     "createdAt": "2026-11-28T13:09:46.354Z",
     "title": "CSV export is missing tasks",
     "text": "CSV export is missing tasks\n\nWhen I export the board to CSV a few rows are just gone. Board has about 300 tasks, export has 287.",
-    "url": "https://example.com/acme-tasks/issues/16"
+    "url": "https://example.com/tickbento/issues/16"
   },
   {
     "id": "dc-1576385818329612301",
@@ -168,7 +168,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1576385818329612301"
   },
   {
-    "id": "em-f1e915e9e19f69f3",
+    "id": "em-c3ca2af95c33360b",
     "source": "email",
     "week": "2026-W48",
     "author": "chloe.martin@maple-tutors.example",

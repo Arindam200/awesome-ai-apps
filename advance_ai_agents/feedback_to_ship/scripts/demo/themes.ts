@@ -283,19 +283,22 @@ function noise(
 export const TRACKED_ISSUES = [
   {
     title: "CSV export silently drops rows when task names contain emoji",
-    body: "Repro: create a task named with an emoji, export the board to CSV, the row is missing. Root cause is the CSV encoder.",
+    body:
+      'Repro: create a task with an emoji in the title (e.g. "Fix onboarding copy 🎉"), then export the project ' +
+      "to CSV. The row is missing from the file.\n\nCause: `isExportable` in `src/export/csv.ts` only accepts " +
+      "printable ASCII, so it rejects emoji along with control characters. It should reject control characters only.",
     labels: ["bug", "tracked"],
     matchesTheme: "csv-export-missing-rows",
   },
   {
     title: "Calendar view: week should start on Monday for EU locales",
-    body: "Calendar currently always starts on Sunday.",
+    body: "The calendar always starts on Sunday. Use the workspace locale to pick the first day of the week.",
     labels: ["enhancement", "tracked"],
     matchesTheme: null,
   },
   {
-    title: "Upgrade the API server to Node 24",
-    body: "Housekeeping: move the API server runtime to Node 24 LTS.",
+    title: "Move CI and the runtime to Node 24 LTS",
+    body: "Housekeeping: CI already runs Node 24; bump `engines` and the Docker base image to match.",
     labels: ["chore", "tracked"],
     matchesTheme: null,
   },

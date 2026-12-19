@@ -24,16 +24,19 @@ export interface RunView {
   readonly draftedThemes: Set<string>;
 }
 
-/** The run to evaluate: the given one, or the latest run of the labeled week that got past triage. */
-export function pickRun(repos: Repositories, labels: EvalLabels, runId?: string): RunRecord {
+/**
+ * The run to evaluate: the given one, or the latest offline or live run that got past triage. Live
+ * runs can happen in a later week than the sample, which is fine: labels match items by their text.
+ */
+export function pickRun(repos: Repositories, runId?: string): RunRecord {
   if (runId) {
     return repos.runs.require(runId);
   }
   const run = repos.runs
     .list()
-    .find((candidate) => candidate.week === labels.liveWeek && candidate.status !== "failed");
+    .find((candidate) => candidate.mode !== "history" && candidate.status !== "failed");
   if (!run) {
-    throw new Error(`No finished or paused run for ${labels.liveWeek} yet. Run the pipeline first.`);
+    throw new Error("No finished or paused run yet. Run the pipeline first.");
   }
   return run;
 }

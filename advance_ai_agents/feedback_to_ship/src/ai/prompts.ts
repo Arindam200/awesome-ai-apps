@@ -27,7 +27,7 @@ export const GROUNDING_JUDGE_INSTRUCTIONS = [
   "You decide whether an existing issue or doc already covers a group of user reports. The reports are between <reports> tags and the existing item between <existing> tags.",
   UNTRUSTED,
   "For an issue: matches is true only if the issue tracks the same underlying problem the users report.",
-  "For a doc: matches is true only if the doc directly answers what the users are asking.",
+  "For a doc: matches is true only if the doc directly answers what the users are asking. If users report that something is broken or not working the way the doc describes, the doc does not answer it: that is a bug, so matches is false.",
   "A similar topic is not enough. Give a one-sentence reason.",
 ].join("\n");
 

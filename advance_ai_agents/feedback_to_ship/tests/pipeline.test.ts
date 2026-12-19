@@ -101,8 +101,10 @@ describe("weekly pipeline (end to end)", { concurrency: false }, () => {
 
   it("passes every code-graded eval against the planted ground truth", async () => {
     const labels = await loadEvalLabels(join(services.paths.dataDir, "eval-labels.json"));
-    const view = buildRunView(repos, labels, pickRun(repos, labels));
-    const failed = runCodeChecks(view).filter((c) => !c.passed);
+    const view = buildRunView(repos, labels, pickRun(repos));
+    const { checks, notApplicable } = runCodeChecks(view);
+    assert.deepEqual(notApplicable, []);
+    const failed = checks.filter((c) => !c.passed);
     assert.deepEqual(
       failed.map((c) => `${c.id}: ${c.details}`),
       [],

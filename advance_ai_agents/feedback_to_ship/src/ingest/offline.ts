@@ -14,6 +14,9 @@ async function readJson(path: string): Promise<unknown> {
   return JSON.parse(await readFile(path, "utf8"));
 }
 
+/** The repo name sample issues are attributed to, so their ids never clash with a live repo's. */
+export const SAMPLE_REPO = "sample/tickbento";
+
 export function createOfflineGitHubConnector(path: string): FeedbackConnector {
   return {
     source: "github",
@@ -22,7 +25,7 @@ export function createOfflineGitHubConnector(path: string): FeedbackConnector {
       const issues = z.array(GitHubIssueSchema).parse(await readJson(path));
       return issues
         .filter((issue) => issue.pull_request === undefined && isInWeek(new Date(issue.created_at), week))
-        .map(mapGitHubIssue);
+        .map((issue) => mapGitHubIssue(issue, SAMPLE_REPO));
     },
   };
 }

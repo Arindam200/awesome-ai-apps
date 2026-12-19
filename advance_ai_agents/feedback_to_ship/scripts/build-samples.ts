@@ -57,7 +57,7 @@ const GROUNDING_REFS: Record<string, RadarTheme["grounding"]["ref"]> = {
   "webhook-setup-question": {
     kind: "doc",
     title: "docs/webhooks.md",
-    url: "https://example.com/acme-tasks/docs/webhooks.md",
+    url: "https://example.com/tickbento/docs/webhooks.md",
   },
 };
 

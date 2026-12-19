@@ -1,6 +1,6 @@
 # Webhooks
 
-Acme Tasks can call your server whenever something changes in a workspace.
+Tickbento can call your server whenever something changes in a workspace.
 
 ## Adding a webhook
 
@@ -22,4 +22,4 @@ Every call is a `POST` with a JSON body:
 
 ## Verifying requests
 
-Each request carries an `X-Acme-Signature` header: an HMAC-SHA256 of the body using your webhook secret.
+Each request carries an `X-Tickbento-Signature` header: the hex HMAC-SHA256 of the raw body, keyed with your webhook secret. Compare it in constant time before trusting the payload.

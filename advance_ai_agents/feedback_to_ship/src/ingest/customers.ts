@@ -62,6 +62,21 @@ export class CustomerDirectory {
     return CustomerDirectory.fromCsv(await readFile(path, "utf8"));
   }
 
+  /**
+   * The directory is optional: without a CRM export every reporter counts as "unknown" (weight 1),
+   * and duplicates are still merged per channel handle.
+   */
+  static async fromFileIfExists(path: string): Promise<CustomerDirectory> {
+    try {
+      return await CustomerDirectory.fromFile(path);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        return CustomerDirectory.empty();
+      }
+      throw error;
+    }
+  }
+
   private add(row: z.infer<typeof CustomerRowSchema>): void {
     const customer: Customer = { accountId: row.account_id, company: row.company, tier: row.plan };
     if (row.email) {

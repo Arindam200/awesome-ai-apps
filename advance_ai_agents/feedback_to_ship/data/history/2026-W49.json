@@ -1,6 +1,6 @@
 [
   {
-    "id": "em-ce52aab78d2def75",
+    "id": "em-e90fc09b1bc1b053",
     "source": "email",
     "week": "2026-W49",
     "author": "priya.iyer@lumen-analytics.example",
@@ -12,7 +12,7 @@
     "url": null
   },
   {
-    "id": "em-18390237c05e59cc",
+    "id": "em-aa8704e71691fc7e",
     "source": "email",
     "week": "2026-W49",
     "author": "noah.schmidt@vertex-climbing.example",
@@ -48,7 +48,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1577310052425924626"
   },
   {
-    "id": "gh-23",
+    "id": "gh-sample.tickbento.23",
     "source": "github",
     "week": "2026-W49",
     "author": "grace.kim@ember-bakery.example",
@@ -57,10 +57,10 @@
     "createdAt": "2026-12-01T18:15:41.382Z",
     "title": "Locked out on Safari since the update",
     "text": "Locked out on Safari since the update\n\nI can't sign in using Safari anymore, the button spins forever and nothing happens. No errors shown, it just times out.",
-    "url": "https://example.com/acme-tasks/issues/23"
+    "url": "https://example.com/tickbento/issues/23"
   },
   {
-    "id": "gh-24",
+    "id": "gh-sample.tickbento.24",
     "source": "github",
     "week": "2026-W49",
     "author": "dev.okafor@cobalt-studio.example",
@@ -69,10 +69,10 @@
     "createdAt": "2026-12-01T19:40:58.963Z",
     "title": "Dashboard is slow",
     "text": "Dashboard is slow\n\nLoading the dashboard is really slow for big workspaces.",
-    "url": "https://example.com/acme-tasks/issues/24"
+    "url": "https://example.com/tickbento/issues/24"
   },
   {
-    "id": "em-e9077a4477a729b6",
+    "id": "em-d29933580b772069",
     "source": "email",
     "week": "2026-W49",
     "author": "tom.walsh@harbor-coffee.example",
@@ -84,7 +84,7 @@
     "url": null
   },
   {
-    "id": "em-f8b7d3abd3d18d3d",
+    "id": "em-ed1fafb2257d7c6e",
     "source": "email",
     "week": "2026-W49",
     "author": "zara.ahmed@saffron-kitchen.example",
@@ -108,7 +108,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1577639175585267735"
   },
   {
-    "id": "em-335bf8293f7cbd93",
+    "id": "em-c673dc311257313d",
     "source": "email",
     "week": "2026-W49",
     "author": "lena.fischer@kestrel-bank.example",
@@ -120,7 +120,7 @@
     "url": null
   },
   {
-    "id": "em-a3d3ecbcf217fc8b",
+    "id": "em-ef291aa2f333128a",
     "source": "email",
     "week": "2026-W49",
     "author": "ali.rahman@zephyr-bikes.example",
@@ -132,7 +132,7 @@
     "url": null
   },
   {
-    "id": "gh-30",
+    "id": "gh-sample.tickbento.30",
     "source": "github",
     "week": "2026-W49",
     "author": "guest029",
@@ -141,10 +141,10 @@
     "createdAt": "2026-12-04T17:45:36.827Z",
     "title": "Exported CSV incomplete",
     "text": "Exported CSV incomplete\n\nExported CSV has fewer rows than the board shows. Same result with the 'all columns' option.",
-    "url": "https://example.com/acme-tasks/issues/30"
+    "url": "https://example.com/tickbento/issues/30"
   },
   {
-    "id": "gh-31",
+    "id": "gh-sample.tickbento.31",
     "source": "github",
     "week": "2026-W49",
     "author": "mia.costa@bramble-books.example",
@@ -153,7 +153,7 @@
     "createdAt": "2026-12-05T01:22:06.559Z",
     "title": "Exported CSV incomplete",
     "text": "Exported CSV incomplete\n\nOur weekly CSV export skipped several tasks again. Looks like the missing ones have emoji in the title.",
-    "url": "https://example.com/acme-tasks/issues/31"
+    "url": "https://example.com/tickbento/issues/31"
   },
   {
     "id": "dc-1578591377908826140",
@@ -168,7 +168,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1578591377908826140"
   },
   {
-    "id": "gh-33",
+    "id": "gh-sample.tickbento.33",
     "source": "github",
     "week": "2026-W49",
     "author": "tom.walsh@harbor-coffee.example",
@@ -177,10 +177,10 @@
     "createdAt": "2026-12-05T08:41:20.647Z",
     "title": "Dark mode please",
     "text": "Dark mode please\n\nCould we get a dark mode that follows the system setting? Most of our team works at night.",
-    "url": "https://example.com/acme-tasks/issues/33"
+    "url": "https://example.com/tickbento/issues/33"
   },
   {
-    "id": "em-ea4d31fa3a1cab18",
+    "id": "em-e4506633e19707f9",
     "source": "email",
     "week": "2026-W49",
     "author": "guest054@mail.example",
@@ -192,7 +192,7 @@
     "url": null
   },
   {
-    "id": "gh-35",
+    "id": "gh-sample.tickbento.35",
     "source": "github",
     "week": "2026-W49",
     "author": "kai.tanaka@granite-robotics.example",
@@ -201,10 +201,10 @@
     "createdAt": "2026-12-05T17:24:34.849Z",
     "title": "Zapier integration",
     "text": "Zapier integration\n\nWould love a Zapier integration for new tasks.",
-    "url": "https://example.com/acme-tasks/issues/35"
+    "url": "https://example.com/tickbento/issues/35"
   },
   {
-    "id": "gh-36",
+    "id": "gh-sample.tickbento.36",
     "source": "github",
     "week": "2026-W49",
     "author": "noah.schmidt@vertex-climbing.example",
@@ -213,10 +213,10 @@
     "createdAt": "2026-12-05T22:45:03.830Z",
     "title": "Webhook for task updates?",
     "text": "Webhook for task updates?\n\nWhere do I configure webhooks? I can't find it in settings. We're on the Pro plan.",
-    "url": "https://example.com/acme-tasks/issues/36"
+    "url": "https://example.com/tickbento/issues/36"
   },
   {
-    "id": "gh-37",
+    "id": "gh-sample.tickbento.37",
     "source": "github",
     "week": "2026-W49",
     "author": "arjun.nair@comet-labs.example",
@@ -225,10 +225,10 @@
     "createdAt": "2026-12-06T07:47:06.579Z",
     "title": "Any plans for dark mode?",
     "text": "Any plans for dark mode?\n\nWould love a dark theme for the web app.",
-    "url": "https://example.com/acme-tasks/issues/37"
+    "url": "https://example.com/tickbento/issues/37"
   },
   {
-    "id": "em-3ba0e9ba7de4667f",
+    "id": "em-7efe3f855eca3118",
     "source": "email",
     "week": "2026-W49",
     "author": "hana.sato@opal-jewelry.example",
@@ -240,7 +240,7 @@
     "url": null
   },
   {
-    "id": "gh-39",
+    "id": "gh-sample.tickbento.39",
     "source": "github",
     "week": "2026-W49",
     "author": "jonas.berg@pinecrest-legal.example",
@@ -249,6 +249,6 @@
     "createdAt": "2026-12-06T20:28:52.086Z",
     "title": "CSV export is missing tasks",
     "text": "CSV export is missing tasks\n\nOur weekly CSV export skipped several tasks again. We use the export for invoicing so this matters.",
-    "url": "https://example.com/acme-tasks/issues/39"
+    "url": "https://example.com/tickbento/issues/39"
   }
 ]

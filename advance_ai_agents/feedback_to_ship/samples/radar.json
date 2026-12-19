@@ -67,21 +67,21 @@
           "createdAt": "2026-12-15T11:04:02.915Z"
         },
         {
-          "itemId": "gh-70",
+          "itemId": "gh-sample.tickbento.70",
           "source": "github",
           "author": "dev.okafor@cobalt-studio.example",
           "tier": "pro",
           "text": "I can't sign in using Safari anymore, the button spins forever and nothing happens.",
-          "url": "https://example.com/acme-tasks/issues/70",
+          "url": "https://example.com/tickbento/issues/70",
           "createdAt": "2026-12-15T14:45:08.964Z"
         },
         {
-          "itemId": "gh-86",
+          "itemId": "gh-sample.tickbento.86",
           "source": "github",
           "author": "yuki.mori@fable-games.example",
           "tier": "pro",
           "text": "After entering 2FA code in Safari it just hangs and logs me out again.",
-          "url": "https://example.com/acme-tasks/issues/86",
+          "url": "https://example.com/tickbento/issues/86",
           "createdAt": "2026-12-17T12:18:41.470Z"
         }
       ],
@@ -134,7 +134,7 @@
       },
       "quotes": [
         {
-          "itemId": "em-65c4f5b63bdd8e31",
+          "itemId": "em-caa0ec6e8d6ba5c9",
           "source": "email",
           "author": "omar.haddad@bluefin-health.example",
           "tier": "enterprise",
@@ -143,7 +143,7 @@
           "createdAt": "2026-12-16T22:40:25.991Z"
         },
         {
-          "itemId": "em-8747e543906117f4",
+          "itemId": "em-7ea94f2c5239c33f",
           "source": "email",
           "author": "lena.fischer@kestrel-bank.example",
           "tier": "enterprise",
@@ -219,12 +219,12 @@
           "createdAt": "2026-12-19T23:36:54.356Z"
         },
         {
-          "itemId": "gh-57",
+          "itemId": "gh-sample.tickbento.57",
           "source": "github",
           "author": "nina.petrov@quill-publishing.example",
           "tier": "free",
           "text": "The 'N' shortcut for a new task doesn't do anything anymore.",
-          "url": "https://example.com/acme-tasks/issues/57",
+          "url": "https://example.com/tickbento/issues/57",
           "createdAt": "2026-12-14T04:09:11.492Z"
         }
       ],
@@ -286,7 +286,7 @@
           "createdAt": "2026-12-14T23:20:21.128Z"
         },
         {
-          "itemId": "em-862278538e01f1d8",
+          "itemId": "em-a61e96e915d5ba99",
           "source": "email",
           "author": "omar.haddad@bluefin-health.example",
           "tier": "enterprise",
@@ -295,7 +295,7 @@
           "createdAt": "2026-12-16T13:50:33.117Z"
         },
         {
-          "itemId": "em-a306bba669095302",
+          "itemId": "em-7b15476775b044c7",
           "source": "email",
           "author": "hana.sato@opal-jewelry.example",
           "tier": "free",
@@ -352,12 +352,12 @@
         "ref": {
           "kind": "doc",
           "title": "docs/webhooks.md",
-          "url": "https://example.com/acme-tasks/docs/webhooks.md"
+          "url": "https://example.com/tickbento/docs/webhooks.md"
         }
       },
       "quotes": [
         {
-          "itemId": "em-7d3790b44be26536",
+          "itemId": "em-777509f3dbacf3a5",
           "source": "email",
           "author": "dev.okafor@cobalt-studio.example",
           "tier": "pro",
@@ -366,12 +366,12 @@
           "createdAt": "2026-12-16T07:13:12.001Z"
         },
         {
-          "itemId": "gh-82",
+          "itemId": "gh-sample.tickbento.82",
           "source": "github",
           "author": "amara.nwosu@tidewater-labs.example",
           "tier": "pro",
           "text": "What's the payload format for the task.created webhook?",
-          "url": "https://example.com/acme-tasks/issues/82",
+          "url": "https://example.com/tickbento/issues/82",
           "createdAt": "2026-12-17T01:57:34.378Z"
         },
         {
@@ -432,12 +432,12 @@
         "ref": {
           "kind": "issue",
           "title": "#1 CSV export silently drops rows when task names contain emoji",
-          "url": "https://example.com/acme-tasks/issues/1"
+          "url": "https://example.com/tickbento/issues/1"
         }
       },
       "quotes": [
         {
-          "itemId": "em-7cd5d5cd33c8de0a",
+          "itemId": "em-fc25e55776c1c523",
           "source": "email",
           "author": "yuki.mori@fable-games.example",
           "tier": "pro",
@@ -455,7 +455,7 @@
           "createdAt": "2026-12-20T03:12:04.367Z"
         },
         {
-          "itemId": "em-f775260100aae8d1",
+          "itemId": "em-0a2008a76b2ed086",
           "source": "email",
           "author": "guest036@mail.example",
           "tier": "unknown",
@@ -522,12 +522,12 @@
           "createdAt": "2026-12-20T09:11:43.178Z"
         },
         {
-          "itemId": "gh-58",
+          "itemId": "gh-sample.tickbento.58",
           "source": "github",
           "author": "noah.schmidt@vertex-climbing.example",
           "tier": "free",
           "text": "+1 for a dark theme, the white background is really bright.",
-          "url": "https://example.com/acme-tasks/issues/58",
+          "url": "https://example.com/tickbento/issues/58",
           "createdAt": "2026-12-14T06:05:36.822Z"
         },
         {
@@ -589,7 +589,7 @@
       },
       "quotes": [
         {
-          "itemId": "em-f44f50637f265d0b",
+          "itemId": "em-c583818be555e424",
           "source": "email",
           "author": "priya.iyer@lumen-analytics.example",
           "tier": "pro",
@@ -607,7 +607,7 @@
           "createdAt": "2026-12-15T13:49:30.936Z"
         },
         {
-          "itemId": "em-e2273bb56be6ca50",
+          "itemId": "em-2592f6cd2af742e3",
           "source": "email",
           "author": "nina.petrov@quill-publishing.example",
           "tier": "free",

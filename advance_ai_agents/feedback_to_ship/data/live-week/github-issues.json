@@ -2,8 +2,8 @@
   {
     "number": 57,
     "title": "Shortcut for new task broken",
-    "body": "The 'N' shortcut for a new task doesn't do anything anymore.\n\n### Account email\n\nnina.petrov@quill-publishing.example",
-    "html_url": "https://example.com/acme-tasks/issues/57",
+    "body": "### What happened?\n\nThe 'N' shortcut for a new task doesn't do anything anymore.\n\n### Account email\n\nnina.petrov@quill-publishing.example",
+    "html_url": "https://example.com/tickbento/issues/57",
     "created_at": "2026-12-14T04:09:11.492Z",
     "user": {
       "login": "nina-petrov"
@@ -17,8 +17,8 @@
   {
     "number": 58,
     "title": "Dark mode please",
-    "body": "+1 for a dark theme, the white background is really bright. Even a simple version would be great.\n\n### Account email\n\nnoah.schmidt@vertex-climbing.example",
-    "html_url": "https://example.com/acme-tasks/issues/58",
+    "body": "### What happened?\n\n+1 for a dark theme, the white background is really bright. Even a simple version would be great.\n\n### Account email\n\nnoah.schmidt@vertex-climbing.example",
+    "html_url": "https://example.com/tickbento/issues/58",
     "created_at": "2026-12-14T06:05:36.822Z",
     "user": {
       "login": "noah_schmidt-dev"
@@ -32,8 +32,8 @@
   {
     "number": 60,
     "title": "Dashboard is slow",
-    "body": "Dashboard has gotten noticeably slower over the last few weeks. We have around 50 projects.",
-    "html_url": "https://example.com/acme-tasks/issues/60",
+    "body": "### What happened?\n\nDashboard has gotten noticeably slower over the last few weeks. We have around 50 projects.\n\n### Account email\n\n_No response_",
+    "html_url": "https://example.com/tickbento/issues/60",
     "created_at": "2026-12-14T14:45:45.890Z",
     "user": {
       "login": "guest076"
@@ -47,8 +47,8 @@
   {
     "number": 62,
     "title": "Any plans for dark mode?",
-    "body": "Could we get a dark mode that follows the system setting? Even a simple version would be great.\n\n### Account email\n\nali.rahman@zephyr-bikes.example",
-    "html_url": "https://example.com/acme-tasks/issues/62",
+    "body": "### What happened?\n\nCould we get a dark mode that follows the system setting? Even a simple version would be great.\n\n### Account email\n\nali.rahman@zephyr-bikes.example",
+    "html_url": "https://example.com/tickbento/issues/62",
     "created_at": "2026-12-14T23:52:11.072Z",
     "user": {
       "login": "ali_rahman-dev"
@@ -62,8 +62,8 @@
   {
     "number": 66,
     "title": "Login spinner never finishes in Safari",
-    "body": "I can't sign in using Safari anymore, the button spins forever and nothing happens. Happens on two different Macs.",
-    "html_url": "https://example.com/acme-tasks/issues/66",
+    "body": "### What happened?\n\nI can't sign in using Safari anymore, the button spins forever and nothing happens. Happens on two different Macs.\n\n### Account email\n\n_No response_",
+    "html_url": "https://example.com/tickbento/issues/66",
     "created_at": "2026-12-15T12:09:43.113Z",
     "user": {
       "login": "guest012"
@@ -77,8 +77,8 @@
   {
     "number": 70,
     "title": "Can't log in on Safari",
-    "body": "I can't sign in using Safari anymore, the button spins forever and nothing happens. Using SSO login, if that matters.\n\n### Account email\n\ndev.okafor@cobalt-studio.example",
-    "html_url": "https://example.com/acme-tasks/issues/70",
+    "body": "### What happened?\n\nI can't sign in using Safari anymore, the button spins forever and nothing happens. Using SSO login, if that matters.\n\n### Account email\n\ndev.okafor@cobalt-studio.example",
+    "html_url": "https://example.com/tickbento/issues/70",
     "created_at": "2026-12-15T14:45:08.964Z",
     "user": {
       "login": "dev_okafor-dev"
@@ -92,8 +92,8 @@
   {
     "number": 74,
     "title": "Safari: sign-in times out",
-    "body": "After entering 2FA code in Safari it just hangs and logs me out again. Using SSO login, if that matters.\n\n### Account email\n\nethan.clark@delta-rowing.example",
-    "html_url": "https://example.com/acme-tasks/issues/74",
+    "body": "### What happened?\n\nAfter entering 2FA code in Safari it just hangs and logs me out again. Using SSO login, if that matters.\n\n### Account email\n\nethan.clark@delta-rowing.example",
+    "html_url": "https://example.com/tickbento/issues/74",
     "created_at": "2026-12-15T23:48:32.392Z",
     "user": {
       "login": "ethan_clark-dev"
@@ -107,8 +107,8 @@
   {
     "number": 78,
     "title": "Locked out on Safari since the update",
-    "body": "Safari on my iPad also can't log in, so it's not just desktop. Using SSO login, if that matters.\n\n### Account email\n\nnina.petrov@quill-publishing.example",
-    "html_url": "https://example.com/acme-tasks/issues/78",
+    "body": "### What happened?\n\nSafari on my iPad also can't log in, so it's not just desktop. Using SSO login, if that matters.\n\n### Account email\n\nnina.petrov@quill-publishing.example",
+    "html_url": "https://example.com/tickbento/issues/78",
     "created_at": "2026-12-16T09:32:53.831Z",
     "user": {
       "login": "nina-petrov"
@@ -122,8 +122,8 @@
   {
     "number": 82,
     "title": "Where are webhook settings?",
-    "body": "What's the payload format for the task.created webhook? We're on the Pro plan.\n\n### Account email\n\namara.nwosu@tidewater-labs.example",
-    "html_url": "https://example.com/acme-tasks/issues/82",
+    "body": "### What happened?\n\nWhat's the payload format for the task.created webhook? We're on the Pro plan.\n\n### Account email\n\namara.nwosu@tidewater-labs.example",
+    "html_url": "https://example.com/tickbento/issues/82",
     "created_at": "2026-12-17T01:57:34.378Z",
     "user": {
       "login": "amara-nwosu"
@@ -137,8 +137,8 @@
   {
     "number": 86,
     "title": "Can't log in on Safari",
-    "body": "After entering 2FA code in Safari it just hangs and logs me out again. This is blocking half my team.\n\n### Account email\n\nyuki.mori@fable-games.example",
-    "html_url": "https://example.com/acme-tasks/issues/86",
+    "body": "### What happened?\n\nAfter entering 2FA code in Safari it just hangs and logs me out again. This is blocking half my team.\n\n### Account email\n\nyuki.mori@fable-games.example",
+    "html_url": "https://example.com/tickbento/issues/86",
     "created_at": "2026-12-17T12:18:41.470Z",
     "user": {
       "login": "yuki_mori-dev"
@@ -152,8 +152,8 @@
   {
     "number": 88,
     "title": "Safari: sign-in times out",
-    "body": "Since the last update Safari won't log me in. Chrome works fine on the same machine. Happens on two different Macs.\n\n### Account email\n\nemma.dubois@willow-yoga.example",
-    "html_url": "https://example.com/acme-tasks/issues/88",
+    "body": "### What happened?\n\nSince the last update Safari won't log me in. Chrome works fine on the same machine. Happens on two different Macs.\n\n### Account email\n\nemma.dubois@willow-yoga.example",
+    "html_url": "https://example.com/tickbento/issues/88",
     "created_at": "2026-12-17T16:52:20.079Z",
     "user": {
       "login": "emma-dubois"
@@ -167,8 +167,8 @@
   {
     "number": 91,
     "title": "Mobile app crashes on photo upload",
-    "body": "The Android app crashes when I attach a photo from the gallery.\n\n### Account email\n\nnina.petrov@quill-publishing.example",
-    "html_url": "https://example.com/acme-tasks/issues/91",
+    "body": "### What happened?\n\nThe Android app crashes when I attach a photo from the gallery.\n\n### Account email\n\nnina.petrov@quill-publishing.example",
+    "html_url": "https://example.com/tickbento/issues/91",
     "created_at": "2026-12-18T14:39:42.971Z",
     "user": {
       "login": "nina-petrov"
@@ -182,8 +182,8 @@
   {
     "number": 92,
     "title": "Safari: sign-in times out",
-    "body": "Safari login is completely broken for us, the page hangs after I enter my password. This is blocking half my team.\n\n### Account email\n\nliam.obrien@sparrow-design.example",
-    "html_url": "https://example.com/acme-tasks/issues/92",
+    "body": "### What happened?\n\nSafari login is completely broken for us, the page hangs after I enter my password. This is blocking half my team.\n\n### Account email\n\nliam.obrien@sparrow-design.example",
+    "html_url": "https://example.com/tickbento/issues/92",
     "created_at": "2026-12-19T05:36:44.982Z",
     "user": {
       "login": "liam_obrien-dev"
@@ -197,8 +197,8 @@
   {
     "number": 95,
     "title": "Can't log in on Safari",
-    "body": "The sign in page on Safari keeps spinning, I had to switch browsers to get any work done. No errors shown, it just times out.",
-    "html_url": "https://example.com/acme-tasks/issues/95",
+    "body": "### What happened?\n\nThe sign in page on Safari keeps spinning, I had to switch browsers to get any work done. No errors shown, it just times out.\n\n### Account email\n\n_No response_",
+    "html_url": "https://example.com/tickbento/issues/95",
     "created_at": "2026-12-19T12:15:42.969Z",
     "user": {
       "login": "guest016"
@@ -212,8 +212,8 @@
   {
     "number": 102,
     "title": "Login broken on Safari 18",
-    "body": "Tried private window in Safari, still stuck on the login spinner. No errors shown, it just times out.",
-    "html_url": "https://example.com/acme-tasks/issues/102",
+    "body": "### What happened?\n\nTried private window in Safari, still stuck on the login spinner. No errors shown, it just times out.\n\n### Account email\n\n_No response_",
+    "html_url": "https://example.com/tickbento/issues/102",
     "created_at": "2026-12-20T09:23:06.893Z",
     "user": {
       "login": "guest018"

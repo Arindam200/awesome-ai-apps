@@ -1,5 +1,5 @@
 /**
- * Fictional customers of "Acme Tasks", a made-up project-management SaaS. All domains use the
+ * Fictional customers of "Tickbento", a made-up task-management app. All domains use the
  * reserved `.example` TLD so no address can belong to a real person or company.
  */
 export interface DemoCustomer {

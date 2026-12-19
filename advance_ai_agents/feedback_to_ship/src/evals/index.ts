@@ -38,9 +38,9 @@ async function main(): Promise<void> {
   const db = openDatabase(paths.database);
   try {
     const repos = createRepositories(db);
-    const run = pickRun(repos, labels, values.run);
+    const run = pickRun(repos, values.run);
     const view = buildRunView(repos, labels, run);
-    const checks = runCodeChecks(view);
+    const { checks, notApplicable } = runCodeChecks(view);
 
     if (hasFutureAgiKeys()) {
       const fiCheck = await ticketGroundedness(repos, run.week, {
@@ -69,6 +69,9 @@ async function main(): Promise<void> {
     const passed = checks.filter((c) => c.passed).length;
     print(`Evals for ${run.runId} (${run.week}, ${run.status}): ${passed}/${checks.length} passed\n`);
     print(checks.map(formatCheck).join("\n"));
+    for (const label of notApplicable) {
+      print(`  n/a        ${label.padEnd(44)} nothing to judge in this run`);
+    }
     if (!hasFutureAgiKeys()) {
       print(
         "\n  Future AGI check skipped: set FI_API_KEY and FI_SECRET_KEY to grade ticket text with turing_flash.",

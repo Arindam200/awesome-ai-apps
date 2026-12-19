@@ -10,7 +10,7 @@
       "reason": "spike",
       "status": "PENDING",
       "title": "Login times out on Safari",
-      "bodyMarkdown": "Flagged as a **spike**: far more people reported this than in earlier weeks.\n\n| Week | Reporters | Reports | Impact score | Trend | Plans | Channels |\n| --- | --- | --- | --- | --- | --- | --- |\n| 2026-W51 | 18 | 18 | 28 | 13.5x the 1.33/week baseline | 5 pro, 7 free, 6 unknown | github 9, discord 3, email 6 |\n\n### What users say\n\n> Login on Safari just spins and then times out.\n\n<sub>[discord](https://discord.com/channels/100000000000000001/100000000000000002/1582352534507356220) · pro plan · 2026-12-15</sub>\n\n> I can't sign in using Safari anymore, the button spins forever and nothing happens.\n\n<sub>[github](https://example.com/acme-tasks/issues/70) · pro plan · 2026-12-15</sub>\n\n> After entering 2FA code in Safari it just hangs and logs me out again.\n\n<sub>[github](https://example.com/acme-tasks/issues/86) · pro plan · 2026-12-17</sub>\n\n---\n<sub>Drafted by Feedback-to-Ship and approved by a person. Every quote was checked word for word against the original feedback.</sub>",
+      "bodyMarkdown": "Flagged as a **spike**: far more people reported this than in earlier weeks.\n\n| Week | Reporters | Reports | Impact score | Trend | Plans | Channels |\n| --- | --- | --- | --- | --- | --- | --- |\n| 2026-W51 | 18 | 18 | 28 | 13.5x the 1.33/week baseline | 5 pro, 7 free, 6 unknown | github 9, discord 3, email 6 |\n\n### What users say\n\n> Login on Safari just spins and then times out.\n\n<sub>[discord](https://discord.com/channels/100000000000000001/100000000000000002/1582352534507356220) · pro plan · 2026-12-15</sub>\n\n> I can't sign in using Safari anymore, the button spins forever and nothing happens.\n\n<sub>[github](https://example.com/tickbento/issues/70) · pro plan · 2026-12-15</sub>\n\n> After entering 2FA code in Safari it just hangs and logs me out again.\n\n<sub>[github](https://example.com/tickbento/issues/86) · pro plan · 2026-12-17</sub>\n\n---\n<sub>Drafted by Feedback-to-Ship and approved by a person. Every quote was checked word for word against the original feedback.</sub>",
       "labels": ["feedback-to-ship", "bug", "p0"],
       "quotes": [
         {
@@ -23,21 +23,21 @@
           "createdAt": "2026-12-15T11:04:02.915Z"
         },
         {
-          "itemId": "gh-70",
+          "itemId": "gh-sample.tickbento.70",
           "source": "github",
           "author": "dev.okafor@cobalt-studio.example",
           "tier": "pro",
           "text": "I can't sign in using Safari anymore, the button spins forever and nothing happens.",
-          "url": "https://example.com/acme-tasks/issues/70",
+          "url": "https://example.com/tickbento/issues/70",
           "createdAt": "2026-12-15T14:45:08.964Z"
         },
         {
-          "itemId": "gh-86",
+          "itemId": "gh-sample.tickbento.86",
           "source": "github",
           "author": "yuki.mori@fable-games.example",
           "tier": "pro",
           "text": "After entering 2FA code in Safari it just hangs and logs me out again.",
-          "url": "https://example.com/acme-tasks/issues/86",
+          "url": "https://example.com/tickbento/issues/86",
           "createdAt": "2026-12-17T12:18:41.470Z"
         }
       ],
@@ -58,7 +58,7 @@
       "labels": ["feedback-to-ship", "bug", "p0"],
       "quotes": [
         {
-          "itemId": "em-65c4f5b63bdd8e31",
+          "itemId": "em-caa0ec6e8d6ba5c9",
           "source": "email",
           "author": "omar.haddad@bluefin-health.example",
           "tier": "enterprise",
@@ -67,7 +67,7 @@
           "createdAt": "2026-12-16T22:40:25.991Z"
         },
         {
-          "itemId": "em-8747e543906117f4",
+          "itemId": "em-7ea94f2c5239c33f",
           "source": "email",
           "author": "lena.fischer@kestrel-bank.example",
           "tier": "enterprise",

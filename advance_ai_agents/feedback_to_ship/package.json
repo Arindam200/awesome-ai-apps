@@ -15,7 +15,9 @@
     "format": "biome check --write .",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "demo:samples": "node --import tsx scripts/build-samples.ts && biome format --write samples",
-    "eval": "node --env-file-if-exists=.env --import tsx src/evals/index.ts"
+    "eval": "node --env-file-if-exists=.env --import tsx src/evals/index.ts",
+    "demo:seed-github": "node --env-file-if-exists=.env --import tsx scripts/seed-github.ts",
+    "demo:seed-discord": "node --env-file-if-exists=.env --import tsx scripts/seed-discord.ts"
   },
   "dependencies": {
     "@future-agi/agent-learning-kit": "^0.4.1",

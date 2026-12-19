@@ -64,7 +64,7 @@ export async function startRun(services: Services, options: StartOptions): Promi
   }
 
   const setup = modeSetup(options.mode, services.paths);
-  const directory = await CustomerDirectory.fromFile(services.paths.customers);
+  const directory = await CustomerDirectory.fromFileIfExists(services.paths.customers);
   let sources: RunRecord["sources"];
   if (options.mode === "history") {
     const items = await loadHistoryWeek(services.paths.historyDir, week);

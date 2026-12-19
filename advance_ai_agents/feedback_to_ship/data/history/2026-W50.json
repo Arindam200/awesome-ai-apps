@@ -36,7 +36,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1579432511929319462"
   },
   {
-    "id": "em-56b90bb82bee42b5",
+    "id": "em-3b8887822398b7a7",
     "source": "email",
     "week": "2026-W50",
     "author": "liam.obrien@sparrow-design.example",
@@ -60,7 +60,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1579479746675212328"
   },
   {
-    "id": "gh-45",
+    "id": "gh-sample.tickbento.45",
     "source": "github",
     "week": "2026-W50",
     "author": "ethan.clark@delta-rowing.example",
@@ -69,7 +69,7 @@
     "createdAt": "2026-12-07T23:49:25.004Z",
     "title": "Slow load on dashboard",
     "text": "Slow load on dashboard\n\nOpening the dashboard first thing in the morning takes forever. It used to be instant.",
-    "url": "https://example.com/acme-tasks/issues/45"
+    "url": "https://example.com/tickbento/issues/45"
   },
   {
     "id": "dc-1579795591976714282",
@@ -84,7 +84,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1579795591976714282"
   },
   {
-    "id": "em-d116e0e3181d2893",
+    "id": "em-2af1bac59c29f38c",
     "source": "email",
     "week": "2026-W50",
     "author": "arjun.nair@comet-labs.example",
@@ -96,7 +96,7 @@
     "url": null
   },
   {
-    "id": "gh-48",
+    "id": "gh-sample.tickbento.48",
     "source": "github",
     "week": "2026-W50",
     "author": "liam.obrien@sparrow-design.example",
@@ -105,10 +105,10 @@
     "createdAt": "2026-12-09T11:40:04.470Z",
     "title": "How do I set up a webhook?",
     "text": "How do I set up a webhook?\n\nCan webhooks send events for comments too, and how do I turn that on? Docs link would be great.",
-    "url": "https://example.com/acme-tasks/issues/48"
+    "url": "https://example.com/tickbento/issues/48"
   },
   {
-    "id": "gh-49",
+    "id": "gh-sample.tickbento.49",
     "source": "github",
     "week": "2026-W50",
     "author": "yuki.mori@fable-games.example",
@@ -117,10 +117,10 @@
     "createdAt": "2026-12-10T14:20:13.264Z",
     "title": "Feature request: dark theme",
     "text": "Feature request: dark theme\n\nPlease add a dark mode, my eyes hurt after a long day.",
-    "url": "https://example.com/acme-tasks/issues/49"
+    "url": "https://example.com/tickbento/issues/49"
   },
   {
-    "id": "gh-50",
+    "id": "gh-sample.tickbento.50",
     "source": "github",
     "week": "2026-W50",
     "author": "guest095",
@@ -129,10 +129,10 @@
     "createdAt": "2026-12-11T00:54:12.981Z",
     "title": "Sidebar collapse",
     "text": "Sidebar collapse\n\nCollapsing the sidebar resets after a page reload.",
-    "url": "https://example.com/acme-tasks/issues/50"
+    "url": "https://example.com/tickbento/issues/50"
   },
   {
-    "id": "gh-51",
+    "id": "gh-sample.tickbento.51",
     "source": "github",
     "week": "2026-W50",
     "author": "ethan.clark@delta-rowing.example",
@@ -141,7 +141,7 @@
     "createdAt": "2026-12-11T13:28:19.596Z",
     "title": "Dark mode please",
     "text": "Dark mode please\n\nWould love a dark theme for the web app. Even a simple version would be great.",
-    "url": "https://example.com/acme-tasks/issues/51"
+    "url": "https://example.com/tickbento/issues/51"
   },
   {
     "id": "dc-1580984576107348016",
@@ -156,7 +156,7 @@
     "url": "https://discord.com/channels/100000000000000001/100000000000000002/1580984576107348016"
   },
   {
-    "id": "em-9d42f4cf5b901f9a",
+    "id": "em-36524eae0b488628",
     "source": "email",
     "week": "2026-W50",
     "author": "liam.obrien@sparrow-design.example",
@@ -168,7 +168,7 @@
     "url": null
   },
   {
-    "id": "gh-54",
+    "id": "gh-sample.tickbento.54",
     "source": "github",
     "week": "2026-W50",
     "author": "lena.fischer@kestrel-bank.example",
@@ -177,10 +177,10 @@
     "createdAt": "2026-12-12T13:17:56.227Z",
     "title": "Export drops rows",
     "text": "Export drops rows\n\nOur weekly CSV export skipped several tasks again. Board has about 300 tasks, export has 287.",
-    "url": "https://example.com/acme-tasks/issues/54"
+    "url": "https://example.com/tickbento/issues/54"
   },
   {
-    "id": "em-b9eca5a7c057c083",
+    "id": "em-82e32799d3534c89",
     "source": "email",
     "week": "2026-W50",
     "author": "guest004@mail.example",

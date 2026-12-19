@@ -1,5 +1,5 @@
 /**
- * Builds the demo dataset for "Acme Tasks", a fictional SaaS:
+ * Builds the demo dataset for "Tickbento", a fictional task app (its public demo repo is Shivam-Katare/tickbento):
  *   data/customers.csv              CRM export (who is on which plan)
  *   data/history/<week>.json        3 earlier weeks of normalized feedback (the spike baseline)
  *   data/support-email.csv          support inbox export, all 4 weeks
@@ -21,6 +21,7 @@ import { mapDiscordMessage } from "../src/ingest/discord";
 import { mapEmailRow } from "../src/ingest/email-csv";
 import { mapGitHubIssue } from "../src/ingest/github";
 import { normalize } from "../src/ingest/normalize";
+import { SAMPLE_REPO } from "../src/ingest/offline";
 import type { RawFeedback } from "../src/ingest/types";
 import { DEMO_CUSTOMERS } from "./demo/customers";
 import { buildLabels, type LabeledItem } from "./demo/labels";
@@ -63,7 +64,7 @@ const openIssues = TRACKED_ISSUES.map((issue, i) => ({
   body: issue.body,
   html_url: `${SAMPLE_ISSUES_URL}/${i + 1}`,
   created_at: new Date(Date.UTC(2026, 9, 1 + i)).toISOString(),
-  user: { login: "acme-maintainer" },
+  user: { login: "tickbento-team" },
   labels: issue.labels.map((name) => ({ name })),
 }));
 
@@ -82,7 +83,7 @@ function render(plan: PlannedItem, sequence: number): RawFeedback {
       if (isLive) {
         githubIssues.push(issue);
       }
-      return mapGitHubIssue(issue);
+      return mapGitHubIssue(issue, SAMPLE_REPO);
     }
     case "discord": {
       const message = renderDiscordMessage(plan, sequence);
