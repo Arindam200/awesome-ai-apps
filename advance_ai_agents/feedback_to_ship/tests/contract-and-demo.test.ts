@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { EvalLabelsSchema } from "../scripts/demo/labels";
 import { CONTRACT_FILES } from "../src/contract/schemas";
+import { EvalLabelsSchema } from "../src/evals/labels";
 import { listHistoryWeeks, loadHistoryWeek } from "../src/ingest/history";
 import { renderTicket } from "../src/tickets/render";
 

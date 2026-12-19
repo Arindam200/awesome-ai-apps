@@ -1,0 +1,228 @@
+import { randomUUID } from "node:crypto";
+import {
+  type AgentWorkflowCheckpoint,
+  AgentWorkflowRunner,
+  type AgentWorkflowRunOutput,
+  type AgentWorkflowStreamEvent,
+  createOmega,
+  type JsonObject,
+  type JsonValue,
+  workflowApprovalQueue,
+  workflowRunRecord,
+} from "@future-agi/omega-core";
+import type { RunMode, RunRecord } from "../db/run-repo";
+import type { TicketDraftRecord } from "../db/ticket-repo";
+import { WeekIdSchema, weekOf } from "../domain/week";
+import { collectWeek } from "../ingest/collect";
+import { CustomerDirectory } from "../ingest/customers";
+import { loadHistoryWeek } from "../ingest/history";
+import { log } from "../lib/logger";
+import type { PipelineContext } from "./context";
+import { modeSetup, type Services, sampleWeek } from "./setup";
+import { pipelineTools, type WeeklyInput, weeklyWorkflow } from "./workflow";
+
+/** Items triaged at once; Token Factory handles this comfortably and it keeps the demo quick. */
+const MAX_CONCURRENCY = 4;
+
+export class RunConflictError extends Error {
+  override readonly name = "RunConflictError";
+}
+
+export interface RunSummary {
+  readonly run: RunRecord;
+  readonly pending: TicketDraftRecord[];
+}
+
+export interface StartOptions {
+  readonly mode: RunMode;
+  readonly week?: string;
+  readonly crashAfter?: number;
+}
+
+async function resolveWeek(services: Services, options: StartOptions): Promise<string> {
+  if (options.week) {
+    return WeekIdSchema.parse(options.week);
+  }
+  if (options.mode === "history") {
+    throw new Error("History runs need an explicit week");
+  }
+  // Offline replays the sample's week; live processes the current week.
+  return options.mode === "offline" ? sampleWeek(services.paths) : weekOf(new Date());
+}
+
+/** Ingests one week and runs the full workflow on it. */
+export async function startRun(services: Services, options: StartOptions): Promise<RunSummary> {
+  const week = await resolveWeek(services, options);
+  const active = services.repos.runs.latestForWeek(week);
+  // One unfinished run per week: a second one would race the first for the same themes and drafts.
+  if (active && active.status !== "completed") {
+    const next =
+      active.status === "paused"
+        ? "Approve or reject its drafts first."
+        : `Resume it with: npm run cli -- resume ${active.runId}`;
+    throw new RunConflictError(`Run ${active.runId} for ${week} is ${active.status}. ${next}`);
+  }
+
+  const setup = modeSetup(options.mode, services.paths);
+  const directory = await CustomerDirectory.fromFile(services.paths.customers);
+  let sources: RunRecord["sources"];
+  if (options.mode === "history") {
+    const items = await loadHistoryWeek(services.paths.historyDir, week);
+    services.repos.feedback.insertNew(items);
+    sources = [{ name: "history", fetched: items.length, accepted: items.length, rejected: 0, error: null }];
+  } else {
+    const collected = await collectWeek(setup.connectors, week, directory);
+    services.repos.feedback.insertNew(collected.items);
+    sources = collected.sources;
+  }
+
+  const items = services.repos.feedback.listByWeek(week).map((item) => ({ id: item.id }));
+  if (items.length === 0) {
+    throw new Error(`No feedback found for ${week}`);
+  }
+  const runId = `run_${week}_${randomUUID().slice(0, 8)}`;
+  services.repos.runs.create({
+    runId,
+    week,
+    mode: options.mode,
+    createDrafts: options.mode !== "history",
+    itemsTotal: items.length,
+    sources,
+  });
+  log.info("Run started", { runId, week, mode: options.mode, items: items.length });
+
+  const input: WeeklyInput = { runId, week, items };
+  services.repos.runs.saveProgress(runId, input, null);
+  return execute(services, runId, input, { crashAfter: options.crashAfter });
+}
+
+/** Continues a crashed, failed or paused run from its last checkpoint. */
+export async function resumeRun(services: Services, runId: string, options: { crashAfter?: number } = {}) {
+  const run = services.repos.runs.require(runId);
+  if (run.status === "completed") {
+    throw new RunConflictError(`Run ${runId} already completed`);
+  }
+  const progress = services.repos.runs.loadProgress(runId);
+  if (!progress) {
+    throw new Error(`Run ${runId} has no saved progress to resume from`);
+  }
+  services.repos.runs.setStatus(runId, "running");
+  log.info("Run resumed", { runId, fromCheckpoint: progress.checkpoint !== null });
+  return execute(services, runId, progress.input as WeeklyInput, {
+    crashAfter: options.crashAfter,
+    checkpoint: (progress.checkpoint as AgentWorkflowCheckpoint | null) ?? undefined,
+  });
+}
+
+/** Records a reviewer's decision on a draft and lets the paused run continue. */
+export async function decideDraft(
+  services: Services,
+  draftId: string,
+  decision: { approved: boolean; by: string; note?: string; editedBody?: string },
+): Promise<RunSummary> {
+  const draft = services.repos.tickets.require(draftId);
+  const run = services.repos.runs.require(draft.runId);
+  if (draft.status !== "PENDING") {
+    throw new RunConflictError(`Draft ${draftId} is already ${draft.status}`);
+  }
+  if (run.status !== "paused" || !draft.approvalId) {
+    throw new RunConflictError(`Run ${run.runId} is ${run.status}, not waiting for this draft`);
+  }
+  services.repos.tickets.decide(draftId, decision);
+  return resumeRun(services, run.runId);
+}
+
+/** Decisions already recorded for this run, in the shape Omega's approval steps read. */
+function recordedApprovals(services: Services, runId: string): JsonObject {
+  const approvals: JsonObject = {};
+  for (const draft of services.repos.tickets.listByRun(runId)) {
+    if (draft.approvalId && draft.status !== "PENDING") {
+      approvals[draft.approvalId] = {
+        approved: draft.status === "APPROVED" || draft.status === "PUBLISHED",
+        reason: draft.decisionNote ?? "",
+      };
+    }
+  }
+  return approvals;
+}
+
+async function execute(
+  services: Services,
+  runId: string,
+  input: WeeklyInput,
+  options: { crashAfter?: number; checkpoint?: AgentWorkflowCheckpoint },
+): Promise<RunSummary> {
+  const run = services.repos.runs.require(runId);
+  const setup = modeSetup(run.mode, services.paths);
+  const ctx: PipelineContext = {
+    db: services.db,
+    repos: services.repos,
+    runId,
+    week: run.week,
+    models: services.models,
+    embedder: services.embedder,
+    knowledge: setup.knowledge,
+    publisher: setup.publisher,
+    createDrafts: run.createDrafts,
+    crash: options.crashAfter === undefined ? null : { after: options.crashAfter, triaged: 0 },
+  };
+  const workflow = weeklyWorkflow(MAX_CONCURRENCY);
+  const app = createOmega({ tools: pipelineTools(ctx), journal: { store: services.journal, runId } });
+  const onEvent = (event: AgentWorkflowStreamEvent) => {
+    if (event.kind === "workflow.started") {
+      services.repos.runs.setTraceId(runId, event.traceId);
+    }
+    if (event.kind === "workflow.checkpointed" && event.checkpoint) {
+      services.repos.runs.saveProgress(runId, input, event.checkpoint);
+    }
+  };
+
+  const inputJson = input as unknown as JsonValue;
+  let output: AgentWorkflowRunOutput;
+  try {
+    output = options.checkpoint
+      ? await new AgentWorkflowRunner({ runtime: app.runtime, onEvent }).resume(
+          workflow.workflow,
+          { input: inputJson, metadata: { workflowApprovals: recordedApprovals(services, runId) } },
+          { checkpoint: options.checkpoint },
+        )
+      : await app.runWorkflow(workflow, inputJson, { onEvent });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    services.repos.runs.setStatus(runId, "failed", { error: message });
+    throw error;
+  }
+  return finish(services, runId, workflow.workflow, input, output);
+}
+
+function finish(
+  services: Services,
+  runId: string,
+  workflow: ReturnType<typeof weeklyWorkflow>["workflow"],
+  input: WeeklyInput,
+  output: AgentWorkflowRunOutput,
+): RunSummary {
+  const { runs, tickets } = services.repos;
+  if (output.status === "succeeded") {
+    runs.setStatus(runId, "completed");
+  } else if (output.status === "waiting") {
+    const record = workflowRunRecord({
+      workflow,
+      input: { input: input as unknown as JsonValue },
+      run: output,
+    });
+    for (const request of workflowApprovalQueue([record])) {
+      const draftId = (request.input as { draftId?: unknown } | null)?.draftId;
+      if (typeof draftId === "string") {
+        tickets.setApprovalId(draftId, request.approvalId);
+      }
+    }
+    runs.setStatus(runId, "paused");
+  } else {
+    const error = (output.output as { error?: string } | null)?.error ?? output.statusReason ?? output.status;
+    runs.setStatus(runId, "failed", { error });
+  }
+  const run = runs.require(runId);
+  log.info("Run finished", { runId, status: run.status });
+  return { run, pending: tickets.listByRun(runId).filter((draft) => draft.status === "PENDING") };
+}

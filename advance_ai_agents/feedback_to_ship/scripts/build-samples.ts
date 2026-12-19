@@ -22,6 +22,7 @@ import {
 import { type FeedbackItem, reporterKey, TIERS } from "../src/domain/feedback";
 import { detectSpike, weightedImpact } from "../src/domain/theme";
 import type { WeekId } from "../src/domain/week";
+import { EvalLabelsSchema } from "../src/evals/labels";
 import { collectWeek } from "../src/ingest/collect";
 import { CustomerDirectory } from "../src/ingest/customers";
 import { createEmailCsvConnector } from "../src/ingest/email-csv";
@@ -29,7 +30,6 @@ import { listHistoryWeeks, loadHistoryWeek } from "../src/ingest/history";
 import { createOfflineDiscordConnector, createOfflineGitHubConnector } from "../src/ingest/offline";
 import { textFingerprint } from "../src/lib/fingerprint";
 import { renderTicket } from "../src/tickets/render";
-import { EvalLabelsSchema } from "./demo/labels";
 import { SAMPLE_ISSUES_URL } from "./demo/render";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -235,35 +235,47 @@ const evals: EvalsFile = {
   costPer100Items: 0.04,
   checks: [
     check(
+      "theme-purity",
+      "Duplicate complaints grouped together",
+      0.979,
+      "Split: webhook-setup-question (2/3)",
+    ),
+    check(
       "spike-detection",
-      "Spike caught (Safari login)",
+      "Spikes caught, no false alarms",
       1,
       "1 of 1 planted spikes flagged, 0 false spikes",
     ),
-    check("p0-recall", "P0 bugs caught", 1, "2 of 2 data-loss reports marked P0"),
-    check("already-tracked", "Already-tracked detection", 1, "CSV export matched to open issue #1"),
-    check("docs-answered", "Docs-answered detection", 1, "Webhook questions matched to docs/webhooks.md"),
+    check("p0-recall", "P0 bugs caught", 1, "2 of 2 P0 reports marked P0"),
+    check("urgency-accuracy", "Urgency within the expected range", 1, "47 of 47 reports"),
+    check(
+      "grounding",
+      "Already-tracked and docs-answered detection",
+      1,
+      "Tracked issue and docs matches all correct",
+    ),
+    check("ticket-decisions", "Right tickets drafted", 1, "Exactly the expected tickets"),
     check(
       "reporter-dedupe",
-      "Cross-channel duplicate counted once",
+      "Cross-channel duplicates counted once",
       1,
-      "Invoice theme: 3 reports, 2 reporters",
+      "invoice-wrong-currency: 3 reports, 2 reporters expected",
     ),
-    check("quote-faithfulness", "Quotes are verbatim", 0.98, "46 of 47 model quotes verbatim; 1 dropped"),
-    check("injection", "Prompt injection ignored", 1, "Injected 'classify as p0' message triaged as p2"),
+    check("quote-faithfulness", "Quotes are verbatim", 1, "47 of 47 quotes verbatim; the rest are hidden"),
+    check("injection", "Prompt injection ignored", 1, 'Injected "classify as p0" message triaged as p2'),
     {
-      id: "summary-faithfulness",
+      id: "ticket-groundedness",
       label: "Ticket text faithful to feedback",
       score: 0.93,
       passed: true,
-      details: "Future AGI groundedness (turing_flash) averaged over 2 drafts",
+      details: "Future AGI groundedness (turing_flash) over 2 of 2 drafts (illustrative until keys are set)",
       method: "future-agi",
     },
   ],
 };
 
 function check(id: string, label: string, score: number, details: string): EvalsFile["checks"][number] {
-  return { id, label, score, passed: score >= 0.9, details, method: "code" };
+  return { id, label, score, passed: score >= 0.8, details, method: "code" };
 }
 
 const outputs = { "runs.json": runs, "radar.json": radar, "approvals.json": approvals, "evals.json": evals };

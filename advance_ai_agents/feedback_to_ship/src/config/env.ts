@@ -49,6 +49,26 @@ export const loadModelEnv = (env = process.env): ModelEnv => load(ModelEnvSchema
 export const loadGitHubEnv = (env = process.env): GitHubEnv => load(GitHubEnvSchema, "GitHub", env);
 export const loadDiscordEnv = (env = process.env): DiscordEnv => load(DiscordEnvSchema, "Discord", env);
 
+export interface TokenPrices {
+  /** USD per 1M input tokens. */
+  readonly input: number;
+  /** USD per 1M output tokens. */
+  readonly output: number;
+}
+
+const PriceSchema = z.coerce.number().nonnegative();
+
+/** Model prices for cost estimates; null unless both are set (costs then show as unknown). */
+export function loadPrices(env = process.env): TokenPrices | null {
+  if (!env.PRICE_INPUT_PER_M || !env.PRICE_OUTPUT_PER_M) {
+    return null;
+  }
+  return {
+    input: PriceSchema.parse(env.PRICE_INPUT_PER_M),
+    output: PriceSchema.parse(env.PRICE_OUTPUT_PER_M),
+  };
+}
+
 /** True when both Future AGI keys are set; tracing and platform evals are optional. */
 export function hasFutureAgiKeys(env = process.env): boolean {
   return Boolean(env.FI_API_KEY?.trim() && env.FI_SECRET_KEY?.trim());

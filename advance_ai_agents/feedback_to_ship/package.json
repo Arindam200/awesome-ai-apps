@@ -7,15 +7,18 @@
     "node": ">=22.18.0"
   },
   "scripts": {
+    "cli": "node --env-file-if-exists=.env --import tsx src/cli/index.ts",
     "check:nebius": "node --env-file=.env --import tsx scripts/check-nebius.ts",
     "demo:data": "node --import tsx scripts/build-demo-data.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
-    "demo:samples": "node --import tsx scripts/build-samples.ts"
+    "demo:samples": "node --import tsx scripts/build-samples.ts && biome format --write samples",
+    "eval": "node --env-file-if-exists=.env --import tsx src/evals/index.ts"
   },
   "dependencies": {
+    "@future-agi/agent-learning-kit": "^0.4.1",
     "@future-agi/omega-core": "^1.5.0",
     "csv-parse": "^7.0.3",
     "csv-stringify": "^6.9.0",
