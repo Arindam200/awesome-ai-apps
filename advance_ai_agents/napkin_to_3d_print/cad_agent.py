@@ -8,6 +8,7 @@ or sends corrected code. Build errors go back to Kimi with the traceback.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -51,7 +52,7 @@ def build(p):
 - Printability: walls >= 1.6 mm, a flat stable base, avoid unsupported overhangs steeper than 45 degrees where the design allows.
 - Read any dimensions written on the sketch and honour them exactly. Otherwise infer realistic real-world sizes from the object's purpose (a phone stand must hold a ~75 mm wide, ~9 mm thick phone; an M4 screw needs a ~4.4 mm clearance hole).
 - Fillets and chamfers fail easily in OpenCascade. Apply them last, keep radii below half the thinnest adjacent wall, and use the helpers `safe_fillet(wp, radius, selector=None)` and `safe_chamfer(wp, length, selector=None)`. They are already in scope (don't import or define them) and return the part unchanged if the operation fails.
-- Only import cadquery, math and numpy. No file I/O, no exporters, no print(), no show_object.
+- Only `import cadquery as cq`, `import math` and `import numpy as np` (no submodules). No file I/O, no exporters, no print(), no show_object. A code guard rejects any name or attribute that starts with export, import, save, load, read, write or dump, so don't use such names for your own variables. It also rejects private (underscore) attributes, so use only the public CadQuery API.
 - Prefer robust operations: box, cylinder, polyline().close().extrude(), revolve, hole, cutThruAll, union, cut, mirror. Avoid loft and sweep unless the shape needs them.
 
 ## Response format
@@ -153,6 +154,40 @@ def strip_code(text: str) -> str:
     return re.sub(r"```.*?```", "", text, flags=re.S).strip()
 
 
+SANDBOX_EXEC = Path("/usr/bin/sandbox-exec")
+
+
+def _sbpl(path: str | Path) -> str:
+    return json.dumps(os.path.realpath(path), ensure_ascii=False)  # a quoted, escaped profile string
+
+
+def os_sandbox(tmp: str) -> list[str]:
+    """macOS: run the build under sandbox-exec, an OS boundary on top of cad_runner's code guard.
+
+    Deny by default: no network, no mach or Apple Event IPC, no shared memory, no new processes
+    other than exec'ing this Python, writes only inside this build's temp directory, and no reading
+    file contents under the home directory except the Python install and the runner (so model
+    code can't read .env or ~/.ssh). Elsewhere it returns [] and the guard is the only layer:
+    run the app in a container there. Set NAPKIN_OS_SANDBOX=0 to turn it off.
+    """
+    if sys.platform != "darwin" or not SANDBOX_EXEC.exists() or os.getenv("NAPKIN_OS_SANDBOX") == "0":
+        return []
+    readable = " ".join(f"(subpath {_sbpl(p)})" for p in {sys.prefix, sys.base_prefix, sys.exec_prefix})
+    # The venv's python is a symlink: allow exec of both the link and its target.
+    pythons = {os.path.abspath(sys.executable), os.path.realpath(sys.executable)}
+    python = " ".join(f"(literal {json.dumps(p, ensure_ascii=False)})" for p in pythons)
+    profile = (
+        "(version 1)(deny default)"
+        f"(allow process-exec {python})"
+        "(allow sysctl-read)"
+        "(allow file-read*)"
+        f"(deny file-read-data (subpath {_sbpl(Path.home())}))"
+        f"(allow file-read-data {readable} (literal {_sbpl(RUNNER)}) (subpath {_sbpl(tmp)}))"
+        f"(allow file-write* (subpath {_sbpl(tmp)}) (literal \"/dev/null\"))"
+    )
+    return [str(SANDBOX_EXEC), "-p", profile]
+
+
 def execute(code: str, overrides: dict | None = None) -> Build:
     with tempfile.TemporaryDirectory(prefix="napkin_") as tmp:
         tmp_path = Path(tmp)
@@ -162,14 +197,18 @@ def execute(code: str, overrides: dict | None = None) -> Build:
         # Empty environment on purpose: generated code never sees NEBIUS_API_KEY or anything else.
         child_env = {"PATH": "/usr/bin:/bin", "HOME": tmp, "TMPDIR": tmp, "LANG": "C.UTF-8"}
         try:
-            subprocess.run(
-                [sys.executable, "-I", str(RUNNER), str(tmp_path / "model.py"), str(tmp_path / "params.json"), str(out)],
+            proc = subprocess.run(
+                [*os_sandbox(tmp), sys.executable, "-I", str(RUNNER),
+                 str(tmp_path / "model.py"), str(tmp_path / "params.json"), str(out)],
                 timeout=BUILD_TIMEOUT_S, capture_output=True, text=True, cwd=tmp, env=child_env,
             )
         except subprocess.TimeoutExpired:
             return Build(ok=False, error=f"Build timed out after {BUILD_TIMEOUT_S}s (geometry too complex?)")
         result_file = out / "result.json"
         if not result_file.exists():
+            if "sandbox" in proc.stderr.lower():
+                return Build(ok=False, error="The macOS build sandbox failed to start: " + proc.stderr.strip()[-500:]
+                             + "\nSet NAPKIN_OS_SANDBOX=0 to build without it.")
             return Build(ok=False, error="The CAD runner crashed before writing a result (OpenCascade segfault?)")
         res = json.loads(result_file.read_text())
         if not res["ok"]:

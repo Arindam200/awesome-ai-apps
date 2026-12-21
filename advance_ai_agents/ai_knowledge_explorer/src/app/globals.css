@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: #070b16;
+  color: #e2e8f0;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The graph sits on a faint dot grid with a soft glow in the middle. */
+.graph-canvas {
+  background-color: #070b16;
+  background-image:
+    radial-gradient(ellipse at 55% 45%, rgba(99, 102, 241, 0.12), transparent 60%),
+    radial-gradient(rgba(148, 163, 184, 0.13) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px;
+}
+
+/* Dark theme for the CopilotKit chat panel */
+.knowledge-chat {
+  --copilot-kit-background-color: #0a1020;
+  --copilot-kit-secondary-color: #131b2e;
+  --copilot-kit-secondary-contrast-color: #e2e8f0;
+  --copilot-kit-primary-color: #6366f1;
+  --copilot-kit-contrast-color: #ffffff;
+  --copilot-kit-separator-color: rgba(255, 255, 255, 0.06);
+  --copilot-kit-input-background-color: #131b2e;
+  --copilot-kit-muted-color: #64748b;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.knowledge-chat .copilotKitChat {
+  height: 100%;
+}
+
+.knowledge-chat .copilotKitInput {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+}

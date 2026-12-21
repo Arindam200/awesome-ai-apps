@@ -1,0 +1,33 @@
+{
+  "id": "2026-12-14T08-00-21Z_stale-prs",
+  "routine": "stale-prs",
+  "trigger": {
+    "type": "schedule",
+    "value": "0 8 * * 1"
+  },
+  "started_at": "2026-12-14T08:00:21Z",
+  "duration_s": 57.0,
+  "result": "acted",
+  "summary": "2 PRs idle for 9+ days: commented the next step on each",
+  "details": "PR #33 is waiting on the author since Dec 4 (review asked for a test on the discount code). PR #36 is approved but has a merge conflict. Commented the next step on each. Closed nothing.",
+  "outputs": [
+    {
+      "kind": "pr_comment",
+      "title": "Comment on PR #33",
+      "url": "https://github.com/acme/web-shop/pull/33#issuecomment-1987"
+    },
+    {
+      "kind": "pr_comment",
+      "title": "Comment on PR #36",
+      "url": "https://github.com/acme/web-shop/pull/36#issuecomment-1988"
+    }
+  ],
+  "tokens": {
+    "input": 22900,
+    "cached": 0,
+    "output": 1050
+  },
+  "cost_usd": 0.0563,
+  "actions_run_url": "https://github.com/acme/web-shop/actions/runs/8970",
+  "error": null
+}

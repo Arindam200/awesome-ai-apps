@@ -133,7 +133,7 @@ Feel free to contribute by:
 
 ## 📄 License
 
-This project is part of the awesome-llm-apps collection.
+This project is part of the awesome-ai-apps collection.
 
 ## 🔗 Related Projects
 

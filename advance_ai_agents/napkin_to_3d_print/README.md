@@ -127,10 +127,12 @@ napkin_to_3d_print/
 The CadQuery code Kimi writes runs on your machine, so the app takes a few precautions:
 
 - It builds in a separate process with a 120 s timeout and an **empty environment**, so generated code never sees `NEBIUS_API_KEY`.
-- It refuses code that imports anything except `cadquery`, `math` and `numpy`, or that touches builtins like `open`/`exec`/`eval`, dunder attributes, or NumPy/CadQuery file I/O.
+- A static check refuses imports other than the top-level `cadquery`, `math` and `numpy` modules, builtins like `open`/`exec`/`eval`/`getattr` (called or not, and as attribute names), dunder names, private (`_`-prefixed) attributes, frame/generator/traceback introspection (`gi_frame`, `f_back`, `f_globals`...), `match` statements and `.format`/`.format_map` (which read attributes by name), names and attributes starting with `export`, `import`, `save`, `load`, `read`, `write` or `dump` (the CadQuery and NumPy file I/O methods), and the `cqgi`, `occ_impl`, `OCP` and `ctypeslib` modules.
+- At run time the code gets a reduced set of builtins whose `__import__` enforces the same rules, and it sees `cadquery`, `math` and `numpy` through proxies that refuse to hand out submodules other than `numpy.linalg`, `numpy.random`, `numpy.fft`, `numpy.polynomial` and `cadquery.selectors`.
+- **On macOS the build also runs under `sandbox-exec`**, an OS-level boundary with a deny-by-default profile: no network, no IPC to other apps or system services (mach, Apple Events, shared memory), no new processes, writes only inside the build's temporary directory, and no reading file contents under your home directory apart from the Python installation and `cad_runner.py`, so model code can't read `.env` or `~/.ssh`. Set `NAPKIN_OS_SANDBOX=0` to turn it off.
 - `.streamlit/config.toml` binds the server to `localhost`.
 
-That's a sensible guardrail for a **local demo, not a security sandbox**. Don't expose this app to other people as is. For a shared deployment, run `cad_runner.py` inside a real isolation boundary (a container or remote sandbox with no network and a read-only filesystem).
+Python can't be fully sandboxed from inside Python, so on **Linux and Windows the static check is the only layer**: run the app in a container there. On every system this is a **local demo**. Don't expose this app to other people as is. For a shared deployment, run `cad_runner.py` inside a real isolation boundary (a container or remote sandbox with no network and a read-only filesystem).
 
 ## 🤝 Contributing
 

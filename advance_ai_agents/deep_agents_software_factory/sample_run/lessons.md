@@ -1,0 +1,9 @@
+- Normalize and validate inputs before calculating; round monetary results to two decimals.
+- Use Decimal for money, never floats.
+- Normalize and trim user input before comparing or searching.
+- Normalize text before comparing; treat case and whitespace consistently.
+- Validate inputs at function boundaries, including zero and negative values.
+- Use Decimal, not float, for money; handle empty-cart edge cases explicitly.
+- Keep public function return types consistent with the codebase's established contract.
+- Normalize text before comparing; make lookups case-insensitive.
+- Test edge cases like empty inputs, not just typical scenarios.

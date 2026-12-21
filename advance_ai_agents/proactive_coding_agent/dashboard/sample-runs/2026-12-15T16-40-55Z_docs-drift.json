@@ -1,0 +1,22 @@
+{
+  "id": "2026-12-15T16-40-55Z_docs-drift",
+  "routine": "docs-drift",
+  "trigger": {
+    "type": "event",
+    "value": "push.main"
+  },
+  "started_at": "2026-12-15T16:40:55Z",
+  "duration_s": 28.3,
+  "result": "quiet",
+  "summary": "Push changed src/cart.ts; docs still match",
+  "details": "The push only refactored internal code in src/cart.ts. No CLI flags, environment variables or public names changed. Nothing to update.",
+  "outputs": [],
+  "tokens": {
+    "input": 9800,
+    "cached": 4000,
+    "output": 210
+  },
+  "cost_usd": 0.0145,
+  "actions_run_url": "https://github.com/acme/web-shop/actions/runs/8990",
+  "error": null
+}

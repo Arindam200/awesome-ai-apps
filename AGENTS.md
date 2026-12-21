@@ -2,6 +2,14 @@
 
 This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
 
+## Repository Identity (read first)
+
+This repository is **Awesome AI Apps** — GitHub: `Arindam200/awesome-ai-apps`.
+
+- It is NOT `awesome-llm-apps` (a different, unrelated repo owned by someone else) and NOT "Awesome ML Apps".
+- Always use `Arindam200/awesome-ai-apps` for clone URLs, issue/PR links, badges and any `gh` command. Never write `awesome-llm-apps` anywhere in this repo.
+- The local checkout folder may still be named `awesome-llm-apps`; ignore the folder name and trust `git remote -v` (`origin` = `Arindam200/awesome-ai-apps`).
+
 ## Repository Overview
 
 This is a comprehensive collection of practical LLM-powered application examples, tutorials, and recipes organized by complexity and use case. The repository contains 130+ example projects demonstrating various AI frameworks and patterns.

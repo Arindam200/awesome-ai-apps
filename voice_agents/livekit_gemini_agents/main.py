@@ -9,11 +9,12 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-REALTIME_MODEL = "gemini-3.1-flash-live-preview"
+REALTIME_MODEL = "gemini-3.8-live"
 VOICE = "Zephyr"
 
 INSTRUCTIONS = """You are a helpful voice assistant powered by Gemini.
-Be concise, friendly, and conversational."""
+Start every session by greeting the user in one short sentence and inviting them to ask you anything.
+After that, be concise, friendly, and conversational."""
 
 
 class VoiceAgent(Agent):
@@ -28,6 +29,7 @@ async def entrypoint(ctx: agents.JobContext):
         llm=google.realtime.RealtimeModel(
             model=REALTIME_MODEL,
             voice=VOICE,
+            api_version="v1alpha",  # the Gemini Live endpoint that accepts AI Studio keys today
         )
     )
 
@@ -35,6 +37,7 @@ async def entrypoint(ctx: agents.JobContext):
         room=ctx.room,
         agent=VoiceAgent(),
     )
+    await session.generate_reply()  # speak first: the greeting from INSTRUCTIONS
 
 if __name__ == "__main__":
     agents.cli.run_app(server)
