@@ -1,5 +1,6 @@
 import type { Quote } from "../contract/schemas";
 import { canTransition, type TicketReason, type TicketStatus } from "../domain/ticket";
+import { NotFoundError } from "../lib/errors";
 import type { Database } from "./connection";
 
 export interface TicketDraftRecord {
@@ -114,7 +115,7 @@ export class TicketRepository {
   require(draftId: string): TicketDraftRecord {
     const draft = this.get(draftId);
     if (!draft) {
-      throw new Error(`Unknown draft '${draftId}'`);
+      throw new NotFoundError(`Unknown draft '${draftId}'`);
     }
     return draft;
   }
@@ -153,7 +154,7 @@ export class TicketRepository {
     const draft = this.require(draftId);
     const next: TicketStatus = decision.approved ? "APPROVED" : "REJECTED";
     this.assertTransition(draft, next);
-    this.db
+    const result = this.db
       .prepare(
         `UPDATE ticket_drafts SET status = ?, decided_at = ?, decided_by = ?, decision_note = ?, body_md = ?
           WHERE draft_id = ? AND status = 'PENDING'`,
@@ -166,17 +167,37 @@ export class TicketRepository {
         decision.editedBody ?? draft.bodyMarkdown,
         draftId,
       );
+    // Zero rows means someone else decided in the meantime: report it instead of claiming success.
+    if (Number(result.changes) === 0) {
+      throw new InvalidTransitionError(`Draft ${draftId} was decided by someone else in the meantime`);
+    }
+    return this.require(draftId);
+  }
+
+  /**
+   * Hands a still-undecided draft over to a new run of the same week (its earlier run ended without a
+   * decision, e.g. it failed), so the new run's approval step can record the decision.
+   */
+  adopt(draftId: string, runId: string): TicketDraftRecord {
+    this.db
+      .prepare(
+        "UPDATE ticket_drafts SET run_id = ?, approval_id = NULL WHERE draft_id = ? AND status = 'PENDING'",
+      )
+      .run(runId, draftId);
     return this.require(draftId);
   }
 
   markPublished(draftId: string, url: string | null): TicketDraftRecord {
     const draft = this.require(draftId);
     this.assertTransition(draft, "PUBLISHED");
-    this.db
+    const result = this.db
       .prepare(
         "UPDATE ticket_drafts SET status = 'PUBLISHED', published_url = ? WHERE draft_id = ? AND status = 'APPROVED'",
       )
       .run(url, draftId);
+    if (Number(result.changes) === 0) {
+      throw new InvalidTransitionError(`Draft ${draftId} changed state while it was being published`);
+    }
     return this.require(draftId);
   }
 

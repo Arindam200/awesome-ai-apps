@@ -25,7 +25,8 @@ export interface RunView {
 }
 
 /**
- * The run to evaluate: the given one, or the latest offline or live run that got past triage. Live
+ * The run to evaluate: the given one, or the latest offline or live run that is paused or completed
+ * (a run still in progress has nothing final to grade). Live
  * runs can happen in a later week than the sample, which is fine: labels match items by their text.
  */
 export function pickRun(repos: Repositories, runId?: string): RunRecord {
@@ -34,7 +35,7 @@ export function pickRun(repos: Repositories, runId?: string): RunRecord {
   }
   const run = repos.runs
     .list()
-    .find((candidate) => candidate.mode !== "history" && candidate.status !== "failed");
+    .find((c) => c.mode !== "history" && (c.status === "paused" || c.status === "completed"));
   if (!run) {
     throw new Error("No finished or paused run yet. Run the pipeline first.");
   }

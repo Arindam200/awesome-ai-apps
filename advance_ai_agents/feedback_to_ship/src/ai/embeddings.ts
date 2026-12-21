@@ -87,29 +87,39 @@ export function createNebiusEmbedder(options: {
     }
   }
 
-  return {
-    async embed(texts: readonly string[]): Promise<number[][]> {
-      const keys = texts.map((text) => textFingerprint(text));
-      const cached = options.cache.getMany(keys);
-      const missing = [...new Set(keys.filter((key) => !cached.has(key)))];
-      const textByKey = new Map(keys.map((key, i) => [key, texts[i] as string]));
-      // Chunks are cached as they finish, so a failure later on doesn't lose (or re-pay for) earlier ones.
-      for (let start = 0; start < missing.length; start += CHUNK_SIZE) {
-        const chunkKeys = missing.slice(start, start + CHUNK_SIZE);
-        const vectors = await embedChunk(chunkKeys.map((key) => textByKey.get(key) as string));
-        vectors.forEach((vector, i) => {
-          const key = chunkKeys[i] as string;
-          options.cache.put(key, vector);
-          cached.set(key, vector);
-        });
-      }
-      return keys.map((key) => {
-        const vector = cached.get(key);
-        if (!vector) {
-          throw new Error("Embedding missing after fetch");
-        }
-        return vector;
+  async function embedNow(texts: readonly string[]): Promise<number[][]> {
+    const keys = texts.map((text) => textFingerprint(text));
+    const cached = options.cache.getMany(keys);
+    const missing = [...new Set(keys.filter((key) => !cached.has(key)))];
+    const textByKey = new Map(keys.map((key, i) => [key, texts[i] as string]));
+    // Chunks are cached as they finish, so a failure later on doesn't lose (or re-pay for) earlier ones.
+    for (let start = 0; start < missing.length; start += CHUNK_SIZE) {
+      const chunkKeys = missing.slice(start, start + CHUNK_SIZE);
+      const vectors = await embedChunk(chunkKeys.map((key) => textByKey.get(key) as string));
+      vectors.forEach((vector, i) => {
+        const key = chunkKeys[i] as string;
+        options.cache.put(key, vector);
+        cached.set(key, vector);
       });
+    }
+    return keys.map((key) => {
+      const vector = cached.get(key);
+      if (!vector) {
+        throw new Error("Embedding missing after fetch");
+      }
+      return vector;
+    });
+  }
+
+  // One embedding call at a time: the fallback flag above is shared, so overlapping calls could read
+  // each other's failure (or miss their own) and cache fallback vectors.
+  let queue: Promise<unknown> = Promise.resolve();
+
+  return {
+    embed(texts: readonly string[]): Promise<number[][]> {
+      const next = queue.then(() => embedNow(texts));
+      queue = next.catch(() => undefined);
+      return next;
     },
   };
 }

@@ -4,7 +4,12 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { collectWeek } from "../src/ingest/collect";
 import { CustomerDirectory } from "../src/ingest/customers";
-import { createDiscordConnector, type DiscordMessage, isUserFeedback } from "../src/ingest/discord";
+import {
+  createDiscordConnector,
+  type DiscordMessage,
+  isUserFeedback,
+  snowflakeAt,
+} from "../src/ingest/discord";
 import { mapEmailRow, parseEmailCsv } from "../src/ingest/email-csv";
 import {
   createGitHubConnector,
@@ -82,7 +87,7 @@ describe("GitHub", () => {
     assert.notEqual(githubSourceId("acme/tasks", 4), githubSourceId("sample/tickbento", 4));
   });
 
-  it("pages through issues, skips pull requests and other weeks", async () => {
+  it("pages newest first, skips pull requests and later weeks, and stops before the week starts", async () => {
     const issue = (number: number, created: string, extra: Record<string, unknown> = {}) => ({
       number,
       title: `Issue ${number}`,
@@ -94,13 +99,17 @@ describe("GitHub", () => {
       ...extra,
     });
     const pages: Record<string, Response> = {
-      first: Response.json([issue(1, "2026-12-14T10:00:00Z"), issue(2, "2026-12-01T10:00:00Z")], {
-        headers: { link: '<https://api.github.com/page2>; rel="next"' },
+      first: Response.json(
+        [
+          issue(9, "2026-12-22T10:00:00Z"),
+          issue(4, "2026-12-16T10:00:00Z"),
+          issue(3, "2026-12-15T10:00:00Z", { pull_request: {} }),
+        ],
+        { headers: { link: '<https://api.github.com/page2>; rel="next"' } },
+      ),
+      second: Response.json([issue(1, "2026-12-14T10:00:00Z"), issue(2, "2026-12-01T10:00:00Z")], {
+        headers: { link: '<https://api.github.com/page3>; rel="next"' },
       }),
-      second: Response.json([
-        issue(3, "2026-12-15T10:00:00Z", { pull_request: {} }),
-        issue(4, "2026-12-16T10:00:00Z"),
-      ]),
     };
     const requested: string[] = [];
     const fetchImpl = (async (url: string | URL | Request) => {
@@ -114,8 +123,28 @@ describe("GitHub", () => {
       items.map((i) => i.sourceId),
       ["acme.tasks.1", "acme.tasks.4"],
     );
-    assert.ok(requested[0]?.includes("labels=feedback"));
-    assert.equal(requested.length, 2);
+    assert.ok(requested[0]?.includes("labels=feedback") && requested[0].includes("direction=desc"));
+    assert.equal(requested.length, 2, "stops once it passes the start of the week");
+  });
+
+  it("refuses to report a partial week when the page limit is hit", async () => {
+    const fetchImpl = (async () =>
+      Response.json(
+        [
+          {
+            number: 5,
+            title: "t",
+            body: "b",
+            html_url: "https://github.com/a/b/issues/5",
+            created_at: "2026-12-20T10:00:00Z",
+            user: null,
+            labels: [],
+          },
+        ],
+        { headers: { link: '<https://api.github.com/next>; rel="next"' } },
+      )) as typeof fetch;
+    const connector = createGitHubConnector({ token: "t", repo: "acme/tasks", fetchImpl });
+    await assert.rejects(connector.fetchWeek("2026-W51"), /incomplete/);
   });
 });
 
@@ -137,7 +166,15 @@ describe("Discord", () => {
     assert.ok(!isUserFeedback(message({ content: "   " })));
   });
 
-  it("pages backwards and stops at the start of the week", async () => {
+  it("turns a moment into a snowflake that sorts like Discord ids", () => {
+    const earlier = BigInt(snowflakeAt(new Date("2026-12-14T00:00:00Z")));
+    const later = BigInt(snowflakeAt(new Date("2026-12-21T00:00:00Z")));
+    assert.ok(later > earlier);
+    assert.equal(snowflakeAt(new Date("2000-01-01T00:00:00Z")), "0");
+  });
+
+  it("starts at the end of the week and pages back past its start", async () => {
+    const weekEnd = snowflakeAt(new Date("2026-12-21T00:00:00Z"));
     const newer = Array.from({ length: 100 }, (_, i) =>
       message({ id: String(1000 - i), timestamp: `2026-12-1${i < 50 ? 6 : 5}T10:00:00Z` }),
     );
@@ -145,12 +182,14 @@ describe("Discord", () => {
       message({ id: "800", timestamp: "2026-12-14T09:00:00Z" }),
       message({ id: "799", timestamp: "2026-12-10T09:00:00Z" }),
     ];
+    const requested: string[] = [];
     const fetchImpl = (async (url: string | URL | Request) => {
       const value = String(url);
+      requested.push(value);
       if (!value.includes("/messages")) {
         return Response.json({ id: "42", guild_id: "7" });
       }
-      return Response.json(value.includes("before=") ? older : newer);
+      return Response.json(value.includes(`before=${weekEnd}`) ? newer : older);
     }) as typeof fetch;
 
     const connector = createDiscordConnector({ token: "t", channelId: "42", fetchImpl });
@@ -158,6 +197,21 @@ describe("Discord", () => {
     assert.equal(items.length, 101);
     assert.equal(items[0]?.sourceId, "800");
     assert.equal(items[0]?.url, "https://discord.com/channels/7/42/800");
+    assert.ok(requested[1]?.includes(`before=${weekEnd}`), "first page starts at the end of the week");
+  });
+
+  it("refuses to report a partial week when the page limit is hit", async () => {
+    let next = 10_000;
+    const fetchImpl = (async (url: string | URL | Request) => {
+      if (!String(url).includes("/messages")) {
+        return Response.json({ id: "42", guild_id: "7" });
+      }
+      return Response.json(
+        Array.from({ length: 100 }, () => message({ id: String(next--), timestamp: "2026-12-18T10:00:00Z" })),
+      );
+    }) as typeof fetch;
+    const connector = createDiscordConnector({ token: "t", channelId: "42", fetchImpl });
+    await assert.rejects(connector.fetchWeek("2026-W51"), /incomplete/);
   });
 });
 

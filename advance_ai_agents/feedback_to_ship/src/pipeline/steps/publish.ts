@@ -2,7 +2,8 @@ import type { PipelineContext } from "../context";
 
 export interface PublishOutcome {
   readonly draftId: string;
-  readonly status: "PUBLISHED" | "REJECTED";
+  /** What is stored after this step; an approved draft that a stale "no" reaches stays APPROVED. */
+  readonly status: "PUBLISHED" | "REJECTED" | "APPROVED";
   readonly url: string | null;
 }
 
@@ -15,6 +16,10 @@ export async function publishDraft(ctx: PipelineContext, draftId: string): Promi
   if (draft.status === "PUBLISHED") {
     return { draftId, status: "PUBLISHED", url: draft.publishedUrl };
   }
+  // The stored decision wins: a draft someone rejected is never published, whatever the workflow says.
+  if (draft.status === "REJECTED") {
+    return { draftId, status: "REJECTED", url: null };
+  }
   if (draft.status === "PENDING") {
     // The decision arrived through Omega directly (not the CLI or API): record it too.
     draft = ctx.repos.tickets.decide(draftId, { approved: true, by: "workflow" });
@@ -24,11 +29,13 @@ export async function publishDraft(ctx: PipelineContext, draftId: string): Promi
   return { draftId, status: "PUBLISHED", url: published.publishedUrl };
 }
 
-/** Runs after the approval step said no. */
+/** Runs after the approval step said no. An approved draft is left as it is. */
 export function rejectDraft(ctx: PipelineContext, draftId: string): PublishOutcome {
   const draft = ctx.repos.tickets.require(draftId);
   if (draft.status === "PENDING") {
     ctx.repos.tickets.decide(draftId, { approved: false, by: "workflow" });
+    return { draftId, status: "REJECTED", url: null };
   }
-  return { draftId, status: "REJECTED", url: null };
+  // Report what is actually stored rather than claiming a rejection that didn't happen.
+  return { draftId, status: draft.status, url: draft.publishedUrl };
 }

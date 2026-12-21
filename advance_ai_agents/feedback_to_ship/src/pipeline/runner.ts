@@ -12,10 +12,11 @@ import {
 } from "@future-agi/omega-core";
 import type { RunMode, RunRecord } from "../db/run-repo";
 import type { TicketDraftRecord } from "../db/ticket-repo";
-import { WeekIdSchema, weekOf } from "../domain/week";
+import { shiftWeek, WeekIdSchema, weekOf } from "../domain/week";
 import { collectWeek } from "../ingest/collect";
 import { CustomerDirectory } from "../ingest/customers";
 import { loadHistoryWeek } from "../ingest/history";
+import { RunConflictError } from "../lib/errors";
 import { log } from "../lib/logger";
 import type { PipelineContext } from "./context";
 import { modeSetup, type Services, sampleWeek } from "./setup";
@@ -24,9 +25,7 @@ import { pipelineTools, type WeeklyInput, weeklyWorkflow } from "./workflow";
 /** Items triaged at once; Token Factory handles this comfortably and it keeps the demo quick. */
 const MAX_CONCURRENCY = 4;
 
-export class RunConflictError extends Error {
-  override readonly name = "RunConflictError";
-}
+export { RunConflictError };
 
 export interface RunSummary {
   readonly run: RunRecord;
@@ -46,15 +45,26 @@ async function resolveWeek(services: Services, options: StartOptions): Promise<s
   if (options.mode === "history") {
     throw new Error("History runs need an explicit week");
   }
-  // Offline replays the sample's week; live processes the current week.
-  return options.mode === "offline" ? sampleWeek(services.paths) : weekOf(new Date());
+  // Offline replays the sample's week. Live processes the last full week (Monday to Sunday, UTC), so a
+  // Monday-morning run digests the whole previous week instead of a few hours of the new one.
+  return options.mode === "offline" ? sampleWeek(services.paths) : lastFullWeek();
 }
 
-/** Ingests one week and runs the full workflow on it. */
-export async function startRun(services: Services, options: StartOptions): Promise<RunSummary> {
+export function lastFullWeek(now = new Date()): string {
+  return shiftWeek(weekOf(now), -1);
+}
+
+/** A "running" run with no sign of life for this long is treated as crashed and may be resumed. */
+export const STALE_RUN_MS = 5 * 60_000;
+
+/**
+ * Resolves the week a run would process and refuses if that week already has an unfinished run (a
+ * second one would race the first for the same themes and drafts). Cheap: no ingest, no model calls,
+ * so the API can answer synchronously before starting the run in the background.
+ */
+export async function checkCanStart(services: Services, options: StartOptions): Promise<string> {
   const week = await resolveWeek(services, options);
   const active = services.repos.runs.latestForWeek(week);
-  // One unfinished run per week: a second one would race the first for the same themes and drafts.
   if (active && active.status !== "completed") {
     const next =
       active.status === "paused"
@@ -62,6 +72,31 @@ export async function startRun(services: Services, options: StartOptions): Promi
         : `Resume it with: npm run cli -- resume ${active.runId}`;
     throw new RunConflictError(`Run ${active.runId} for ${week} is ${active.status}. ${next}`);
   }
+  return week;
+}
+
+/** Refuses to resume a run that doesn't exist, already completed, or has no saved progress. */
+export function checkCanResume(services: Services, runId: string, now = new Date()): void {
+  const run = services.repos.runs.require(runId);
+  if (run.status === "completed") {
+    throw new RunConflictError(`Run ${runId} already completed`);
+  }
+  // A run still marked "running" may be alive in another process; resuming it would run it twice.
+  const idleMs = now.getTime() - services.repos.runs.lastActivity(runId).getTime();
+  if (run.status === "running" && idleMs < STALE_RUN_MS) {
+    const wait = Math.ceil((STALE_RUN_MS - idleMs) / 60_000);
+    throw new RunConflictError(
+      `Run ${runId} looks active (last activity ${Math.round(idleMs / 1000)}s ago). If its process crashed, resume again in about ${wait} min.`,
+    );
+  }
+  if (!services.repos.runs.loadProgress(runId)) {
+    throw new RunConflictError(`Run ${runId} has no saved progress to resume from`);
+  }
+}
+
+/** Ingests one week and runs the full workflow on it. */
+export async function startRun(services: Services, options: StartOptions): Promise<RunSummary> {
+  const week = await checkCanStart(services, options);
 
   const setup = modeSetup(options.mode, services.paths);
   const directory = await CustomerDirectory.fromFileIfExists(services.paths.customers);
@@ -98,13 +133,10 @@ export async function startRun(services: Services, options: StartOptions): Promi
 
 /** Continues a crashed, failed or paused run from its last checkpoint. */
 export async function resumeRun(services: Services, runId: string, options: { crashAfter?: number } = {}) {
-  const run = services.repos.runs.require(runId);
-  if (run.status === "completed") {
-    throw new RunConflictError(`Run ${runId} already completed`);
-  }
+  checkCanResume(services, runId);
   const progress = services.repos.runs.loadProgress(runId);
   if (!progress) {
-    throw new Error(`Run ${runId} has no saved progress to resume from`);
+    throw new RunConflictError(`Run ${runId} has no saved progress to resume from`);
   }
   services.repos.runs.setStatus(runId, "running");
   log.info("Run resumed", { runId, fromCheckpoint: progress.checkpoint !== null });

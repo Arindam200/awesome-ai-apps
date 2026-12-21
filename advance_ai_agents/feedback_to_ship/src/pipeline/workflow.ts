@@ -33,49 +33,54 @@ const json = (value: unknown): JsonValue => JSON.parse(JSON.stringify(value)) as
 
 /** The pipeline steps as Omega tools, bound to one run's context. No model ever chooses these tools: the graph calls them. */
 export function pipelineTools(ctx: PipelineContext): ToolDefinition[] {
+  // Every step records a heartbeat, so another process can tell this run is alive and won't resume it.
+  const beat = <T>(work: () => T): T => {
+    ctx.repos.runs.heartbeat(ctx.runId);
+    return work();
+  };
   const noInput = { type: "object", properties: {}, additionalProperties: false } as const;
   return [
     tool({
       name: "triage_item",
       description: "Classify one feedback item and verify its quote.",
       inputSchema: { itemId: "string" },
-      execute: async ({ itemId }: { itemId: string }) => json(await triageItem(ctx, itemId)),
+      execute: async ({ itemId }: { itemId: string }) => json(await beat(() => triageItem(ctx, itemId))),
     }),
     tool({
       name: "assign_themes",
       description: "Group this week's triaged items into themes.",
       inputSchema: noInput,
-      execute: async () => json(await assignThemes(ctx)),
+      execute: async () => json(await beat(() => assignThemes(ctx))),
     }),
     tool({
       name: "compute_trends",
       description: "Compare each theme with earlier weeks.",
       inputSchema: noInput,
-      execute: () => json(computeTrends(ctx)),
+      execute: () => json(beat(() => computeTrends(ctx))),
     }),
     tool({
       name: "ground_themes",
       description: "Check themes against open issues and docs.",
       inputSchema: noInput,
-      execute: async () => json(await groundThemes(ctx)),
+      execute: async () => json(await beat(() => groundThemes(ctx))),
     }),
     tool({
       name: "draft_tickets",
       description: "Draft tickets for P0 themes and new spikes.",
       inputSchema: noInput,
-      execute: () => json(createDrafts(ctx)),
+      execute: async () => json(await beat(() => createDrafts(ctx))),
     }),
     tool({
       name: "publish_ticket",
       description: "Publish an approved ticket draft.",
       inputSchema: { draftId: "string" },
-      execute: async ({ draftId }: { draftId: string }) => json(await publishDraft(ctx, draftId)),
+      execute: async ({ draftId }: { draftId: string }) => json(await beat(() => publishDraft(ctx, draftId))),
     }),
     tool({
       name: "reject_ticket",
       description: "Record a rejected ticket draft.",
       inputSchema: { draftId: "string" },
-      execute: ({ draftId }: { draftId: string }) => json(rejectDraft(ctx, draftId)),
+      execute: ({ draftId }: { draftId: string }) => json(beat(() => rejectDraft(ctx, draftId))),
     }),
   ];
 }

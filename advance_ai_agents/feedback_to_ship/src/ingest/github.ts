@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isInWeek, type WeekId, weekRange } from "../domain/week";
+import { type WeekId, weekRange } from "../domain/week";
 import { requestJson } from "../lib/http";
 import type { FeedbackConnector, RawFeedback } from "./types";
 
@@ -118,35 +118,44 @@ export function createGitHubConnector(options: GitHubConnectorOptions): Feedback
     source: "github",
     name: `GitHub ${options.repo}`,
     async fetchWeek(week: WeekId): Promise<RawFeedback[]> {
-      const { start } = weekRange(week);
+      const { start, end } = weekRange(week);
+      // Newest first, so paging can stop as soon as it passes the start of the week. `since` (last
+      // update) only trims issues that can't be in range; the creation date decides membership.
       const params = new URLSearchParams({
         labels: label,
         state: "all",
-        // `since` filters on last update, which is never earlier than creation; exact filtering follows.
         since: start.toISOString(),
         sort: "created",
-        direction: "asc",
+        direction: "desc",
         per_page: String(PAGE_SIZE),
       });
       let url: string | null = `${repoApiUrl(options.repo)}/issues?${params}`;
       const items: RawFeedback[] = [];
-      for (let page = 0; url && page < MAX_PAGES; page++) {
+      let passedStart = false;
+      for (let page = 0; url && !passedStart && page < MAX_PAGES; page++) {
         const response: { data: unknown; headers: Headers } = await requestJson<unknown>(url, {
           headers: githubHeaders(options.token),
           fetchImpl: options.fetchImpl,
         });
-        const issues = z.array(GitHubIssueSchema).parse(response.data);
-        for (const issue of issues) {
-          if (issue.pull_request !== undefined) {
-            continue;
+        for (const issue of z.array(GitHubIssueSchema).parse(response.data)) {
+          const created = new Date(issue.created_at);
+          if (created < start) {
+            passedStart = true;
+            break;
           }
-          if (isInWeek(new Date(issue.created_at), week)) {
+          if (created < end && issue.pull_request === undefined) {
             items.push(mapGitHubIssue(issue, options.repo));
           }
         }
         url = nextPageUrl(response.headers.get("link"));
       }
-      return items;
+      if (url && !passedStart) {
+        // Never report a partial week as a complete one.
+        throw new Error(
+          `GitHub feedback for ${week} is incomplete: stopped after ${MAX_PAGES} pages of issues`,
+        );
+      }
+      return items.reverse();
     },
   };
 }

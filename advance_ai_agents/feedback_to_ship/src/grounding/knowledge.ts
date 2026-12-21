@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { GitHubIssueSchema, githubHeaders, nextPageUrl, repoApiUrl } from "../ingest/github";
 import { HttpError, requestJson } from "../lib/http";
+import { log } from "../lib/logger";
 import { TOOL_LABEL } from "../tickets/render";
 
 /** Something that may already cover a theme: an open issue or a section of the docs. */
@@ -134,6 +135,13 @@ export function createGitHubKnowledge(options: {
         const issues = z.array(GitHubIssueSchema).parse(response.data);
         entries.push(...issues.filter((i) => isTrackedIssue(i, options.feedbackLabel)).map(issueEntry));
         url = nextPageUrl(response.headers.get("link"));
+      }
+      if (url) {
+        // Grounding still runs, but say plainly that later issues were not checked.
+        log.warn("Open issues truncated for grounding; later issues were not checked", {
+          repo: options.repo,
+          pages: MAX_PAGES,
+        });
       }
 
       const docsUrl = `${repoApiUrl(options.repo)}/contents/${options.docsPath.split("/").map(encodeURIComponent).join("/")}`;

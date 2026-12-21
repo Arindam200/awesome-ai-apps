@@ -1,6 +1,6 @@
 import type { Quote, RadarTheme } from "../contract/schemas";
 import type { TicketReason } from "../domain/ticket";
-import { blockquote, inline } from "./markdown";
+import { blockquote, inline, linkUrl } from "./markdown";
 
 /** Label added to every issue this tool publishes, so its own tickets are never read back as feedback. */
 export const TOOL_LABEL = "feedback-to-ship";
@@ -51,7 +51,7 @@ function sourceSummary(sources: TicketInput["theme"]["sources"]): string {
 }
 
 function quoteBlock(quote: Quote): string {
-  const origin = quote.url ? `[${quote.source}](${quote.url})` : quote.source;
+  const origin = quote.url ? `[${quote.source}](${linkUrl(quote.url)})` : quote.source;
   return `${blockquote(quote.text)}\n\n<sub>${origin} · ${quote.tier} plan · ${quote.createdAt.slice(0, 10)}</sub>`;
 }
 

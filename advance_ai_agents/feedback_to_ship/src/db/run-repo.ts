@@ -1,4 +1,5 @@
 import type { SourceReport } from "../ingest/collect";
+import { NotFoundError, RunConflictError } from "../lib/errors";
 import type { Database } from "./connection";
 
 export type RunStatus = "running" | "paused" | "completed" | "failed";
@@ -71,20 +72,22 @@ export class RunRepository {
     sources: readonly SourceReport[];
     now?: Date;
   }): RunRecord {
-    this.db
-      .prepare(
-        `INSERT INTO runs (run_id, week, mode, create_drafts, status, started_at, items_total, sources_json)
+    guardActiveRun(run.week, () =>
+      this.db
+        .prepare(
+          `INSERT INTO runs (run_id, week, mode, create_drafts, status, started_at, items_total, sources_json)
          VALUES (?, ?, ?, ?, 'running', ?, ?, ?)`,
-      )
-      .run(
-        run.runId,
-        run.week,
-        run.mode,
-        run.createDrafts ? 1 : 0,
-        (run.now ?? new Date()).toISOString(),
-        run.itemsTotal,
-        JSON.stringify(run.sources),
-      );
+        )
+        .run(
+          run.runId,
+          run.week,
+          run.mode,
+          run.createDrafts ? 1 : 0,
+          (run.now ?? new Date()).toISOString(),
+          run.itemsTotal,
+          JSON.stringify(run.sources),
+        ),
+    );
     return this.require(run.runId);
   }
 
@@ -98,7 +101,7 @@ export class RunRepository {
   require(runId: string): RunRecord {
     const run = this.get(runId);
     if (!run) {
-      throw new Error(`Unknown run '${runId}'`);
+      throw new NotFoundError(`Unknown run '${runId}'`);
     }
     return run;
   }
@@ -119,9 +122,34 @@ export class RunRepository {
   setStatus(runId: string, status: RunStatus, details: { error?: string | null; now?: Date } = {}): void {
     const finishedAt =
       status === "completed" || status === "failed" ? (details.now ?? new Date()).toISOString() : null;
-    this.db
-      .prepare("UPDATE runs SET status = ?, finished_at = ?, error = ? WHERE run_id = ?")
-      .run(status, finishedAt, details.error ?? null, runId);
+    const week = this.require(runId).week;
+    guardActiveRun(week, () =>
+      this.db
+        .prepare("UPDATE runs SET status = ?, finished_at = ?, error = ? WHERE run_id = ?")
+        .run(status, finishedAt, details.error ?? null, runId),
+    );
+  }
+
+  /** Records that the run's process is alive; called as the workflow makes progress. */
+  heartbeat(runId: string, now = new Date()): void {
+    this.db.prepare("UPDATE runs SET heartbeat_at = ? WHERE run_id = ?").run(now.toISOString(), runId);
+  }
+
+  /** The latest sign that a run's process was working on it: heartbeat, checkpoint or start. */
+  lastActivity(runId: string): Date {
+    const row = this.db
+      .prepare(
+        `SELECT r.started_at, r.heartbeat_at, p.updated_at
+           FROM runs r LEFT JOIN run_progress p ON p.run_id = r.run_id WHERE r.run_id = ?`,
+      )
+      .get(runId) as
+      | { started_at: string; heartbeat_at: string | null; updated_at: string | null }
+      | undefined;
+    if (!row) {
+      throw new NotFoundError(`Unknown run '${runId}'`);
+    }
+    const times = [row.started_at, row.heartbeat_at, row.updated_at].filter((t): t is string => Boolean(t));
+    return new Date(Math.max(...times.map((t) => Date.parse(t))));
   }
 
   setTraceId(runId: string, traceId: string): void {
@@ -164,5 +192,20 @@ export class RunRepository {
       input: JSON.parse(row.input_json),
       checkpoint: row.checkpoint_json === null ? null : JSON.parse(row.checkpoint_json),
     };
+  }
+}
+
+/** Turns the database's one-active-run-per-week constraint into a readable conflict. */
+function guardActiveRun(week: string, write: () => unknown): void {
+  try {
+    write();
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("idx_runs_one_active_per_week")) {
+      throw new RunConflictError(`Another run for ${week} is already running or waiting for approval`);
+    }
+    if (error instanceof Error && /UNIQUE constraint failed: runs\.week/.test(error.message)) {
+      throw new RunConflictError(`Another run for ${week} is already running or waiting for approval`);
+    }
+    throw error;
   }
 }

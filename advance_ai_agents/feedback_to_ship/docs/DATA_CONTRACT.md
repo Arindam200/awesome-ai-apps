@@ -107,22 +107,46 @@ Render `text` as plain text, never as HTML.
 
 ---
 
-## Actions (local API)
+## Local API
 
-The backend will serve the same JSON and accept actions over a small local API. Until it exists,
-read the files in `samples/`.
+Start it with `npm run serve` (in the project root, not `dashboard/`). It listens on
+**`http://127.0.0.1:8787/api`** and allows browser calls from `http://localhost:5173` (Vite's default).
+Change these with `API_PORT` and `DASHBOARD_ORIGIN` in `.env`. Until the API is running, read the
+files in `samples/`: the GET responses have exactly the same shape.
 
-| Method | Path | Body | Does |
+| Method | Path | Body | Response |
 |---|---|---|---|
+| GET | `/api/health` | | `{ ok, contractVersion }` |
 | GET | `/api/runs` | | `runs.json` |
-| GET | `/api/radar?week=2026-W51` | | `radar.json` for a week (latest when omitted) |
+| GET | `/api/radar?week=2026-W51` | | `radar.json` for a week (latest when omitted); 404 before the first run |
 | GET | `/api/approvals` | | `approvals.json` |
-| GET | `/api/evals` | | `evals.json` |
-| POST | `/api/run` | `{ "week"?: "2026-W51", "crashAfter"?: 12 }` | Starts a run; `crashAfter` stops it mid-batch for the resume demo |
-| POST | `/api/resume` | `{ "runId": "..." }` | Resumes a crashed or paused run |
-| POST | `/api/approvals/:draftId` | `{ "decision": "approve" \| "reject", "editedBody"?: "..." }` | Approves (publishes) or rejects a draft |
+| GET | `/api/evals` | | `evals.json` (empty `checks` until evals have run) |
+| GET | `/api/jobs/current` | | `{ busy, current: { kind, startedAt } \| null, last: { kind, finishedAt, ok, runId, error } \| null }` |
+| POST | `/api/run` | `{ "live"?: false, "week"?: "2026-W51", "crashAfter"?: 12 }` | **202** `{ accepted, week }`; the run continues in the background |
+| POST | `/api/resume` | `{ "runId": "..." }` | **202** `{ accepted, runId }`; continues in the background |
+| POST | `/api/approvals/:draftId` | `{ "decision": "approve" \| "reject", "note"?, "editedBody"?, "by"? }` | `{ draft: { draftId, status, publishedUrl }, runStatus }` after a few seconds |
+| POST | `/api/evals` | `{ "runId"?: "..." }` | `evals.json`, freshly computed |
 
-Poll the GET endpoints every few seconds while a run is `running`; there is no live streaming.
+**Actions must be JSON:** every `POST` needs `Content-Type: application/json` (send `{}` when there is no
+body). This, plus the `Origin` check, stops other websites from triggering runs on your machine.
+
+**Long jobs:** `run` and `resume` take a minute or two. After the 202, poll `GET /api/jobs/current`
+(and `GET /api/runs` for progress) every 2-3 seconds until `busy` is false, then check `last.ok` and
+`last.error`. Only one job runs at a time.
+
+**Errors** are always JSON: `{ "error": "message to show the user", "code": "..." }`
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | `invalid_request` | Bad body or query |
+| 400 | `not_configured` | e.g. `live: true` without GitHub settings in `.env` |
+| 403 | `forbidden_origin` | The browser's `Origin` isn't in `DASHBOARD_ORIGIN` |
+| 415 | `unsupported_media_type` | A `POST` without `Content-Type: application/json` |
+| 404 | `not_found` | Unknown draft, run or route |
+| 409 | `busy` | Another job is running; try again shortly |
+| 409 | `conflict` | e.g. that week's run is still waiting for approval, or the draft was already decided |
+
+Show `error` as is; it is written for people.
 
 ## Note on the samples
 

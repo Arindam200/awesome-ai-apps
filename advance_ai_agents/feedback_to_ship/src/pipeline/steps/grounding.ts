@@ -114,7 +114,12 @@ export async function groundThemes(ctx: PipelineContext): Promise<GroundingResul
 }
 
 async function judge(ctx: PipelineContext, reports: string, entry: KnowledgeEntry): Promise<boolean> {
-  const existing = tagged("existing", `${entry.kind}: ${entry.title}\n\n${entry.context}`);
+  // The matching section is always included: a long doc's context is cut, and the answer may be past the cut.
+  const body =
+    entry.kind === "doc"
+      ? `Matching section:\n${entry.text}\n\nFull document (may be cut):\n${entry.context}`
+      : entry.context;
+  const existing = tagged("existing", `${entry.kind}: ${entry.title}\n\n${body}`);
   const input = `${tagged("reports", reports)}\n${existing}`;
   const reply = await ctx.models.runJson("grounding-judge", input, JudgementSchema);
   ctx.repos.runs.addTokens(ctx.runId, reply.usage.inputTokens, reply.usage.outputTokens);

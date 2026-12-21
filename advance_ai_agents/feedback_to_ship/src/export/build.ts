@@ -103,9 +103,10 @@ function toTheme(
 
 /** The radar for one week; the latest processed week when none is given. Null before any run. */
 export function buildRadarFile(repos: Repositories, week?: string, now = new Date()): RadarFile | null {
+  // Only weeks whose run reached the trend step; a run still in progress would show half a week.
   const processed = repos.runs
     .list()
-    .filter((run) => run.status !== "failed")
+    .filter((run) => run.status === "paused" || run.status === "completed")
     .map((run) => run.week);
   const target = week ?? [...new Set(processed)].sort(compareWeeks).at(-1);
   if (!target) {

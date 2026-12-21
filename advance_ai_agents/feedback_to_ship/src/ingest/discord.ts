@@ -63,6 +63,14 @@ export function mapDiscordMessage(message: DiscordMessage, location: DiscordLoca
   };
 }
 
+const DISCORD_EPOCH_MS = 1_420_070_400_000n;
+
+/** The smallest Discord message id at a moment in time; `before` it means "older than that moment". */
+export function snowflakeAt(date: Date): string {
+  const ms = BigInt(Math.max(date.getTime(), Number(DISCORD_EPOCH_MS)));
+  return ((ms - DISCORD_EPOCH_MS) << 22n).toString();
+}
+
 export interface DiscordConnectorOptions {
   readonly token: string;
   readonly channelId: string;
@@ -83,14 +91,13 @@ export function createDiscordConnector(options: DiscordConnectorOptions): Feedba
       );
       const location: DiscordLocation = { guildId: channel.guild_id ?? null, channelId: options.channelId };
 
-      // Messages come newest first; page backwards until we pass the start of the week.
+      // Messages come newest first. Start right at the end of the week (a snowflake for that instant),
+      // so newer traffic never uses up the page budget, then page back until we pass its start.
       const items: RawFeedback[] = [];
-      let before: string | null = null;
+      let before = snowflakeAt(end);
+      let complete = false;
       for (let page = 0; page < MAX_PAGES; page++) {
-        const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
-        if (before) {
-          params.set("before", before);
-        }
+        const params = new URLSearchParams({ limit: String(PAGE_SIZE), before });
         const url = `${API_ROOT}/channels/${options.channelId}/messages?${params}`;
         const messages = z.array(DiscordMessageSchema).parse((await get<unknown>(url)).data);
         for (const message of messages) {
@@ -101,9 +108,15 @@ export function createDiscordConnector(options: DiscordConnectorOptions): Feedba
         }
         const oldest = messages.at(-1);
         if (!oldest || messages.length < PAGE_SIZE || new Date(oldest.timestamp) < start) {
+          complete = true;
           break;
         }
         before = oldest.id;
+      }
+      if (!complete) {
+        throw new Error(
+          `Discord feedback for ${week} is incomplete: stopped after ${MAX_PAGES} pages of messages`,
+        );
       }
       return items.reverse();
     },

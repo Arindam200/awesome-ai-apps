@@ -7,10 +7,11 @@ import {
 import { z } from "zod";
 import { createNebiusEmbedder, type TextEmbedder } from "../ai/embeddings";
 import { createModelClient, type ModelClient } from "../ai/models";
-import { type GitHubEnv, loadDiscordEnv, loadGitHubEnv, loadModelEnv } from "../config/env";
+import { ConfigError, type GitHubEnv, loadDiscordEnv, loadGitHubEnv, loadModelEnv } from "../config/env";
 import { type Database, openDatabase } from "../db/connection";
 import { EmbeddingCache } from "../db/embedding-cache";
 import type { RunMode } from "../db/run-repo";
+import { SettingsRepository } from "../db/settings-repo";
 import { weekOf } from "../domain/week";
 import { createGitHubKnowledge, createOfflineKnowledge, type KnowledgeSource } from "../grounding/knowledge";
 import { createDiscordConnector } from "../ingest/discord";
@@ -18,6 +19,7 @@ import { createEmailCsvConnector } from "../ingest/email-csv";
 import { createGitHubConnector, DEFAULT_FEEDBACK_LABEL } from "../ingest/github";
 import { createOfflineDiscordConnector, createOfflineGitHubConnector } from "../ingest/offline";
 import type { FeedbackConnector } from "../ingest/types";
+import { log } from "../lib/logger";
 import { createGitHubPublisher } from "../publishers/github";
 import { createLocalPublisher } from "../publishers/local";
 import type { Publisher } from "../publishers/types";
@@ -32,6 +34,8 @@ export interface AppPaths {
   readonly historyDir: string;
   readonly customers: string;
   readonly emailCsv: string;
+  /** Live mode reads email only from a file you configured, never from the bundled demo export. */
+  readonly emailCsvConfigured: boolean;
   readonly sampleGitHub: string;
   readonly sampleDiscord: string;
   readonly sampleOpenIssues: string;
@@ -49,11 +53,37 @@ export function defaultPaths(root = join(import.meta.dirname, "..", "..")): AppP
     historyDir: join(dataDir, "history"),
     customers: process.env.CUSTOMERS_CSV_PATH ?? join(dataDir, "customers.csv"),
     emailCsv: process.env.EMAIL_CSV_PATH ?? join(dataDir, "support-email.csv"),
+    emailCsvConfigured: Boolean(process.env.EMAIL_CSV_PATH?.trim()),
     sampleGitHub: join(dataDir, "live-week", "github-issues.json"),
     sampleDiscord: join(dataDir, "live-week", "discord-messages.json"),
     sampleOpenIssues: join(dataDir, "live-week", "open-issues.json"),
     sampleDocsDir: join(dataDir, "demo-repo", "docs"),
   };
+}
+
+/**
+ * Theme centroids are stored as vectors of one embedding model. Mixing models in one database would
+ * compare vectors from different spaces (or of different lengths), so a change of model is refused.
+ */
+export function assertEmbeddingModel(settings: SettingsRepository, model: string, hasThemes = false): void {
+  const stored = settings.get("embedding_model");
+  if (stored === null) {
+    if (hasThemes) {
+      // A database from before this check: its model was never recorded, so the current one is assumed.
+      log.warn(
+        "Recording the embedding model for existing themes; start a new database if they used another model",
+        {
+          model,
+        },
+      );
+    }
+    settings.set("embedding_model", model);
+  } else if (stored !== model) {
+    throw new ConfigError(
+      `This database was built with embedding model "${stored}", but EMBEDDING_MODEL is "${model}". ` +
+        "Switch back, or point FEEDBACK_DB_PATH at a new database file to start fresh with the new model.",
+    );
+  }
 }
 
 /** Long-lived services shared by every run in this process. */
@@ -70,7 +100,16 @@ export interface Services {
 
 export async function openServices(paths = defaultPaths()): Promise<Services> {
   const env = loadModelEnv();
+  // Omega names the Future AGI project after each agent unless told otherwise; keep every run together.
+  process.env.FI_PROJECT_NAME ??= "feedback-to-ship";
   const db = openDatabase(paths.database);
+  try {
+    const hasThemes = db.prepare("SELECT 1 FROM themes LIMIT 1").get() !== undefined;
+    assertEmbeddingModel(new SettingsRepository(db), env.EMBEDDING_MODEL, hasThemes);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
   const journal = await SqliteOmegaDurableTaskJournalStore.open(paths.omegaDatabase);
   return {
     paths,
@@ -115,8 +154,10 @@ function liveSetup(paths: AppPaths, github: GitHubEnv): ModeSetup {
       repo: github.GITHUB_REPO,
       label: github.GITHUB_FEEDBACK_LABEL,
     }),
-    createEmailCsvConnector(paths.emailCsv),
   ];
+  if (paths.emailCsvConfigured) {
+    connectors.push(createEmailCsvConnector(paths.emailCsv));
+  }
   // Discord is optional in live mode: without its settings the run reads GitHub and email only.
   if (process.env.DISCORD_BOT_TOKEN || process.env.DISCORD_CHANNEL_ID) {
     const discord = loadDiscordEnv();

@@ -61,10 +61,17 @@ export function reportersInWeek(repos: Repositories, themeId: string, week: stri
   return themeWeekStats(repos, themeId, week).reporters;
 }
 
-/** Weeks with stored feedback before `week`, most recent first. */
+/** Fully processed weeks before `week`, most recent first. */
 export function earlierWeeks(repos: Repositories, week: string, limit: number): string[] {
-  return repos.feedback
-    .listWeeks()
+  // Only weeks whose run got past the trend step count: a week that was imported but crashed before
+  // theming would look like "zero reports" and drag the baseline down into false spikes.
+  const processed = new Set(
+    repos.runs
+      .list()
+      .filter((run) => run.status === "completed" || run.status === "paused")
+      .map((run) => run.week),
+  );
+  return [...processed]
     .filter((candidate) => compareWeeks(candidate, week) < 0)
     .sort((a, b) => compareWeeks(b, a))
     .slice(0, limit);

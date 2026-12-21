@@ -117,4 +117,32 @@ export const MIGRATIONS: readonly string[] = [
     UNIQUE (theme_id, week)
   );
   `,
+  `
+  -- Settings the database was built with (e.g. the embedding model behind every stored vector).
+  CREATE TABLE settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
+  -- Last sign of life from a run's process, so a stale "running" run can be told from a live one.
+  ALTER TABLE runs ADD COLUMN heartbeat_at TEXT;
+
+  -- Older databases could hold two unfinished runs for one week; keep the newest and retire the rest,
+  -- so the unique index below can always be created.
+  UPDATE runs
+     SET status = 'failed',
+         error = COALESCE(error, 'Superseded by a newer run for the same week'),
+         finished_at = COALESCE(finished_at, started_at)
+   WHERE run_id IN (
+     SELECT run_id FROM (
+       SELECT run_id,
+              ROW_NUMBER() OVER (PARTITION BY week ORDER BY started_at DESC, run_id DESC) AS position
+         FROM runs
+        WHERE status IN ('running', 'paused')
+     ) WHERE position > 1
+   );
+
+  -- At most one unfinished run per week, enforced by the database itself (CLI and API alike).
+  CREATE UNIQUE INDEX idx_runs_one_active_per_week ON runs (week) WHERE status IN ('running', 'paused');
+  `,
 ];

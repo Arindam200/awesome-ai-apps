@@ -15,6 +15,13 @@ export interface CommandOptions {
 
 const print = (text: string) => process.stdout.write(`${text}\n`);
 
+/** A failed run must fail the command too, so cron jobs and scripts notice. Paused is not a failure. */
+function exitStatusFor(summary: { run: { status: string } }): void {
+  if (summary.run.status === "failed") {
+    process.exitCode = 1;
+  }
+}
+
 async function exportAndReport(services: Services): Promise<void> {
   const written = await exportAll(services.repos, services.paths.outDir);
   print(`\nDashboard data updated: ${written.map((name) => `out/${name}`).join(", ")}`);
@@ -31,6 +38,7 @@ export async function seedHistory(services: Services): Promise<void> {
     }
     const summary = await startRun(services, { mode: "history", week });
     print(formatRun(summary.run));
+    exitStatusFor(summary);
   }
   await exportAndReport(services);
 }
@@ -46,12 +54,14 @@ export async function run(services: Services, options: CommandOptions): Promise<
     print(`\nResume with:  npm run cli -- resume ${summary.run.runId}`);
   }
   await exportAndReport(services);
+  exitStatusFor(summary);
 }
 
 export async function resume(services: Services, runId: string, options: CommandOptions): Promise<void> {
   const summary = await resumeRun(services, runId, { crashAfter: options.crashAfter });
   print(formatSummary(summary));
   await exportAndReport(services);
+  exitStatusFor(summary);
 }
 
 export async function decide(
@@ -72,6 +82,7 @@ export async function decide(
   print("");
   print(formatSummary(summary));
   await exportAndReport(services);
+  exitStatusFor(summary);
 }
 
 export function show(services: Services, draftId: string): void {

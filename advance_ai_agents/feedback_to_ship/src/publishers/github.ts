@@ -1,15 +1,20 @@
 import { z } from "zod";
 import { githubHeaders, nextPageUrl, repoApiUrl } from "../ingest/github";
 import { requestJson } from "../lib/http";
+import { log } from "../lib/logger";
 import { TOOL_LABEL } from "../tickets/render";
 import { draftMarker, type Publisher } from "./types";
 
-const CreatedIssueSchema = z.object({ html_url: z.url() });
+const CreatedIssueSchema = z.object({
+  html_url: z.url(),
+  labels: z.array(z.union([z.string(), z.object({ name: z.string().optional() })])).default([]),
+});
 const ExistingIssueSchema = z.object({ html_url: z.url(), body: z.string().nullable() });
+/** Pages scanned per lookup pass (100 issues each). */
 const MAX_PAGES = 10;
 
 /**
- * Publishes approved drafts as GitHub issues. Before creating one it looks for an issue carrying the
+ * Publishes approved drafts as GitHub issues. Before creating one it looks through recent issues for the
  * draft's hidden marker, so a crash between "created" and "saved" can never produce a duplicate.
  */
 export function createGitHubPublisher(options: {
@@ -20,8 +25,11 @@ export function createGitHubPublisher(options: {
   const headers = githubHeaders(options.token);
   const base = repoApiUrl(options.repo);
 
-  async function findExisting(marker: string): Promise<string | null> {
-    const params = new URLSearchParams({ labels: TOOL_LABEL, state: "all", per_page: "100" });
+  /** Scans issue pages for the marker. `complete` is false when the page limit stopped the scan early. */
+  async function scan(
+    params: URLSearchParams,
+    marker: string,
+  ): Promise<{ url: string | null; complete: boolean }> {
     let url: string | null = `${base}/issues?${params}`;
     for (let page = 0; url && page < MAX_PAGES; page++) {
       const response: { data: unknown; headers: Headers } = await requestJson<unknown>(url, {
@@ -33,11 +41,33 @@ export function createGitHubPublisher(options: {
         .parse(response.data)
         .find((issue) => issue.body?.includes(marker));
       if (match) {
-        return match.html_url;
+        return { url: match.html_url, complete: true };
       }
       url = nextPageUrl(response.headers.get("link"));
     }
-    return null;
+    return { url: null, complete: url === null };
+  }
+
+  /**
+   * Finds a ticket already published for this draft, in two passes:
+   * 1. Every issue with this tool's label. There are few, so the scan must be complete; if it isn't,
+   *    publishing is refused rather than risk a duplicate.
+   * 2. The newest issues without a label filter, for the rare ticket GitHub created without its labels
+   *    (a token without push access; publish() warns about that when it happens). This pass is capped,
+   *    so a busy repo can still publish; only an unlabelled ticket older than the cap could be missed.
+   */
+  async function findExisting(marker: string): Promise<string | null> {
+    const newestFirst = { state: "all", sort: "created", direction: "desc", per_page: "100" };
+    const labelled = await scan(new URLSearchParams({ ...newestFirst, labels: TOOL_LABEL }), marker);
+    if (labelled.url) {
+      return labelled.url;
+    }
+    if (!labelled.complete) {
+      throw new Error(
+        `Couldn't check all ${TOOL_LABEL} issues for an earlier copy of this ticket; not publishing`,
+      );
+    }
+    return (await scan(new URLSearchParams(newestFirst), marker)).url;
   }
 
   return {
@@ -56,7 +86,14 @@ export function createGitHubPublisher(options: {
         maxRetries: 0,
         fetchImpl: options.fetchImpl,
       });
-      return { url: CreatedIssueSchema.parse(data).html_url };
+      const created = CreatedIssueSchema.parse(data);
+      const labels = created.labels.map((label) => (typeof label === "string" ? label : (label.name ?? "")));
+      if (!labels.includes(TOOL_LABEL)) {
+        log.warn("GitHub created the ticket without its labels; the token probably lacks push access", {
+          url: created.html_url,
+        });
+      }
+      return { url: created.html_url };
     },
   };
 }

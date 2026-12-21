@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { access, mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadPrices } from "../config/env";
@@ -12,7 +13,8 @@ export async function writeContractFile(outDir: string, name: ContractName, valu
   const parsed = CONTRACT_FILES[name].parse(value);
   await mkdir(outDir, { recursive: true });
   const target = join(outDir, name);
-  const temporary = `${target}.${process.pid}.tmp`;
+  // Unique per call, so two exports at the same moment never rename each other's temp file.
+  const temporary = `${target}.${process.pid}.${randomUUID()}.tmp`;
   await writeFile(temporary, `${JSON.stringify(parsed, null, 2)}\n`);
   await rename(temporary, target);
 }

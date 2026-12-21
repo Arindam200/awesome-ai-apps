@@ -18,6 +18,13 @@ export function blockquote(text: string): string {
     .join("\n");
 }
 
+const LINK_UNSAFE: Record<string, string> = { "(": "%28", ")": "%29", " ": "%20", "<": "%3C", ">": "%3E" };
+
+/** Makes a URL safe inside a Markdown link: `(`, `)`, spaces and `<>` would end or break the link. */
+export function linkUrl(url: string): string {
+  return url.replace(/[() <>]/g, (char) => LINK_UNSAFE[char] ?? char);
+}
+
 /** A single-line, length-capped version of user text for titles and table cells. */
 export function inline(text: string, maxChars = 120): string {
   const flat = escapeUserText(text).replace(/\s+/g, " ").replace(/\|/g, "\\|").trim();

@@ -154,7 +154,34 @@ function buildTheme(label: (typeof labels.themes)[number], index: number): Radar
   };
 }
 
-const themes = labels.themes.map(buildTheme).sort((a, b) => b.weightedImpact - a.weightedImpact);
+/** One-off feedback (praise, single requests) becomes its own small theme, as the real pipeline does. */
+function buildSingleTheme(item: FeedbackItem): RadarTheme {
+  const label = labels.items[textFingerprint(item.text)];
+  return {
+    themeId: `thm_${textFingerprint(item.id).slice(0, 10)}`,
+    title: (item.title ?? item.text).split("\n")[0]?.slice(0, 60) ?? item.id,
+    category: label?.category ?? "other",
+    urgency: label?.acceptableUrgency[0] ?? "p2",
+    firstSeenWeek: liveWeek,
+    reporters: 1,
+    items: 1,
+    weightedImpact: weightedImpact([item.tier]),
+    baselineAvg: 0,
+    spikeRatio: 1,
+    isSpike: false,
+    tiers: { free: 0, pro: 0, enterprise: 0, unknown: 0, [item.tier]: 1 },
+    sources: { github: 0, discord: 0, email: 0, [item.source]: 1 },
+    history: weeks.map((week) => ({ week, reporters: week === liveWeek ? 1 : 0 })),
+    grounding: { status: "NEW", ref: null },
+    quotes: [quoteFor(item)],
+    draftId: null,
+  };
+}
+
+const singles = live.items.filter((item) => themeOf(item) === null).map(buildSingleTheme);
+const themes = [...labels.themes.map(buildTheme), ...singles].sort(
+  (a, b) => b.weightedImpact - a.weightedImpact || b.reporters - a.reporters,
+);
 const liveRunId = `run_${liveWeek}_01`;
 
 const drafts: Draft[] = labels.themes.flatMap((label, index) => {
