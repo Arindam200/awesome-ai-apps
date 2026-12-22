@@ -1556,7 +1556,7 @@
             <div class="sorders-h gap"><span>Status codes</span></div>
             <div class="sbar" id="cBar"></div>
             <div class="slegend">
-              <div><span class="sd t-ok"></span><span>2xx success</span><b id="n2">0</b><em id="p2">-</em></div>
+              <div><span class="sd t-ok"></span><span>2xx/3xx success</span><b id="n2">0</b><em id="p2">-</em></div>
               <div><span class="sd t-warn"></span><span>4xx client error</span><b id="n4">0</b><em id="p4">-</em></div>
               <div><span class="sd t-bad"></span><span>5xx server error</span><b id="n5">0</b><em id="p5">-</em></div>
             </div>
@@ -1614,7 +1614,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const LK = window.LivekitClient;
-let calls = 0, talkMs = 0, callStart = 0, reqs = [], latencies = [], counts = {2: 0, 4: 0, 5: 0}, tools = {}, runningTool = null, lastTool = null;
+let calls = 0, sessionReqs = 0, talkMs = 0, callStart = 0, reqs = [], latencies = [], counts = {2: 0, 4: 0, 5: 0}, tools = {}, runningTool = null, lastTool = null;
 let room = null, muted = false, agentState = "idle", endpoints = [], joinTimer = null;
 let callId = 0;  // bumped by every start and end, so a cancelled start can tell it's stale
 
@@ -1771,7 +1771,8 @@ function toolEvent(e) {
 function addRequest(e) {
   showPlaceholder(false);
   const k = e.status ? Math.floor(e.status / 100) : 0, cls = "s" + (k === 3 ? 2 : k);
-  if (e.status) counts[k] = (counts[k] || 0) + 1;
+  if (e.status) counts[k === 3 ? 2 : k] = (counts[k === 3 ? 2 : k] || 0) + 1;  // redirects count as success, as in the badge and chart
+  sessionReqs++;
   latencies.push(e.ms); reqs.push({ms: e.ms, k}); updateStats();
   let path = e.url; try { const u = new URL(e.url); path = u.pathname; } catch {}
   const target = runningTool || newStep("request", JSON.stringify({method: e.method, path}), null);
@@ -1938,7 +1939,7 @@ $("theme").onclick = () => {
 $("apibar").onclick = () => $("aside").classList.toggle("open");
 const fmtTime = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 $("usageBtn").onclick = () => {
-  $("uCalls").textContent = calls; $("uReqs").textContent = latencies.length;
+  $("uCalls").textContent = calls; $("uReqs").textContent = sessionReqs;  // not cleared by Clear, like calls and talk time
   $("uTalk").textContent = fmtTime(talkMs + (callStart ? Date.now() - callStart : 0));
   $("usage").showModal();
 };
