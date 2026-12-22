@@ -286,8 +286,8 @@
   main[data-call="speaking"] .glow i { opacity: .75; animation-duration: 6s; }
   main[data-call="thinking"] .glow i { animation-duration: 8s; }
   @keyframes swell { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.08); } }
-  .feed, .placeholder { position: relative; z-index: 1; }
-  .placeholder { position: absolute; }
+  .feed { position: relative; z-index: 1; }
+  .placeholder { position: absolute; z-index: 2; }  /* above the feed, so the start-screen call controls get clicks */
 
   /* ---- loading screen: only the moving logo */
   .splash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--bg); transition: opacity .45s ease, visibility .45s; }
@@ -1754,8 +1754,10 @@ function toolEvent(e) {
     if (!t || t.done) return;
     t.done = true;
     t.el.classList.remove("running");
-    if (e.status === "error") t.el.classList.add("error");
-    t.el.querySelector(".ic").innerHTML = e.status === "error" ? ICON_DOWN : ICON_OK;
+    // a tool that returns "Tool problem: ..." handled its own error, so it ends "ok" but still failed
+    const failed = e.status === "error" || /^Tool problem/.test(e.result || "");
+    if (failed) t.el.classList.add("error");
+    t.el.querySelector(".ic").innerHTML = failed ? ICON_DOWN : ICON_OK;
     if (!t.requests && e.result) {   // tools that only read the spec: show a short note
       const n = document.createElement("div"); n.className = "note";
       n.textContent = e.result.split("\n").slice(0, 3).join("\n") + (e.result.split("\n").length > 3 ? "\n…" : "");
