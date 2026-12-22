@@ -15,7 +15,7 @@ from typing import Any
 
 import aiohttp
 import certifi
-from livekit.agents import inference
+from livekit.agents import inference, llm
 from livekit.plugins import openai
 
 try:  # private LiveKit module, used only by _guard_failed_generations below
@@ -66,7 +66,10 @@ def _guard_failed_generations() -> None:
         return
     run_call = getattr(session_cls, "_handle_function_call", None)
     on_done = getattr(session_cls, "_handle_response_done", None)
-    if run_call is None or on_done is None:  # a newer LiveKit changed its internals: run without the guard
+    build_sync = getattr(session_cls, "_create_update_chat_ctx_events", None)
+    needed = ("ResponseCreateEvent", "RealtimeResponseCreateParams")
+    if None in (run_call, on_done, build_sync) or not all(hasattr(_realtime_impl, n) for n in needed):
+        # a newer LiveKit changed its internals: run without the guard
         logger.warning("LiveKit internals changed; the Dialog-RSN-1 failed-reply guard is off")
         return
 
@@ -78,8 +81,20 @@ def _guard_failed_generations() -> None:
             remote = getattr(self, "_remote_chat_ctx", None)
             if remote is not None and item.id and remote.get(item.id):
                 remote.delete(item.id)
+            # The agent's local chat context still holds a placeholder for this call. Remember
+            # the id so a later full-context sync (e.g. after an interruption) can't re-send it.
+            if item.id:
+                if not hasattr(self, "_polyai_skipped"):
+                    self._polyai_skipped = set()
+                self._polyai_skipped.add(item.id)
             return
         run_call(self, item)
+
+    def create_update_events(self, chat_ctx):
+        skipped = getattr(self, "_polyai_skipped", None)
+        if skipped:
+            chat_ctx = llm.ChatContext([i for i in chat_ctx.items if i.id not in skipped])
+        return build_sync(self, chat_ctx)
 
     def handle_response_done(self, event) -> None:
         on_done(self, event)
@@ -93,11 +108,19 @@ def _guard_failed_generations() -> None:
             return
         self._polyai_retries = getattr(self, "_polyai_retries", 0) + 1
         logger.warning("Dialog-RSN-1 reply failed, asking again (%d/2)", self._polyai_retries)
-        retry = self.generate_reply()
-        retry.add_done_callback(lambda f: f.cancelled() or f.exception())  # don't warn if it times out
+        # A plain response.create, not generate_reply(): generate_reply tags the reply as
+        # user-initiated, and the AgentSession only plays those through its own awaiting
+        # path, so a successful retry would be dropped. An untagged reply is handled like
+        # any server-started one: its audio is played and its tool calls run.
+        self.send_event(
+            _realtime_impl.ResponseCreateEvent(
+                type="response.create", response=_realtime_impl.RealtimeResponseCreateParams()
+            )
+        )
 
     session_cls._handle_function_call = handle_function_call
     session_cls._handle_response_done = handle_response_done
+    session_cls._create_update_chat_ctx_events = create_update_events
     session_cls._polyai_guarded = True
 
 
