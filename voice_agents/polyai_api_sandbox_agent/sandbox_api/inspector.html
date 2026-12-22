@@ -1,251 +1,1612 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <title>Voice API Sandbox</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3.6 3.6 33.2 33.2'%3E%3Cdefs%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%239A9DA3'/%3E%3Cstop offset='1' stop-color='%235E6168'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232A2C30'/%3E%3Cstop offset='1' stop-color='%236B6E75'/%3E%3C/linearGradient%3E%3ClinearGradient id='fd' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23E3E3E3' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23BBBBC0' stop-opacity='.55'/%3E%3C/linearGradient%3E%3ClinearGradient id='sd' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='.3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cstyle%3Eg%7Bfill:url(%23f);stroke:url(%23s)%7D%40media (prefers-color-scheme:dark)%7Bg%7Bfill:url(%23fd);stroke:url(%23sd)%7D%7D%3C/style%3E%3Cg stroke-width='2.2'%3E%3Crect x='5.2' y='14.0' width='4.4' height='12' rx='2.2'/%3E%3Crect x='11.6' y='9.0' width='4.4' height='22' rx='2.2'/%3E%3Crect x='18.0' y='5.0' width='4.4' height='30' rx='2.2'/%3E%3Crect x='24.4' y='10.0' width='4.4' height='20' rx='2.2'/%3E%3Crect x='30.8' y='14.5' width='4.4' height='11' rx='2.2'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Studio1 Sans is Inter under another name: same shapes and spacing. Two weights only, 400 and 500. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.24.1/dist/livekit-client.umd.min.js"></script>
 <style>
+  /* Look and feel follow the monitor UI: flat panels, hairline borders, quiet chips, dark by default with a light theme.
+     Type is Studio1 Sans (Inter), two weights only: 400 and 500. */
   :root {
-    --page: #F6F6F4; --card: #FFFFFF; --line: #E7E7E4; --fill: #F2F2F0; --fill2: #E9E9E6;
-    --text: #111111; --muted: #6B6B68; --faint: #A3A3A0; --ink: #111111;
-    --ok: #18864B; --ok-bg: #E9F6EE; --warn: #A5650B; --warn-bg: #FDF3E3; --bad: #C93A3A; --bad-bg: #FCEBEB;
-    --get: #2453B8; --get-bg: #EAF1FF; --post: #5B3BB8; --post-bg: #EEE9FF;
-    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --bg: #181818; --panel: #1f1f1f; --panel-2: #252525; --line: #2b2b2b;
+    --text: #e4e4e7; --muted: #a1a1aa; --faint: #63636b;
+    --green: #34b27b; --green-soft: rgba(52, 178, 123, .12);
+    --yellow: #e0a93b; --yellow-soft: rgba(224, 169, 59, .13);
+    --red: #e5534b; --red-soft: rgba(229, 83, 75, .13);
+    --blue: #60a5fa; --blue-soft: rgba(96, 165, 250, .12);
+    --accent: #e4e4e7; --accent-text: #181818;
+    --glow-a: #1D6FD6; --glow-b: #0A56B0; --glow-c: #3B86E6;
+    --shadow: 0 18px 40px -18px rgba(0, 0, 0, .7);
+    --sans: Inter, "Studio1 Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    --radius: 10px;
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg: #f7f7f8; --panel: #ffffff; --panel-2: #fafafa; --line: #e6e7ea;
+    --text: #1c1f24; --muted: #6b7280; --faint: #a3a8b1;
+    --green: #2f9e6e; --green-soft: #e3f5ec;
+    --yellow: #d39a26; --yellow-soft: #fbf1dc;
+    --red: #d64541; --red-soft: #fbe5e4;
+    --blue: #2563eb; --blue-soft: #e8effd;
+    --accent: #1c1f24; --accent-text: #ffffff;
+    --shadow: 0 18px 40px -20px rgba(15, 20, 30, .28);
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { background: var(--page); color: var(--text); font: 15px/1.5 Inter, system-ui, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
-  button { font: inherit; cursor: pointer; }
+  body { background: var(--bg); color: var(--text); font: 400 14px/1.5 var(--sans); letter-spacing: -0.01em; font-feature-settings: "cv11", "ss01";
+         -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; transition: background .2s, color .2s; }
+  button { font: inherit; letter-spacing: inherit; cursor: pointer; color: inherit; }
+  b, strong { font-weight: 500; }
+  code { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0; background: var(--panel-2); border: 1px solid var(--line); padding: 0 5px; border-radius: 5px; }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+  /* ---- buttons (monitor .btn) */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px;
+         font: 500 13px var(--sans); letter-spacing: -0.01em; color: var(--text); background: var(--panel); border: 1px solid var(--line); white-space: nowrap;
+         transition: border-color .15s, background .15s, color .15s, transform .1s; }
+  .btn:hover:not(:disabled) { border-color: var(--muted); }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  .btn svg { flex: none; }
+  .btn-solid { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .btn-solid:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.08); }
+
+  /* ---- glass icons (monitor) */
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .gi { width: 16px; height: 16px; flex: none; overflow: visible; vertical-align: middle; }
+  [data-theme="light"] .gi { filter: drop-shadow(0 1px 1px rgba(15, 20, 30, .25)); }
+  [data-theme="light"] .gi:not(.st) { filter: brightness(.5) contrast(1.6) drop-shadow(0 1px 1px rgba(15, 20, 30, .25)); }
 
   /* ---- top bar */
-  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--line); flex: none; }
-  .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--ink); display: grid; place-items: center; flex: none; }
-  header h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
-  header .sub { color: var(--muted); font-size: 13px; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--bg); border-bottom: 1px solid var(--line); flex: none; }
+  .mark { width: 34px; height: 34px; flex: none; display: block; }
+  .vmark { overflow: visible; }
+  .vmark rect { fill: url(#vg-fill); stroke: url(#vg-stroke); }
+  [data-theme="light"] .vmark { filter: brightness(.5) contrast(1.6) drop-shadow(0 1px 1px rgba(15, 20, 30, .25)); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; }
+  header .sub { color: var(--muted); font-size: 12.5px; line-height: 1.3; }
   .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--muted); background: var(--card); white-space: nowrap; }
-  .chip b { color: var(--text); font-weight: 600; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
-  .dot.on { background: var(--ok); }
-  .ghost { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 13px; font-size: 13px; color: var(--text); }
-  .ghost:hover { background: var(--fill); }
+  .chip { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
+          font-size: 12.5px; color: var(--muted); background: var(--panel); white-space: nowrap; }
+  .chip.model { gap: 10px; }
+  .chip .wordmark { height: 15px; width: auto; display: block; color: var(--text); }
+  .chip .vr { width: 1px; height: 14px; background: var(--line); }
+  .chip .mname { color: var(--text); font-weight: 500; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .dot.on { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+
+  /* theme: only the icon; it turns and cross-fades into the other one */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .iconbtn { width: 32px; height: 32px; flex: none; padding: 0; border: 0; border-radius: 8px; background: transparent; display: grid; place-items: center;
+             opacity: .8; transition: opacity .15s, background .15s, transform .1s; }
+  .iconbtn:hover { opacity: 1; background: var(--panel-2); }
+  .iconbtn:active { transform: scale(.94); }
+  .iconbtn .gi { width: 19px; height: 19px; }
+  .right { gap: 4px; }
+  .chip.model { margin-right: 6px; }
+  .theme:hover { background: var(--panel-2); }
+  .theme { position: relative; width: 32px; height: 32px; flex: none; padding: 0; border: 0; background: transparent; display: grid; place-items: center;
+           border-radius: 8px; opacity: .8; transition: opacity .15s; }
+  .theme:hover { opacity: 1; }
+  .theme .gi { grid-area: 1 / 1; width: 20px; height: 20px; transition: opacity .3s ease, transform .45s cubic-bezier(.3, .7, .4, 1.2); }
+  [data-theme="dark"] .theme .sun, [data-theme="light"] .theme .moon { opacity: 0; transform: rotate(-90deg) scale(.4); }
+  .theme:active .gi { scale: .9; }
 
   /* ---- layout */
-  .wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(270px, 22%) minmax(0, 1fr); }
+  .wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(290px, 22%) minmax(0, 1fr); }
   aside, main { min-width: 0; }
-  aside { background: var(--card); border-right: 1px solid var(--line); padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; }
-  .lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
-  .api { border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-  .api .name { font-weight: 650; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .tag { font-size: 11px; font-weight: 600; color: var(--ok); background: var(--ok-bg); border-radius: 6px; padding: 1px 7px; }
-  .api .url { font: 12.5px var(--mono); color: var(--muted); margin-top: 2px; word-break: break-all; }
-  .api .hint { font-size: 12.5px; color: var(--muted); margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
-  code { font-family: var(--mono); font-size: 11.5px; background: var(--fill); padding: 1px 5px; border-radius: 5px; }
-  .eps { display: flex; flex-direction: column; gap: 2px; }
-  .ep { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 9px; font: 12.5px var(--mono); transition: background .2s, color .2s; min-width: 0; }
-  .ep .p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .m { font: 700 10.5px var(--mono); min-width: 42px; text-align: center; border-radius: 5px; padding: 2px 4px; flex: none; }
-  .m.GET { background: var(--get-bg); color: var(--get); } .m.POST { background: var(--post-bg); color: var(--post); }
-  .m.PUT, .m.PATCH { background: var(--warn-bg); color: var(--warn); }
-  .m.DELETE { background: var(--bad-bg); color: var(--bad); }
-  .ep .lock { margin-left: auto; font-family: Inter, sans-serif; font-size: 11px; color: var(--faint); white-space: nowrap; flex: none; }
-  .ep.active { background: var(--ink); color: #fff; }
-  .ep.active .m { background: #fff; color: var(--ink); }
-  .ep.active .lock { color: #CFCFCC; }
-  .ep.hit { background: var(--fill2); }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .st { background: var(--fill); border-radius: 10px; padding: 9px 11px; }
-  .st b { font-size: 18px; display: block; font-variant-numeric: tabular-nums; }
-  .st span { font-size: 11.5px; color: var(--muted); }
-  .tri { display: flex; gap: 6px; margin-top: 6px; }
-  .tri div { flex: 1; border-radius: 8px; padding: 5px 8px; font-size: 11.5px; }
-  .tri b { font-size: 15px; display: block; font-variant-numeric: tabular-nums; }
-  .s2 { color: var(--ok); background: var(--ok-bg); } .s4 { color: var(--warn); background: var(--warn-bg); }
-  .s5 { color: var(--bad); background: var(--bad-bg); } .s0 { color: var(--muted); background: var(--fill); }
-  .data { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow .3s; }
-  .data.flash { box-shadow: 0 0 0 3px var(--get-bg); }
-  .data .st span i { font-style: normal; }
-  .ost { display: flex; flex-wrap: wrap; gap: 5px; }
-  .ost span { font-size: 11.5px; border-radius: 6px; padding: 2px 7px; background: var(--fill); color: var(--muted); white-space: nowrap; }
-  .ost b { color: var(--text); font-weight: 600; }
-  .dfoot { font-size: 12px; color: var(--muted); }
-  .btns { display: flex; gap: 8px; }
-  .btns .ghost { flex: 1; font-weight: 600; }
-  .btns .ghost:disabled { opacity: .5; cursor: default; }
+  aside { background: var(--bg); border-right: 1px solid var(--line); padding: 16px; overflow-y: auto; }
   .apibar { display: none; }
-  .apibody { display: flex; flex-direction: column; gap: 22px; }
+  .apibody { display: flex; flex-direction: column; gap: 14px; }
+
+  /* every sidebar section is a monitor panel: a header row, then its content */
+  .apibody { gap: 10px; }
+  .sec { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; transition: border-color .15s; }
+  .sec:hover { border-color: color-mix(in srgb, var(--muted) 45%, var(--line)); }
+  .lbl { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; user-select: none;
+         font-size: 13px; font-weight: 500; color: var(--text); letter-spacing: -0.01em; }
+  .lbl::-webkit-details-marker { display: none; }
+  .lbl .meta { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .lbl .chv { flex: none; color: var(--muted); transition: transform .25s ease; }
+  .sec[open] > .lbl { border-bottom: 1px solid var(--line); }
+  .sec[open] > .lbl .chv { transform: rotate(180deg); }
+  /* opens downward from the header (Chrome/Edge animate it; other browsers just open) */
+  .sec { interpolate-size: allow-keywords; }
+  .sec::details-content { height: 0; overflow: hidden; transition: height .28s ease, content-visibility .28s allow-discrete; }
+  .sec[open]::details-content { height: auto; }
+  @media (prefers-reduced-motion: reduce) { .sec::details-content { transition: none; } }
+  .api { padding: 12px 14px 14px; }
+  .api .name { font-weight: 500; font-size: 15px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 11.5px; font-weight: 400; color: var(--blue); background: var(--blue-soft); border: 1px solid color-mix(in srgb, var(--blue) 35%, transparent);
+         border-radius: 999px; padding: 0 8px; }
+  .api .url { font: 12px var(--mono); letter-spacing: 0; color: var(--muted); margin-top: 3px; word-break: break-all; }
+  .api .hint { font-size: 12.5px; color: var(--muted); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); line-height: 1.65; }
+
+  .data { padding: 2px 14px; transition: box-shadow .3s; }
+  .data.flash { box-shadow: inset 0 0 0 1px var(--blue); }
+  #dataBox .data, .data.session { padding: 0; }
+  .sbig b small { font-size: 13px; color: var(--muted); font-weight: 400; letter-spacing: 0; }
+  .sorders-h { display: flex; justify-content: space-between; gap: 8px; }
+  .sorders-h.gap { margin-top: 14px; }
+  .session .sorders { padding-bottom: 8px; }
+  .lat { display: flex; align-items: flex-end; gap: 2px; height: 44px; padding-bottom: 1px; border-bottom: 1px solid var(--line); }
+  .lat i { flex: 1; max-width: 8px; min-width: 3px; border-radius: 2px 2px 1px 1px; opacity: .9; transition: height .3s ease; }
+  .lat i:hover { opacity: 1; filter: brightness(1.15); }
+  .lat-empty { margin: auto; font-size: 12px; color: var(--faint); }
+  .sbig { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+  .sbig .cell { display: flex; align-items: center; gap: 11px; padding: 14px; }
+  .sbig .cell + .cell { border-left: 1px solid var(--line); }
+  .sbig .cell .gi { width: 26px; height: 26px; }
+  .sbig b { display: block; font-size: 22px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .sbig span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .stock { display: flex; align-items: center; gap: 8px; padding: 9px 14px; font-size: 12.5px; color: var(--muted); border-bottom: 1px solid var(--line);
+           background: color-mix(in srgb, var(--yellow-soft) 60%, transparent); }
+  .stock b { color: var(--yellow); font-weight: 500; }
+  .stock.none { display: none; }
+  .sorders { padding: 12px 14px 4px; }
+  .sorders-h { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  #p95 { color: var(--faint); font-variant-numeric: tabular-nums; }
+  .sbar { display: flex; gap: 2px; height: 8px; }
+  .sbar i { min-width: 4px; border-radius: 2px; }
+  .sbar i:first-child { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+  .sbar i:last-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+  .t-ok { background: var(--green); } .t-warn { background: var(--yellow); } .t-bad { background: var(--red); }
+  .t-info { background: var(--blue); } .t-none { background: var(--faint); }
+  .slegend { display: flex; flex-direction: column; margin-top: 8px; }
+  .slegend > div { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 40px; align-items: center; gap: 9px; height: 30px; font-size: 13px; }
+  .slegend > div + div { border-top: 1px dashed color-mix(in srgb, var(--line) 70%, transparent); }
+  .slegend span:not(.sd) { color: var(--muted); }
+  .slegend b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .slegend em { font-style: normal; font-size: 12px; color: var(--faint); text-align: right; font-variant-numeric: tabular-nums; }
+  .sd.t-ok, .sd.t-warn, .sd.t-bad, .sd.t-info, .sd.t-none { width: 8px; height: 8px; border-radius: 2px; }
+  .sfoot { display: flex; align-items: center; gap: 9px; padding: 10px 14px; font-size: 13px; border-top: 1px solid var(--line); }
+  .sfoot span { color: var(--muted); }
+  .sfoot b { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .sfoot .gi { width: 18px; height: 18px; }
+  #dataBox .btns { padding: 12px 14px 14px; border-top: 1px solid var(--line); }
+  .kv + .kv, .kv + .btns { border-top: 1px solid var(--line); }
+  .kv:empty { display: none; }
+  .kv > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; font-size: 13px; }
+  .kv > div + div { border-top: 1px dashed color-mix(in srgb, var(--line) 70%, transparent); }
+  .kv span { color: var(--muted); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .kv b { font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+  .kv.nested > div > span { padding-left: 14px; position: relative; }
+  .kv.nested > div > span::before { content: ""; position: absolute; left: 2px; top: 50%; width: 6px; height: 1px; background: var(--faint); }
+  .sd { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .sd.ok { background: var(--green); } .sd.warn { background: var(--yellow); } .sd.bad { background: var(--red); }
+  .btns { display: flex; gap: 8px; padding: 12px 0; }
+  .btn2 { flex: 1; height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px;
+          border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 500 13px var(--sans); letter-spacing: -0.01em;
+          transition: border-color .15s, transform .1s; }
+  .btn2:hover { border-color: var(--muted); }
+  .btn2:active { transform: scale(.97); }
+
+  .eps { display: flex; flex-direction: column; gap: 6px; padding: 10px; }
+  .ep { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; font: 12px var(--mono); letter-spacing: 0; min-width: 0;
+        background: var(--panel-2); border: 1px solid var(--line); transition: background .2s, border-color .2s, color .2s; }
+  .ep:hover { border-color: var(--muted); }
+  .ep .p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .m { font: 500 10.5px var(--mono); letter-spacing: 0; min-width: 48px; text-align: center; border-radius: 999px; padding: 1px 6px; flex: none; border: 1px solid; }
+  .m.GET { color: var(--blue); background: var(--blue-soft); border-color: color-mix(in srgb, var(--blue) 35%, transparent); }
+  .m.POST { color: var(--green); background: var(--green-soft); border-color: color-mix(in srgb, var(--green) 40%, transparent); }
+  .m.PUT, .m.PATCH { color: var(--yellow); background: var(--yellow-soft); border-color: color-mix(in srgb, var(--yellow) 40%, transparent); }
+  .m.DELETE { color: var(--red); background: var(--red-soft); border-color: color-mix(in srgb, var(--red) 40%, transparent); }
+  .ep .lock { margin-left: auto; font: 400 11px/1 var(--sans); color: var(--muted); white-space: nowrap; flex: none; display: inline-flex; align-items: center; gap: 4px;
+              padding: 3px 7px 3px 6px; border-radius: 999px; border: 1px solid var(--line); }
+  .ep .lock .gi { width: 13px; height: 13px; }
+  .ep.active { border-color: var(--blue); background: var(--blue-soft); color: var(--text); }
+  .ep.hit { border-color: color-mix(in srgb, var(--blue) 45%, transparent); }
+
+  /* status-code badges, as monitor chips */
+  .s2 { color: var(--green); background: var(--green-soft); border: 1px solid color-mix(in srgb, var(--green) 40%, transparent); }
+  .s4 { color: var(--yellow); background: var(--yellow-soft); border: 1px solid color-mix(in srgb, var(--yellow) 40%, transparent); }
+  .s5 { color: var(--red); background: var(--red-soft); border: 1px solid color-mix(in srgb, var(--red) 40%, transparent); }
+  .s0 { color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); }
 
   /* ---- main: the conversation */
-  main { position: relative; min-height: 0; display: flex; flex-direction: column; }
-  .feed { flex: 1; overflow-y: auto; padding: 28px 24px 130px; }
+  main { position: relative; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .feed { flex: 1; overflow-y: auto; padding: 26px 24px 170px; }
   .inner { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-  .placeholder { position: absolute; inset: 0 0 100px; display: grid; place-items: center; text-align: center; color: var(--muted); pointer-events: none; padding: 24px; }
-  .placeholder b { display: block; color: var(--text); font-size: 17px; font-weight: 600; margin: 12px 0 4px; }
-  .placeholder .ic { width: 52px; height: 52px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; margin: 0 auto; }
-  .msg { max-width: 78%; padding: 10px 15px; border-radius: 16px; font-size: 14.5px; animation: in .3s ease both; }
-  .msg .who { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; opacity: .6; margin-bottom: 2px; }
-  .msg.user { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 5px; }
-  .msg.assistant { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 5px; }
+  .placeholder { position: absolute; inset: 0 0 110px; display: grid; place-items: center; text-align: center; color: var(--muted); pointer-events: none; padding: 24px; }
+  .placeholder b { display: block; color: var(--text); font-size: 21px; letter-spacing: -0.03em; margin: 16px 0 6px; }
+  .placeholder p { margin: 0 auto; max-width: 380px; font-size: 14px; line-height: 1.6; }
+  .placeholder .hero { width: 60px; height: 60px; display: block; margin: 0 auto; }
+  .placeholder .eg { width: min(380px, 100%); margin: 22px auto 0; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .placeholder .eg-h { font-size: 13px; font-weight: 500; color: var(--text); padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .placeholder .eg span { display: block; padding: 10px 14px; font-size: 13px; color: var(--text); }
+  .placeholder .eg span + span { border-top: 1px solid var(--line); }
+  .placeholder .eg span::before { content: "\201C"; color: var(--faint); margin-right: 2px; }
+  .placeholder .eg span::after { content: "\201D"; color: var(--faint); margin-left: 1px; }
+
+  .msg { max-width: 78%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.55; animation: in .3s ease both; }
+  .msg .who { font-size: 11px; font-weight: 500; letter-spacing: .06em; opacity: .6; margin-bottom: 2px; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-text); border-bottom-right-radius: 4px; }
+  .msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.assistant .who { display: flex; align-items: center; gap: 6px; }
   .msg.pending { opacity: .75; }
   .typing { display: inline-flex; gap: 4px; padding: 4px 0; }
   .typing i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .35; animation: blink 1s infinite; }
   .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
-  @keyframes blink { 50% { opacity: 1; } }
   @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-  .step { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; animation: in .3s ease both; }
-  .step .h { display: flex; align-items: center; gap: 10px; padding: 10px 14px; min-width: 0; }
-  .step .ic { width: 20px; height: 20px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 11px; color: #fff; background: var(--ink); }
-  .step.running .ic { background: transparent; border: 2.5px solid var(--fill2); border-top-color: var(--ink); animation: spin .8s linear infinite; }
-  .step.error .ic { background: var(--bad); }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; animation: in .3s ease both; }
+  .step .h { display: flex; align-items: center; gap: 10px; padding: 11px 14px; min-width: 0; background: var(--panel-2); }
+  .step .ic { width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
+  .step .ic .gi { width: 20px; height: 20px; }
+  .step.running .ic { border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--text); animation: spin .8s linear infinite; }
+  .step.running .ic .gi { display: none; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .step .fn { font: 600 13px var(--mono); }
+  .step .fn { font: 500 12.5px var(--mono); letter-spacing: 0; }
   .step .t { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
-  .step .ep2 { margin-left: auto; font: 12.5px var(--mono); display: flex; gap: 6px; align-items: center; min-width: 0; }
+  .step .ep2 { margin-left: auto; font: 12px var(--mono); letter-spacing: 0; display: flex; gap: 6px; align-items: center; min-width: 0; }
   .step .ep2 .p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .step .note { padding: 0 14px 10px 44px; font-size: 13px; color: var(--muted); white-space: pre-wrap; }
-  .rq { border-top: 1px solid #F0F0EE; cursor: pointer; }
-  .rq .r { display: grid; grid-template-columns: minmax(0, 1fr) 58px 68px 14px; gap: 10px; align-items: center; padding: 9px 14px; font-size: 13.5px; }
-  .rq .sc { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .step .note { padding: 10px 14px 11px 42px; font-size: 13px; color: var(--muted); white-space: pre-wrap; border-top: 1px solid var(--line); }
+  .rq { border-top: 1px solid var(--line); cursor: pointer; transition: background .15s; }
+  .rq:hover { background: var(--panel-2); }
+  .rq .r { display: grid; grid-template-columns: minmax(0, 1fr) 58px 70px 14px; gap: 10px; align-items: center; padding: 10px 14px; font-size: 13px; }
+  .rq .sc { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
   .rq .d { color: var(--muted); font-size: 12.5px; font-weight: 400; }
-  .rq .d.bad { color: var(--bad); font-family: var(--mono); font-size: 12px; }
-  .badge { font: 700 12.5px var(--mono); text-align: center; border-radius: 7px; padding: 3px 0; }
-  .ms { font: 12.5px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
-  .ms.slow { color: var(--warn); }
+  .rq .d.bad { color: var(--red); font-family: var(--mono); font-size: 12px; letter-spacing: 0; }
+  .badge { font: 500 12px var(--mono); letter-spacing: 0; text-align: center; border-radius: 999px; padding: 2px 0; }
+  .ms { font: 12px var(--mono); letter-spacing: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .ms.slow { color: var(--yellow); }
   .chev { color: var(--faint); transition: transform .2s; }
   .rq.open .chev { transform: rotate(90deg); }
-  .bodies { display: none; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px 12px; }
+  .bodies { display: none; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px 13px; }
   .rq.open .bodies { display: grid; }
-  .bodies label { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; color: var(--muted); }
-  .bodies pre { margin: 4px 0 0; background: var(--fill); border-radius: 9px; padding: 9px; font: 11.5px/1.45 var(--mono); overflow: auto; max-height: 220px; }
+  .bodies label { font-size: 11px; font-weight: 500; letter-spacing: .06em; color: var(--muted); }
+  .bodies pre { margin: 5px 0 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 11.5px/1.5 var(--mono); letter-spacing: 0;
+                overflow: auto; max-height: 220px; }
 
-  /* ---- bottom call bar */
-  .bar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
-         background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px; box-shadow: 0 8px 28px rgba(0,0,0,.07); z-index: 5; }
-  .mic { position: relative; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--ink); display: grid; place-items: center; }
-  .mic:hover { background: #2a2a2a; }
-  .mic:disabled { opacity: .5; cursor: default; }
-  .bar.idle { padding: 7px 18px 7px 7px; }
-  .bar .label { font-size: 14px; font-weight: 600; }
-  .status { display: none; align-items: center; gap: 10px; padding: 0 14px 0 6px; min-width: 150px; }
-  .orbit { position: relative; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; }
-  .orbit::before { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(from 0deg, #7AA7FF, #B98CFF, #FF8FB8, #FFC27A, #7AA7FF); animation: spin 3s linear infinite; opacity: .35; transition: opacity .3s; }
-  .orbit::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ink); }
-  .orbit svg { position: relative; z-index: 1; }
-  .bar.listening .orbit::before, .bar.speaking .orbit::before { opacity: 1; }
-  .bar.speaking .orbit::before { animation-duration: 1.2s; filter: blur(.5px); }
-  .bar.thinking .orbit::before { opacity: .7; animation-duration: .9s; }
-  .status .st1 { font-size: 14px; font-weight: 600; }
-  .status .st2 { font-size: 11.5px; color: var(--muted); }
-  .round { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--fill); display: none; place-items: center; }
-  .round:hover { background: var(--fill2); }
-  .round.on { background: var(--ink); border-color: var(--ink); }
-  .round.end { background: var(--bad); border-color: var(--bad); }
-  .bar.live .status, .bar.live .round { display: flex; }
-  .bar.live .round { display: grid; }
-  .bar.live .mic, .bar.live .label { display: none; }
-  .toast { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 13px; border-radius: 10px; padding: 8px 13px; max-width: min(520px, 90%); text-align: center; display: none; z-index: 6; }
+  /* ---- the blue glow rising from the bottom. Calm when idle; it drifts during a call and swells while someone talks. */
+  .glow { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; pointer-events: none; z-index: 0; overflow: hidden; transform-origin: bottom;
+          -webkit-mask-image: linear-gradient(to top, #000 45%, transparent 100%); mask-image: linear-gradient(to top, #000 45%, transparent 100%);
+          background: linear-gradient(to top, rgba(10, 86, 176, .9) 0%, rgba(10, 86, 176, .5) 22%, rgba(29, 111, 214, .16) 55%, rgba(29, 111, 214, 0) 100%);
+          opacity: .4; transition: opacity .8s ease; }
+  [data-theme="light"] .glow { opacity: .5; }
+  .glow i { position: absolute; bottom: -38%; width: 70%; aspect-ratio: 1; border-radius: 50%; filter: blur(60px); opacity: 0; transition: opacity .8s ease;
+            animation: drift 14s ease-in-out infinite alternate; animation-play-state: paused; }
+  .glow i:nth-child(1) { left: -12%; background: var(--glow-a); }
+  .glow i:nth-child(2) { left: 30%; background: var(--glow-b); animation-duration: 18s; animation-delay: -5s; }
+  .glow i:nth-child(3) { right: -14%; background: var(--glow-c); animation-duration: 16s; animation-delay: -9s; }
+  @keyframes drift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(8%, -10%) scale(1.12); } 100% { transform: translate(-6%, -4%) scale(.95); } }
+  main[data-call] .glow { opacity: .75; }
+  main[data-call] .glow i { opacity: .5; animation-play-state: running; }
+  main[data-call="listening"] .glow { opacity: .85; }
+  main[data-call="speaking"] .glow { opacity: .95; animation: swell 1.6s ease-in-out infinite; }
+  main[data-call="speaking"] .glow i { opacity: .75; animation-duration: 6s; }
+  main[data-call="thinking"] .glow i { animation-duration: 8s; }
+  @keyframes swell { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.08); } }
+  .feed { position: relative; z-index: 1; }
+  .placeholder { position: absolute; z-index: 2; }  /* above the feed, so the start-screen call controls get clicks */
+
+  /* ---- loading screen: only the moving logo */
+  .splash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--bg); transition: opacity .45s ease, visibility .45s; }
+  .splash.done { opacity: 0; visibility: hidden; }
+  .splash .big { width: 96px; height: 96px; }
+
+  /* ---- scrollbars: thin, rounded, no arrows, shown while the pointer is over the area */
+  ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+  ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: transparent; border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; min-height: 40px; }
+  :hover::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--text) 14%, transparent); }
+  ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--text) 34%, transparent); }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 20%, transparent) transparent; } }
+
+  /* ---- bottom call widget */
+  .bar { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; z-index: 5; }
+  .bar .label { display: inline; }
+  .call { display: flex; flex-direction: column; width: min(460px, calc(100vw - 32px)); padding: 0 5px 5px; border-radius: 16px;
+          background: color-mix(in srgb, var(--panel-2) 92%, transparent); border: 1px solid var(--line); backdrop-filter: blur(12px); box-shadow: var(--shadow); }
+  .call-top { display: flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 12px; font-size: 13px; font-weight: 500;
+              color: var(--text); white-space: nowrap; overflow: hidden; }
+  .call-top .st2 { color: var(--muted); font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+  .call-top .st2::before { content: "·"; margin-right: 8px; }
+  .call-top .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; transition: background .3s; }
+  .bar.idle .pulse { background: var(--green); }
+  .bar.listening .pulse, .bar.speaking .pulse { background: var(--blue); animation: ping 1.6s ease-out infinite; }
+  .bar.thinking .pulse { background: var(--yellow); }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--blue) 45%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
+  .call-main { display: flex; align-items: center; gap: 6px; height: 60px; padding: 0 10px 0 22px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+  .wave { flex: 1; min-width: 0; height: 30px; display: flex; align-items: center; justify-content: center; gap: 3px; overflow: hidden; }
+  .wave i { width: 4px; height: 4px; border-radius: 4px; background: var(--text); flex: none; transition: background .3s, opacity .3s; }
+  .bar.idle .wave i { opacity: .25; }
+  .bar.connecting .wave i, .bar.waiting .wave i, .bar.initializing .wave i { animation: blink 1.4s ease-in-out infinite; animation-delay: calc(var(--i) * 50ms); }
+  .bar.thinking .wave i { animation: blink 1s ease-in-out infinite; animation-delay: calc(var(--i) * 40ms); }
+  .bar.listening .wave i { animation: talk .9s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -97ms); }
+  .bar.speaking .wave i { background: var(--blue); animation: talk .62s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -71ms); }
+  .bar.muted .wave i { animation: none; opacity: .25; background: var(--text); }
+  @keyframes blink { 0%, 100% { opacity: .22; } 50% { opacity: .9; } }
+  @keyframes talk { from { height: 4px; } to { height: var(--h); } }
+  .cbtn { width: 38px; height: 38px; border-radius: 8px; border: 1px solid transparent; background: transparent; display: grid; place-items: center;
+          color: var(--text); flex: none; transition: background .15s, border-color .15s, color .15s, transform .1s; }
+  .cbtn:hover { background: var(--panel-2); border-color: var(--line); }
+  .cbtn:active { transform: scale(.94); }
+  .cbtn .gi { width: 22px; height: 22px; }
+  .cbtn .off-on, .cbtn.on .on-off { display: none; }
+  .cbtn.on .off-on { display: block; }
+  .cbtn.on { color: var(--red); background: var(--red-soft); border-color: color-mix(in srgb, var(--red) 40%, transparent); }
+  .cbtn.x { background: var(--panel-2); border-color: var(--line); }
+  .cbtn.x:hover { border-color: var(--muted); }
+  .bar.live .mic, .bar.idle #mute, .bar.idle #end, .bar.idle #st1, .bar.idle #st2, .bar.live .ready { display: none; }
+  .startbtn { height: 40px; padding: 0 16px 0 14px; border-radius: 11px; border: 0; display: inline-flex; align-items: center; gap: 8px; flex: none;
+              background: #0B0B0B; color: #fff; font: 500 14px var(--sans); letter-spacing: -0.02em;
+              box-shadow: 0 1px 2px rgba(11, 11, 11, .2), inset 0 1px 0 rgba(255, 255, 255, .12); transition: background .15s, transform .1s; }
+  [data-theme="dark"] .startbtn { box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .12); }
+  .startbtn:hover { background: #262626; }
+  .startbtn .gi { width: 18px; height: 18px; filter: none !important; }
+  .startbtn:active { transform: scale(.97); }
+  .startbtn:disabled { opacity: .6; cursor: default; }
+  .toast { position: absolute; left: 50%; bottom: 140px; transform: translateX(-50%); background: var(--accent); color: var(--accent-text); font-size: 12.5px; font-weight: 500;
+           border-radius: 8px; padding: 8px 12px; max-width: min(520px, 90%); text-align: center; display: none; z-index: 6; box-shadow: var(--shadow); }
   .toast.show { display: block; animation: in .25s ease both; }
-  .toast code { background: #2b2b2b; color: #fff; }
+  .toast code { background: transparent; border-color: color-mix(in srgb, var(--accent-text) 25%, transparent); color: inherit; }
+  @media (prefers-reduced-motion: reduce) { .glow, .glow i, .wave i, .call-top .pulse { animation: none !important; } }
+
+  /* ---- sidebar: only buttons. No boxes, no divider lines; a section opens under its own button */
+  aside { border-right: 0; background: color-mix(in srgb, var(--panel) 45%, var(--bg)); padding: 14px 12px; }
+  .apibody { gap: 4px; }
+  .sec, .sec:hover { background: transparent; border: 0; border-radius: 0; overflow: visible; }
+  .lbl { border-radius: 10px; padding: 11px 12px; transition: background .15s, color .15s; }
+  .lbl:hover { background: var(--panel-2); }
+  .sec[open] > .lbl { border-bottom: 0; background: var(--panel); }
+  .sec[open] { padding-bottom: 8px; }
+  .api { padding: 10px 12px 4px; }
+  .api .hint { border-top: 0; padding-top: 0; margin-top: 10px; }
+  .eps { padding: 6px 0 2px; gap: 4px; }
+  .ep { background: transparent; border-color: transparent; }
+  .ep:hover { background: var(--panel); border-color: transparent; }
+  .ep.active { background: var(--blue-soft); border-color: transparent; }
+  .ep.hit { background: color-mix(in srgb, var(--blue-soft) 60%, transparent); border-color: transparent; }
+  .ep .lock { border-color: transparent; background: var(--panel-2); }
+  #dataBox .data, .data.session { padding: 6px 0 0; }
+  .data.flash { box-shadow: none; }
+  .data.flash .sbig .cell { box-shadow: inset 0 0 0 1px var(--blue); }
+  .sbig { gap: 6px; border-bottom: 0; }
+  .sbig .cell { background: var(--panel); border-radius: 10px; padding: 12px; transition: box-shadow .3s; }
+  .sbig .cell + .cell { border-left: 0; }
+  .stock { border-bottom: 0; border-radius: 8px; margin-top: 6px; padding: 8px 12px; }
+  .sorders { padding: 14px 4px 0; }
+  .slegend > div { height: 28px; }
+  .slegend > div + div { border-top: 0; }
+  .lat { border-bottom: 0; }
+  .sfoot { border-top: 0; padding: 10px 4px 2px; }
+  #dataBox .btns { border-top: 0; padding: 10px 0 2px; }
+  .btn2 { background: var(--panel); border-color: transparent; }
+  .btn2:hover { background: var(--panel-2); border-color: transparent; }
+
+  /* ---- app layout: sidebar with the brand on top and the model at the bottom; no top bar */
+  .wrap { transition: grid-template-columns .25s ease; }
+  aside { display: flex; flex-direction: column; padding: 10px 10px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 4px 14px 6px; }
+  .brand .mark { width: 28px; height: 28px; }
+  .bname { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gi.side { width: 20px; height: 20px; }
+  .apibody { flex: 1 0 auto; }
+  .lbl .gi { width: 18px; height: 18px; }
+  .lbl > span:not(.meta) { white-space: nowrap; }
+  .sbot { position: sticky; bottom: 0; margin-top: 12px; padding: 10px 0 12px; background: inherit; }
+  .sbot .chip.model { width: 100%; height: 42px; margin: 0; padding: 0 12px; border-radius: 10px; border-color: transparent; background: var(--panel); gap: 10px; }
+  .sbot .chip .mname { margin-left: auto; }
+  .sbot .chip .vr { display: none; }
+  .chip.model .dot { display: none; }
+  body.nav-off .wrap { grid-template-columns: 0 minmax(0, 1fr); }
+  body.nav-off aside { visibility: hidden; padding: 0; overflow: hidden; }
+  .navopen { position: absolute; top: 12px; left: 14px; z-index: 6; display: none; }
+  body.nav-off .navopen { display: grid; }
+  .mtop { position: absolute; top: 12px; right: 14px; z-index: 6; display: flex; gap: 4px; }
+  .feed { padding-top: 60px; }
+
+  /* empty state, centred like a chat app's start screen */
+  .placeholder { inset: 0; }
+  .ph { width: min(600px, 100%); text-align: center; margin-top: -4vh; }
+  .placeholder b { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 6px; }
+  .placeholder p { font-size: 14px; }
+  .slot { pointer-events: auto; margin: 26px 0 16px; display: flex; justify-content: center; }
+  .slot .bar { position: static; transform: none; }
+  .slot .call { width: min(600px, calc(100vw - 32px)); }
+  .placeholder .eg { width: auto; margin: 0 auto; padding: 0; background: transparent; border: 0; border-radius: 0; display: inline-flex; flex-direction: column;
+                     align-items: flex-start; gap: 2px; text-align: left; overflow: visible; }
+  .placeholder .eg span, .placeholder .eg span + span { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border: 0; font-size: 13.5px; color: var(--muted); }
+  .placeholder .eg span::before, .placeholder .eg span::after { content: none; }
+  .placeholder .eg .gi { width: 16px; height: 16px; }
+
+  /* ---- idle: Start call is just one button; the full widget appears once a call starts */
+  .bar.idle .call { width: auto; padding: 0; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; }
+  .bar.idle .call-top, .bar.idle .wave { display: none; }
+  .bar.idle .call-main { height: auto; padding: 0; background: transparent; border: 0; }
+  .bar.idle .startbtn { height: 46px; padding: 0 24px 0 18px; border-radius: 999px; gap: 10px; font-size: 14.5px;
+    background: linear-gradient(180deg, #2A2A2A 0%, #0E0E0E 100%); color: #fff; border: 1px solid rgba(255, 255, 255, .12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 10px 24px -10px rgba(0, 0, 0, .6);
+    transition: transform .15s ease, box-shadow .2s ease, background .2s ease; }
+  [data-theme="light"] .bar.idle .startbtn { border-color: rgba(0, 0, 0, .9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 10px 22px -10px rgba(15, 20, 30, .45); }
+  .bar.idle .startbtn:hover { transform: translateY(-1px); background: linear-gradient(180deg, #333 0%, #141414 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 14px 28px -10px rgba(0, 0, 0, .65), 0 0 0 4px color-mix(in srgb, var(--blue) 18%, transparent); }
+  .bar.idle .startbtn:active { transform: scale(.98); }
+  .bar.idle .startbtn .gi { width: 18px; height: 18px; }
+  .slot { margin: 28px 0 20px; }
+
+  /* ---- theme change: the new theme is revealed by a growing circle, no cross-fade flash */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+  /* ---- start screen: only the engraved silver mark, moving, then Start call */
+  .ph { margin-top: -2vh; }
+  .placeholder .hero { width: 148px; height: 148px; margin: 0 auto; overflow: visible;
+    filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, .55)) drop-shadow(0 1px 0 rgba(255, 255, 255, .07)); }
+  .placeholder .hero rect { fill: url(#vg-silver); stroke: url(#vg-rim); fill-opacity: .92; }
+  [data-theme="light"] .placeholder .hero { filter: brightness(.62) contrast(1.35) drop-shadow(0 1px 0 #fff); }
+  .slot { margin: 34px 0 0; }
+
+  /* ---- model menu */
+  .sbot { z-index: 7; }
+  .sbot .chip.model { cursor: pointer; font: inherit; color: var(--muted); transition: background .15s; }
+  .sbot .chip.model:hover, .sbot .chip.model[aria-expanded="true"] { background: var(--panel-2); }
+  .mchev { flex: none; color: var(--muted); transition: transform .2s ease; }
+  .chip.model[aria-expanded="true"] .mchev { transform: rotate(180deg); }
+  .mmenu { position: absolute; left: 0; right: 0; bottom: calc(100% - 4px); padding: 6px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line);
+           box-shadow: var(--shadow); opacity: 0; visibility: hidden; transform: translateY(6px) scale(.98); transform-origin: bottom center;
+           transition: opacity .16s ease, transform .2s cubic-bezier(.3, .7, .4, 1), visibility .2s; }
+  .mmenu.open { opacity: 1; visibility: visible; transform: none; }
+  .mm-h { font-size: 11.5px; color: var(--muted); padding: 6px 8px 6px; }
+  .mm-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; }
+  .mm-item:hover { background: var(--panel-2); }
+  .mm-item.on { background: var(--panel-2); }
+  .mm-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .mm-t b { font-size: 13px; font-weight: 500; }
+  .mm-t span { font-size: 11.5px; color: var(--muted); }
+  .mm-item .gi { width: 18px; height: 18px; }
+  .mm-empty { margin-top: 4px; padding: 9px 8px 6px; border-top: 1px solid var(--line); font-size: 12px; color: var(--faint); }
+
+  /* ---- Usage & limits row */
+  .navrow { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 6px; padding: 11px 12px; border: 0; border-radius: 10px; background: transparent;
+            font: 500 13px var(--sans); color: var(--text); text-align: left; transition: background .15s; }
+  .navrow:hover { background: var(--panel-2); }
+  .navrow .gi { width: 18px; height: 18px; }
+  .sbot { margin-top: auto; }
+  .apibody { flex: 0 0 auto; }
+  .pmark { display: none; height: 18px; width: auto; color: var(--text); flex: none; }
+
+  /* ---- collapsed sidebar: an icon rail with the logo, the sections, usage and the model */
+  body.nav-off .wrap { grid-template-columns: 60px minmax(0, 1fr); }
+  body.nav-off aside { visibility: visible; padding: 10px 8px 0; overflow: visible; }
+  body.nav-off .navopen { display: none; }
+  body.nav-off .brand { flex-direction: column; gap: 8px; padding: 4px 0 10px; }
+  body.nav-off .bname, body.nav-off .lbl > span, body.nav-off .lbl .chv, body.nav-off .navrow span,
+  body.nav-off .chip.model .wordmark, body.nav-off .chip.model .mname, body.nav-off .chip.model .mchev { display: none; }
+  body.nav-off .sec > :not(summary) { display: none; }
+  body.nav-off .sec[open] > .lbl { background: transparent; }
+  body.nav-off .lbl, body.nav-off .navrow { justify-content: center; padding: 11px 0; }
+  body.nav-off .lbl:hover, body.nav-off .navrow:hover { background: var(--panel-2); }
+  body.nav-off .sbot .chip.model { justify-content: center; padding: 0; }
+  body.nav-off .pmark { display: block; }
+  body.nav-off .mmenu { right: auto; width: 240px; }
+
+  /* ---- dialog */
+  .dlg { width: min(420px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text);
+         box-shadow: var(--shadow); }
+  .dlg[open] { animation: dlgIn .22s cubic-bezier(.3, .7, .4, 1); }
+  .dlg::backdrop { background: rgba(9, 9, 11, .5); backdrop-filter: blur(2px); }
+  @keyframes dlgIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+  .dlg-h { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 12px 18px; border-bottom: 1px solid var(--line); }
+  .dlg-h b { font-size: 15px; font-weight: 500; }
+  .dlg-sec { padding: 14px 18px; }
+  .dlg-sec + .dlg-sec { border-top: 1px solid var(--line); }
+  .dlg-lbl { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .dlg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .dlg-grid > div { background: var(--panel-2); border-radius: 10px; padding: 10px 12px; }
+  .dlg-grid b { display: block; font-size: 20px; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .dlg-grid span { font-size: 12px; color: var(--muted); }
+  .dlg-row { display: flex; justify-content: space-between; align-items: center; height: 32px; font-size: 13px; }
+  .dlg-row span { color: var(--muted); }
+  .dlg-row b { font-weight: 500; }
+  .dlg-note { margin: 8px 0 0; font-size: 12px; line-height: 1.55; color: var(--faint); }
+  .dlg-user { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .dlg-user .av { width: 34px; height: 34px; border-radius: 50%; background: var(--panel-2); display: grid; place-items: center; }
+  .dlg-user .av .gi { width: 20px; height: 20px; }
+  .dlg-user .who { display: flex; flex-direction: column; }
+  .dlg-user .who b { font-size: 13px; font-weight: 500; }
+  .dlg-user .who span { font-size: 12px; color: var(--muted); }
 
   /* ---- responsive */
   @media (max-width: 900px) {
-    header { padding: 12px 16px; } header .sub, .chip.model { display: none; }
+    #navToggle, .navopen, .navrow { display: none !important; }
+    body.nav-off .wrap { grid-template-columns: minmax(0, 1fr); }
+    body.nav-off aside { visibility: visible; }
+    aside { padding: 0; } .brand { padding: 12px 64px 4px 14px; } .sbot { display: none; }
+    .mtop { top: 10px; right: 10px; position: fixed; }
+    .feed { padding-top: 16px; }
     .wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
     body { overflow-x: hidden; }
-    aside { border-right: 0; border-bottom: 1px solid var(--line); padding: 0; gap: 0; max-height: 60vh; }
-    .apibar { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--card); border: 0; padding: 12px 16px; text-align: left; }
-    .apibar .t { font-weight: 600; } .apibar .c { color: var(--muted); font-size: 13px; margin-left: auto; }
-    .apibody { display: none; padding: 0 16px 16px; flex-direction: column; gap: 18px; }
+    aside { border-right: 0; border-bottom: 1px solid var(--line); padding: 0; max-height: 60vh; }
+    .apibar { display: flex; align-items: center; gap: 10px; width: 100%; background: transparent; border: 0; padding: 12px 16px; text-align: left; }
+    .apibar .t { font-weight: 500; } .apibar .c { color: var(--muted); font-size: 13px; margin-left: auto; }
+    .apibody { display: none; padding: 0 14px 14px; }
     aside.open .apibody { display: flex; }
-    .feed { padding: 18px 14px 120px; }
+    .feed { padding: 16px 12px 160px; }
     .msg { max-width: 92%; }
     .rq .r { grid-template-columns: minmax(0, 1fr) 50px 60px; } .rq .chev { display: none; }
     .bodies { grid-template-columns: 1fr; }
     .step .ep2 .p { max-width: 140px; }
+    .bar { bottom: 14px; }
+    .call-top .st2 { display: none; }
+  }
+  @media (max-width: 640px) {
+    .placeholder b { font-size: 22px; }
   }
 </style>
 </head>
 <body>
-<header>
-  <div class="logo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></div>
-  <div><h1>Voice API Sandbox</h1><div class="sub">Talk to your API</div></div>
-  <div class="right">
-    <span class="chip model">Model <b>PolyAI Dialog-RSN-1</b></span>
-    <span class="chip"><span class="dot" id="dot"></span><span id="conn">connecting</span></span>
-    <button class="ghost" id="clear">Clear</button>
+<!-- Icons: Rune glass icons (Apache-2.0), as used by github.com/subham12r/monitor -->
+<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true"><defs><linearGradient id="vg-fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E3E3E3" stop-opacity="0.6"/><stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/></linearGradient><linearGradient id="vg-stroke" x1="0" y1="0" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0.15"/></linearGradient><linearGradient id="vg-line" x1="0" y1="3" x2="0" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0.35"/></linearGradient><linearGradient id="vg-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FAFAFA"/><stop offset=".38" stop-color="#A9A9B0"/><stop offset=".55" stop-color="#E7E7EA"/><stop offset=".8" stop-color="#7A7A82"/><stop offset="1" stop-color="#C9C9CE"/></linearGradient><linearGradient id="vg-rim" x1="0" y1="0" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity=".1"/></linearGradient></defs><symbol id="i-sun" viewBox="0 0 24 24"><g fill="none"><mask id="i-sun--mask0_175_1805" mask-type="alpha" maskUnits="userSpaceOnUse" x="7" y="7" width="10" height="6">
+<path d="M7.75 12.25V12.0068C7.75 9.65581 9.65279 7.75 12 7.75C14.3472 7.75 16.25 9.65581 16.25 12.0068V12.25" fill="black"/>
+</mask>
+<g mask="url(#i-sun--mask0_175_1805)">
+<g filter="url(#i-sun--filter0_f_175_1805)">
+<ellipse cx="16.1767" cy="10.2113" rx="0.968208" ry="5.31726" transform="rotate(25.6915 16.1767 10.2113)" fill="url(#i-sun--paint0_linear_175_1805)"/>
+</g>
+</g>
+<path d="M7.75 12.25V12.0068C7.75 9.65581 9.65279 7.75 12 7.75C14.3472 7.75 16.25 9.65581 16.25 12.0068V12.25" fill="url(#i-sun--paint1_linear_175_1805)"/>
+<path d="M7.75 12.25V12.0068C7.75 9.65581 9.65279 7.75 12 7.75C14.3472 7.75 16.25 9.65581 16.25 12.0068V12.25" stroke="url(#i-sun--paint2_linear_175_1805)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 2.75V3.77941M3.77778 12.25H2.75M20.2222 12.25H21.25M17.8134 6.19148L18.5401 5.46357M2.75 16.25H21.25M6.75 20.25H17.25M6.18671 6.19147L5.45996 5.46357" stroke="url(#i-sun--paint3_linear_175_1805)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-sun--filter0_f_175_1805" x="6.71094" y="-1.59889" width="18.9316" height="23.6205" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3.5" result="effect1_foregroundBlur_175_1805"/>
+</filter>
+<linearGradient id="i-sun--paint0_linear_175_1805" x1="16.1767" y1="4.89409" x2="16.1767" y2="15.5286" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-sun--paint1_linear_175_1805" x1="12" y1="7.75" x2="12" y2="12.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-sun--paint2_linear_175_1805" x1="12" y1="7.75" x2="12" y2="12.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-sun--paint3_linear_175_1805" x1="12" y1="2.75" x2="12" y2="20.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-moon" viewBox="0 0 24 24"><g fill="none"><mask id="i-moon--mask0_158_117" mask-type="alpha" maskUnits="userSpaceOnUse" x="2" y="2" width="20" height="20">
+<path d="M21.2481 11.8112C20.1889 12.56 18.8958 13 17.5 13C13.9101 13 11 10.0899 11 6.5C11 5.10416 11.44 3.81108 12.1888 2.75189C12.126 2.75063 12.0631 2.75 12 2.75C6.89137 2.75 2.75 6.89137 2.75 12C2.75 17.1086 6.89137 21.25 12 21.25C17.1086 21.25 21.25 17.1086 21.25 12C21.25 11.9369 21.2494 11.874 21.2481 11.8112Z" fill="black"/>
+</mask>
+<g mask="url(#i-moon--mask0_158_117)">
+<g filter="url(#i-moon--filter0_f_158_117)">
+<ellipse cx="17.1777" cy="16.2113" rx="0.968208" ry="5.31726" transform="rotate(25.6915 17.1777 16.2113)" fill="url(#i-moon--paint0_linear_158_117)"/>
+</g>
+</g>
+<path d="M21.2481 11.8112C20.1889 12.56 18.8958 13 17.5 13C13.9101 13 11 10.0899 11 6.5C11 5.10416 11.44 3.81108 12.1888 2.75189C12.126 2.75063 12.0631 2.75 12 2.75C6.89137 2.75 2.75 6.89137 2.75 12C2.75 17.1086 6.89137 21.25 12 21.25C17.1086 21.25 21.25 17.1086 21.25 12C21.25 11.9369 21.2494 11.874 21.2481 11.8112Z" fill="url(#i-moon--paint1_linear_158_117)" stroke="url(#i-moon--paint2_linear_158_117)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-moon--filter0_f_158_117" x="7.71191" y="4.40109" width="18.9316" height="23.6205" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3.5" result="effect1_foregroundBlur_158_117"/>
+</filter>
+<linearGradient id="i-moon--paint0_linear_158_117" x1="17.1777" y1="10.8941" x2="17.1777" y2="21.5286" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-moon--paint1_linear_158_117" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-moon--paint2_linear_158_117" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-trash" viewBox="0 0 24 24"><g fill="none"><mask id="i-trash--mask0_85_615" mask-type="alpha" maskUnits="userSpaceOnUse" x="4" y="6" width="16" height="16">
+<path d="M4.75 6.5L5.65512 19.3901C5.72868 20.4377 6.6 21.25 7.6502 21.25H16.3498C17.4 21.25 18.2713 20.4377 18.3449 19.3901L19.25 6.5" fill="black"/>
+</mask>
+<g mask="url(#i-trash--mask0_85_615)">
+<g filter="url(#i-trash--filter0_f_85_615)">
+<ellipse cx="17.0851" cy="15.7089" rx="1.183" ry="5.48186" transform="rotate(16.4905 17.0851 15.7089)" fill="url(#i-trash--paint0_linear_85_615)"/>
+</g>
+</g>
+<path d="M4.75 6.5L5.65512 19.3901C5.72868 20.4377 6.6 21.25 7.6502 21.25H16.3498C17.4 21.25 18.2713 20.4377 18.3449 19.3901L19.25 6.5" fill="url(#i-trash--paint1_linear_85_615)"/>
+<path d="M4.75 6.5L5.65512 19.3901C5.72868 20.4377 6.6 21.25 7.6502 21.25H16.3498C17.4 21.25 18.2713 20.4377 18.3449 19.3901L19.25 6.5" stroke="url(#i-trash--paint2_linear_85_615)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M3.25 5.75H20.75" stroke="url(#i-trash--paint3_linear_85_615)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M8.52441 5.58289C8.7306 3.84652 10.2079 2.5 11.9998 2.5C13.7917 2.5 15.269 3.84652 15.4752 5.58289" stroke="url(#i-trash--paint4_linear_85_615)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-trash--filter0_f_85_615" x="9.15918" y="4.44165" width="15.8516" height="22.5345" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_85_615"/>
+</filter>
+<linearGradient id="i-trash--paint0_linear_85_615" x1="17.0851" y1="10.2271" x2="17.0851" y2="21.1908" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-trash--paint1_linear_85_615" x1="12" y1="6.5" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-trash--paint2_linear_85_615" x1="12" y1="6.5" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-trash--paint3_linear_85_615" x1="12" y1="5.75" x2="12" y2="6.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-trash--paint4_linear_85_615" x1="11.9998" y1="2.5" x2="11.9998" y2="5.58289" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-lock" viewBox="0 0 24 24"><g fill="none"><mask id="i-lock--mask0_85_1241" mask-type="alpha" maskUnits="userSpaceOnUse" x="4" y="9" width="16" height="13">
+<path d="M4.75 11.75C4.75 10.6454 5.64543 9.75 6.75 9.75H17.25C18.3546 9.75 19.25 10.6454 19.25 11.75V19.25C19.25 20.3546 18.3546 21.25 17.25 21.25H6.75C5.64543 21.25 4.75 20.3546 4.75 19.25V11.75Z" fill="black"/>
+</mask>
+<g mask="url(#i-lock--mask0_85_1241)">
+<g filter="url(#i-lock--filter0_f_85_1241)">
+<ellipse cx="16.0011" cy="20.3441" rx="0.968208" ry="3.20593" transform="rotate(49.5495 16.0011 20.3441)" fill="url(#i-lock--paint0_linear_85_1241)"/>
+</g>
+<g filter="url(#i-lock--filter1_f_85_1241)">
+<path d="M12.7998 14.5V17.5" stroke="url(#i-lock--paint1_linear_85_1241)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<path d="M4.75 11.75C4.75 10.6454 5.64543 9.75 6.75 9.75H17.25C18.3546 9.75 19.25 10.6454 19.25 11.75V19.25C19.25 20.3546 18.3546 21.25 17.25 21.25H6.75C5.64543 21.25 4.75 20.3546 4.75 19.25V11.75Z" fill="url(#i-lock--paint2_linear_85_1241)" stroke="url(#i-lock--paint3_linear_85_1241)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M16.25 9.75V7.25C16.25 4.90279 14.3472 3 12 3C9.65279 3 7.75 4.90279 7.75 7.25V9.75" stroke="url(#i-lock--paint4_linear_85_1241)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 14V17" stroke="url(#i-lock--paint5_linear_85_1241)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-lock--filter0_f_85_1241" x="9.48145" y="14.1369" width="13.0391" height="12.4145" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="2" result="effect1_foregroundBlur_85_1241"/>
+</filter>
+<filter id="i-lock--filter1_f_85_1241" x="11.0498" y="12.75" width="3.5" height="6.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.5" result="effect1_foregroundBlur_85_1241"/>
+</filter>
+<linearGradient id="i-lock--paint0_linear_85_1241" x1="16.0011" y1="17.1382" x2="16.0011" y2="23.55" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-lock--paint1_linear_85_1241" x1="13.2998" y1="14.5" x2="13.2998" y2="17.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-lock--paint2_linear_85_1241" x1="12" y1="9.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-lock--paint3_linear_85_1241" x1="12" y1="9.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-lock--paint4_linear_85_1241" x1="12" y1="3" x2="12" y2="9.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-lock--paint5_linear_85_1241" x1="12.5" y1="14" x2="12.5" y2="17" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-ok" viewBox="0 0 24 24"><g fill="none"><mask id="i-ok--mask0_85_1227" mask-type="alpha" maskUnits="userSpaceOnUse" x="2" y="2" width="20" height="20">
+<path d="M21.25 12C21.25 17.1086 17.1086 21.25 12 21.25C6.89137 21.25 2.75 17.1086 2.75 12C2.75 6.89137 6.89137 2.75 12 2.75C17.1086 2.75 21.25 6.89137 21.25 12Z" fill="black"/>
+</mask>
+<g mask="url(#i-ok--mask0_85_1227)">
+<g filter="url(#i-ok--filter0_f_85_1227)">
+<ellipse cx="16.8814" cy="18.0161" rx="0.968208" ry="3.20593" transform="rotate(42.5651 16.8814 18.0161)" fill="url(#i-ok--paint0_linear_85_1227)"/>
+</g>
+<g filter="url(#i-ok--filter1_f_85_1227)">
+<path d="M15.5 10L11 15.5L9 13.5" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<path d="M21.25 12C21.25 17.1086 17.1086 21.25 12 21.25C6.89137 21.25 2.75 17.1086 2.75 12C2.75 6.89137 6.89137 2.75 12 2.75C17.1086 2.75 21.25 6.89137 21.25 12Z" fill="url(#i-ok--paint1_linear_85_1227)" stroke="url(#i-ok--paint2_linear_85_1227)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M15 9.5L10.5 15L8.5 13" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-ok--filter0_f_85_1227" x="8.59766" y="9.56516" width="16.5674" height="16.9019" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_85_1227"/>
+</filter>
+<filter id="i-ok--filter1_f_85_1227" x="7.25" y="8.24997" width="10" height="9.00003" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.5" result="effect1_foregroundBlur_85_1227"/>
+</filter>
+<linearGradient id="i-ok--paint0_linear_85_1227" x1="16.8814" y1="14.8102" x2="16.8814" y2="21.2221" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-ok--paint1_linear_85_1227" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#7BE3B0" stop-opacity="0.9"/>
+<stop offset="1" stop-color="#2F9E6E" stop-opacity="0.9"/>
+</linearGradient>
+<linearGradient id="i-ok--paint2_linear_85_1227" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-down" viewBox="0 0 24 24"><g fill="none"><mask id="i-down--mask0_85_1236" mask-type="alpha" maskUnits="userSpaceOnUse" x="2" y="2" width="20" height="20">
+<path d="M21.25 12C21.25 17.1086 17.1086 21.25 12 21.25C6.89137 21.25 2.75 17.1086 2.75 12C2.75 6.89137 6.89137 2.75 12 2.75C17.1086 2.75 21.25 6.89137 21.25 12Z" fill="black"/>
+</mask>
+<g mask="url(#i-down--mask0_85_1236)">
+<g filter="url(#i-down--filter0_f_85_1236)">
+<ellipse cx="16.5659" cy="17.9215" rx="0.968208" ry="3.91671" transform="rotate(48.2247 16.5659 17.9215)" fill="url(#i-down--paint0_linear_85_1236)"/>
+</g>
+<g filter="url(#i-down--filter1_f_85_1236)">
+<path d="M16 9L10 15M16 15L10 9" stroke="url(#i-down--paint1_linear_85_1236)" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M21.25 12C21.25 17.1086 17.1086 21.25 12 21.25C6.89137 21.25 2.75 17.1086 2.75 12C2.75 6.89137 6.89137 2.75 12 2.75C17.1086 2.75 21.25 6.89137 21.25 12Z" fill="url(#i-down--paint2_linear_85_1236)" stroke="url(#i-down--paint3_linear_85_1236)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M15 9L9 15M15 15L9 9" stroke="url(#i-down--paint4_linear_85_1236)" stroke-width="1.5" stroke-linecap="round"/>
+<defs>
+<filter id="i-down--filter0_f_85_1236" x="7.57422" y="9.21344" width="17.9834" height="17.4162" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_85_1236"/>
+</filter>
+<filter id="i-down--filter1_f_85_1236" x="8.25" y="7.25" width="9.5" height="9.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.5" result="effect1_foregroundBlur_85_1236"/>
+</filter>
+<linearGradient id="i-down--paint0_linear_85_1236" x1="16.5659" y1="14.0048" x2="16.5659" y2="21.8382" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-down--paint1_linear_85_1236" x1="13" y1="9" x2="13" y2="15" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-down--paint2_linear_85_1236" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FF9A92" stop-opacity="0.9"/>
+<stop offset="1" stop-color="#D64541" stop-opacity="0.9"/>
+</linearGradient>
+<linearGradient id="i-down--paint3_linear_85_1236" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-down--paint4_linear_85_1236" x1="12" y1="9" x2="12" y2="15" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-history" viewBox="0 0 24 24"><g fill="none"><mask id="i-history--mask0_123_31" mask-type="alpha" maskUnits="userSpaceOnUse" x="3" y="2" width="19" height="20">
+<path d="M3.25 15.0833C4.52169 18.676 7.95303 21.25 11.9864 21.25C17.1026 21.25 21.25 17.1086 21.25 12C21.25 6.89137 17.1026 2.75 11.9864 2.75C8.14808 2.75 4.85497 5.08106 3.44947 8.40278" fill="black"/>
+</mask>
+<g mask="url(#i-history--mask0_123_31)">
+<g filter="url(#i-history--filter0_f_123_31)">
+<path d="M13 8V12.25L16.5 15.75" stroke="url(#i-history--paint0_linear_123_31)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<path d="M3.25 15.0833C4.52169 18.676 7.95303 21.25 11.9864 21.25C17.1026 21.25 21.25 17.1086 21.25 12C21.25 6.89137 17.1026 2.75 11.9864 2.75C8.14808 2.75 4.85497 5.08106 3.44947 8.40278" fill="url(#i-history--paint1_linear_123_31)"/>
+<path d="M3.25 15.0833C4.52169 18.676 7.95303 21.25 11.9864 21.25C17.1026 21.25 21.25 17.1086 21.25 12C21.25 6.89137 17.1026 2.75 11.9864 2.75C8.14808 2.75 4.85497 5.08106 3.44947 8.40278" stroke="url(#i-history--paint2_linear_123_31)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2.75 4.75V8.75H6.75" stroke="url(#i-history--paint3_linear_123_31)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 7.75V12L15.5 15.5" stroke="url(#i-history--paint4_linear_123_31)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-history--filter0_f_123_31" x="11.75" y="6.75" width="6" height="10.25" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.25" result="effect1_foregroundBlur_123_31"/>
+</filter>
+<linearGradient id="i-history--paint0_linear_123_31" x1="14.75" y1="8" x2="14.75" y2="15.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-history--paint1_linear_123_31" x1="12.25" y1="2.75" x2="12.25" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-history--paint2_linear_123_31" x1="12.25" y1="2.75" x2="12.25" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-history--paint3_linear_123_31" x1="4.75" y1="4.75" x2="4.75" y2="8.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-history--paint4_linear_123_31" x1="13.75" y1="7.75" x2="13.75" y2="15.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><g fill="none"><mask id="i-sparkle--mask0_85_1105" mask-type="alpha" maskUnits="userSpaceOnUse" x="2" y="2" width="20" height="20">
+<path d="M14.9184 7.93286L13.2571 3.61334C13.057 3.09321 12.5573 2.75 12 2.75C11.4427 2.75 10.943 3.09321 10.7429 3.61334L9.08159 7.93286C8.87844 8.46104 8.46104 8.87844 7.93286 9.08159L3.61334 10.7429C3.09321 10.943 2.75 11.4427 2.75 12C2.75 12.5573 3.09321 13.057 3.61334 13.2571L7.93286 14.9184C8.46104 15.1216 8.87844 15.539 9.08159 16.0671L10.7429 20.3867C10.943 20.9068 11.4427 21.25 12 21.25C12.5573 21.25 13.057 20.9068 13.2571 20.3867L14.9184 16.0671C15.1216 15.539 15.539 15.1216 16.0671 14.9184L20.3867 13.2571C20.9068 13.057 21.25 12.5573 21.25 12C21.25 11.4427 20.9068 10.943 20.3867 10.7429L16.0671 9.08159C15.539 8.87844 15.1216 8.46104 14.9184 7.93286Z" fill="black"/>
+</mask>
+<g mask="url(#i-sparkle--mask0_85_1105)">
+<g filter="url(#i-sparkle--filter0_f_85_1105)">
+<ellipse cx="14.552" cy="15.2185" rx="0.968208" ry="3.20593" transform="rotate(32.848 14.552 15.2185)" fill="url(#i-sparkle--paint0_linear_85_1105)"/>
+</g>
+</g>
+<path d="M14.9184 7.93286L13.2571 3.61334C13.057 3.09321 12.5573 2.75 12 2.75C11.4427 2.75 10.943 3.09321 10.7429 3.61334L9.08159 7.93286C8.87844 8.46104 8.46104 8.87844 7.93286 9.08159L3.61334 10.7429C3.09321 10.943 2.75 11.4427 2.75 12C2.75 12.5573 3.09321 13.057 3.61334 13.2571L7.93286 14.9184C8.46104 15.1216 8.87844 15.539 9.08159 16.0671L10.7429 20.3867C10.943 20.9068 11.4427 21.25 12 21.25C12.5573 21.25 13.057 20.9068 13.2571 20.3867L14.9184 16.0671C15.1216 15.539 15.539 15.1216 16.0671 14.9184L20.3867 13.2571C20.9068 13.057 21.25 12.5573 21.25 12C21.25 11.4427 20.9068 10.943 20.3867 10.7429L16.0671 9.08159C15.539 8.87844 15.1216 8.46104 14.9184 7.93286Z" fill="url(#i-sparkle--paint1_linear_85_1105)" stroke="url(#i-sparkle--paint2_linear_85_1105)"/>
+<defs>
+<filter id="i-sparkle--filter0_f_85_1105" x="7.63184" y="7.47392" width="13.8408" height="15.4892" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="2.5" result="effect1_foregroundBlur_85_1105"/>
+</filter>
+<linearGradient id="i-sparkle--paint0_linear_85_1105" x1="14.552" y1="12.0126" x2="14.552" y2="18.4244" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-sparkle--paint1_linear_85_1105" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-sparkle--paint2_linear_85_1105" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-phone" viewBox="0 0 24 24"><g fill="none"><mask id="i-phone--mask0_85_115" mask-type="alpha" maskUnits="userSpaceOnUse" x="3" y="3" width="18" height="18">
+<path d="M9.45904 4.85557C9.12025 4.178 8.42773 3.75 7.67018 3.75H5.75C4.64543 3.75 3.75 4.64543 3.75 5.75V5.8125C3.75 13.7861 10.2139 20.25 18.1875 20.25H18.25C19.3546 20.25 20.25 19.3546 20.25 18.25V16.3298C20.25 15.5723 19.822 14.8797 19.1444 14.541L17.1468 13.5422C16.5366 13.2371 15.7996 13.3566 15.3172 13.8391C14.8688 14.2874 14.1908 14.4356 13.6251 14.1493C11.9081 13.2803 10.7197 12.0919 9.8507 10.3749C9.56435 9.8092 9.71257 9.13118 10.1609 8.68283C10.6434 8.2004 10.7629 7.4634 10.4578 6.85317L9.45904 4.85557Z" fill="black"/>
+</mask>
+<g mask="url(#i-phone--mask0_85_115)">
+<g filter="url(#i-phone--filter0_f_85_115)">
+<ellipse cx="13.9494" cy="13.2221" rx="0.968208" ry="7.25787" transform="rotate(-51.0953 13.9494 13.2221)" fill="url(#i-phone--paint0_linear_85_115)"/>
+</g>
+</g>
+<path d="M9.45904 4.85557C9.12025 4.178 8.42773 3.75 7.67018 3.75H5.75C4.64543 3.75 3.75 4.64543 3.75 5.75V5.8125C3.75 13.7861 10.2139 20.25 18.1875 20.25H18.25C19.3546 20.25 20.25 19.3546 20.25 18.25V16.3298C20.25 15.5723 19.822 14.8797 19.1444 14.541L17.1468 13.5422C16.5366 13.2371 15.7996 13.3566 15.3172 13.8391C14.8688 14.2874 14.1908 14.4356 13.6251 14.1493C11.9081 13.2803 10.7197 12.0919 9.8507 10.3749C9.56435 9.8092 9.71257 9.13118 10.1609 8.68283C10.6434 8.2004 10.7629 7.4634 10.4578 6.85317L9.45904 4.85557Z" fill="url(#i-phone--paint1_linear_85_115)" stroke="url(#i-phone--paint2_linear_85_115)" stroke-linejoin="round"/>
+<defs>
+<filter id="i-phone--filter0_f_85_115" x="2.26855" y="2.60143" width="23.3623" height="21.2414" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_85_115"/>
+</filter>
+<linearGradient id="i-phone--paint0_linear_85_115" x1="13.9494" y1="5.96426" x2="13.9494" y2="20.48" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-phone--paint1_linear_85_115" x1="12" y1="3.75" x2="12" y2="20.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-phone--paint2_linear_85_115" x1="12" y1="3.75" x2="12" y2="20.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-mic" viewBox="0 0 24 24"><g fill="none"><mask id="i-mic--mask0_85_903" mask-type="alpha" maskUnits="userSpaceOnUse" x="7" y="2" width="10" height="14">
+<path d="M12.0009 15.75C9.65377 15.75 7.75098 13.8472 7.75098 11.5V7C7.75098 4.65279 9.65377 2.75 12.0009 2.75C14.3481 2.75 16.2509 4.65279 16.2509 7V11.5C16.2509 13.8472 14.3481 15.75 12.0009 15.75Z" fill="black"/>
+</mask>
+<g mask="url(#i-mic--mask0_85_903)">
+<g filter="url(#i-mic--filter0_f_85_903)">
+<ellipse cx="14.2027" cy="14.3576" rx="0.859598" ry="3.20593" transform="rotate(59.7499 14.2027 14.3576)" fill="url(#i-mic--paint0_linear_85_903)"/>
+</g>
+</g>
+<path d="M12.0009 15.75C9.65377 15.75 7.75098 13.8472 7.75098 11.5V7C7.75098 4.65279 9.65377 2.75 12.0009 2.75C14.3481 2.75 16.2509 4.65279 16.2509 7V11.5C16.2509 13.8472 14.3481 15.75 12.0009 15.75Z" fill="url(#i-mic--paint1_linear_85_903)" stroke="url(#i-mic--paint2_linear_85_903)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12.0009 19C15.0764 19 17.7195 17.1489 18.8769 14.5M12.0009 19C8.92546 19 6.28233 17.1489 5.125 14.5M12.0009 19V21.25" stroke="url(#i-mic--paint3_linear_85_903)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-mic--filter0_f_85_903" x="7.39941" y="8.57959" width="13.6064" height="11.5561" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="2" result="effect1_foregroundBlur_85_903"/>
+</filter>
+<linearGradient id="i-mic--paint0_linear_85_903" x1="14.2027" y1="11.1517" x2="14.2027" y2="17.5636" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-mic--paint1_linear_85_903" x1="12.001" y1="2.75" x2="12.001" y2="15.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-mic--paint2_linear_85_903" x1="12.001" y1="2.75" x2="12.001" y2="15.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-mic--paint3_linear_85_903" x1="12.0009" y1="14.5" x2="12.0009" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-micoff" viewBox="0 0 24 24"><g fill="none"><mask id="i-micoff--mask0_85_894" mask-type="alpha" maskUnits="userSpaceOnUse" x="3" y="2" width="14" height="14">
+<path d="M16.25 11.5V7C16.25 4.65279 14.3472 2.75 12 2.75C10.6334 2.75 9.41741 3.39504 8.63994 4.39727M3 3L7.75 7.75L3 3ZM7.75 7.75V11.5C7.75 13.8472 9.65279 15.75 12 15.75C13.0463 15.75 14.0043 15.3719 14.7449 14.7449M7.75 7.75L14.7449 14.7449L7.75 7.75Z" fill="black"/>
+</mask>
+<g mask="url(#i-micoff--mask0_85_894)">
+<g filter="url(#i-micoff--filter0_f_85_894)">
+<ellipse cx="8.71542" cy="14.1921" rx="0.57461" ry="3.20593" transform="rotate(-21.6202 8.71542 14.1921)" fill="url(#i-micoff--paint0_linear_85_894)"/>
+</g>
+</g>
+<path d="M16.25 11.5V7C16.25 4.65279 14.3472 2.75 12 2.75C10.6334 2.75 9.41741 3.39504 8.63994 4.39727M3 3L7.75 7.75L3 3ZM7.75 7.75V11.5C7.75 13.8472 9.65279 15.75 12 15.75C13.0463 15.75 14.0043 15.3719 14.7449 14.7449M7.75 7.75L14.7449 14.7449L7.75 7.75Z" fill="url(#i-micoff--paint1_linear_85_894)"/>
+<path d="M16.25 11.5V7C16.25 4.65279 14.3472 2.75 12 2.75C10.6334 2.75 9.41741 3.39504 8.63994 4.39727M3 3L7.75 7.75M7.75 7.75V11.5C7.75 13.8472 9.65279 15.75 12 15.75C13.0463 15.75 14.0043 15.3719 14.7449 14.7449L7.75 7.75Z" stroke="url(#i-micoff--paint2_linear_85_894)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M3 3L7.75 7.75L14.7449 14.7449L17.0474 17.0474L21 21" stroke="url(#i-micoff--paint3_linear_85_894)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M17.0474 17.0474C15.715 18.2605 13.9439 19 12 19M12 19C8.92448 19 6.28135 17.1489 5.12402 14.5M12 19V21.25" stroke="url(#i-micoff--paint4_linear_85_894)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-micoff--filter0_f_85_894" x="3.41895" y="7.20407" width="10.5928" height="13.976" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="2" result="effect1_foregroundBlur_85_894"/>
+</filter>
+<linearGradient id="i-micoff--paint0_linear_85_894" x1="8.71542" y1="10.9862" x2="8.71542" y2="17.398" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-micoff--paint1_linear_85_894" x1="9.625" y1="2.75" x2="9.625" y2="15.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-micoff--paint2_linear_85_894" x1="9.625" y1="2.75" x2="9.625" y2="15.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-micoff--paint3_linear_85_894" x1="12" y1="3" x2="12" y2="21" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-micoff--paint4_linear_85_894" x1="11.0857" y1="14.5" x2="11.0857" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-close" viewBox="0 0 24 24"><g fill="none"><mask id="i-close--mask0_85_1236" mask-type="alpha" maskUnits="userSpaceOnUse" x="2" y="2" width="20" height="20">
+<path d="M21.25 12C21.25 17.1086 17.1086 21.25 12 21.25C6.89137 21.25 2.75 17.1086 2.75 12C2.75 6.89137 6.89137 2.75 12 2.75C17.1086 2.75 21.25 6.89137 21.25 12Z" fill="black"/>
+</mask>
+<g mask="url(#i-close--mask0_85_1236)">
+<g filter="url(#i-close--filter0_f_85_1236)">
+<ellipse cx="16.5659" cy="17.9215" rx="0.968208" ry="3.91671" transform="rotate(48.2247 16.5659 17.9215)" fill="url(#i-close--paint0_linear_85_1236)"/>
+</g>
+<g filter="url(#i-close--filter1_f_85_1236)">
+<path d="M16 9L10 15M16 15L10 9" stroke="url(#i-close--paint1_linear_85_1236)" stroke-width="1.5" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M21.25 12C21.25 17.1086 17.1086 21.25 12 21.25C6.89137 21.25 2.75 17.1086 2.75 12C2.75 6.89137 6.89137 2.75 12 2.75C17.1086 2.75 21.25 6.89137 21.25 12Z" fill="url(#i-close--paint2_linear_85_1236)" stroke="url(#i-close--paint3_linear_85_1236)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M15 9L9 15M15 15L9 9" stroke="url(#i-close--paint4_linear_85_1236)" stroke-width="1.5" stroke-linecap="round"/>
+<defs>
+<filter id="i-close--filter0_f_85_1236" x="7.57422" y="9.21344" width="17.9834" height="17.4162" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_85_1236"/>
+</filter>
+<filter id="i-close--filter1_f_85_1236" x="8.25" y="7.25" width="9.5" height="9.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.5" result="effect1_foregroundBlur_85_1236"/>
+</filter>
+<linearGradient id="i-close--paint0_linear_85_1236" x1="16.5659" y1="14.0048" x2="16.5659" y2="21.8382" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-close--paint1_linear_85_1236" x1="13" y1="9" x2="13" y2="15" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-close--paint2_linear_85_1236" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-close--paint3_linear_85_1236" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-close--paint4_linear_85_1236" x1="12" y1="9" x2="12" y2="15" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-bag" viewBox="0 0 24 24"><g fill="none"><mask id="i-bag--mask0_85_263" mask-type="alpha" maskUnits="userSpaceOnUse" x="3" y="3" width="18" height="18">
+<path d="M4.63631 5.62901L3.87874 18.129C3.80904 19.2791 4.72293 20.25 5.87508 20.25H18.1253C19.2775 20.25 20.1913 19.279 20.1216 18.129L19.3641 5.62901C19.3001 4.57336 18.4253 3.75 17.3677 3.75H6.63265C5.57507 3.75 4.70029 4.57336 4.63631 5.62901Z" fill="black"/>
+</mask>
+<g mask="url(#i-bag--mask0_85_263)">
+<g filter="url(#i-bag--filter0_f_85_263)">
+<path d="M15 8.60001C15 10.2569 13.6568 11.6 12 11.6C10.3431 11.6 9 10.2569 9 8.60001" stroke="url(#i-bag--paint0_linear_85_263)" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g filter="url(#i-bag--filter1_f_85_263)">
+<ellipse cx="18.3169" cy="14.8258" rx="0.968208" ry="6.76982" transform="rotate(11.6636 18.3169 14.8258)" fill="url(#i-bag--paint1_linear_85_263)"/>
+</g>
+</g>
+<path d="M4.63631 5.62901L3.87874 18.129C3.80904 19.2791 4.72293 20.25 5.87508 20.25H18.1253C19.2775 20.25 20.1913 19.279 20.1216 18.129L19.3641 5.62901C19.3001 4.57336 18.4253 3.75 17.3677 3.75H6.63265C5.57507 3.75 4.70029 4.57336 4.63631 5.62901Z" fill="url(#i-bag--paint2_linear_85_263)" stroke="url(#i-bag--paint3_linear_85_263)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M15 8C15 9.65685 13.6568 11 12 11C10.3431 11 9 9.65685 9 8" stroke="url(#i-bag--paint4_linear_85_263)" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-bag--filter0_f_85_263" x="8" y="7.60001" width="8" height="5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.25" result="effect1_foregroundBlur_85_263"/>
+</filter>
+<filter id="i-bag--filter1_f_85_263" x="10.6514" y="2.19278" width="15.3311" height="25.266" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_85_263"/>
+</filter>
+<linearGradient id="i-bag--paint0_linear_85_263" x1="12" y1="8.60001" x2="12" y2="11.6" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-bag--paint1_linear_85_263" x1="18.3169" y1="8.05595" x2="18.3169" y2="21.5956" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-bag--paint2_linear_85_263" x1="12.0002" y1="3.75" x2="12.0002" y2="20.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-bag--paint3_linear_85_263" x1="12.0002" y1="3.75" x2="12.0002" y2="20.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-bag--paint4_linear_85_263" x1="12" y1="8" x2="12" y2="11" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><g fill="none"><mask id="i-receipt--mask0_85_278" mask-type="alpha" maskUnits="userSpaceOnUse" x="4" y="2" width="16" height="20">
+<path d="M19.25 21.25V4.75C19.25 3.64543 18.3546 2.75 17.25 2.75H6.75C5.64543 2.75 4.75 3.64543 4.75 4.75V21.25L7.33333 19L9.66667 21.25L12 19L14.3333 21.25L16.6667 19L19.25 21.25Z" fill="black"/>
+</mask>
+<g mask="url(#i-receipt--mask0_85_278)">
+<g filter="url(#i-receipt--filter0_f_85_278)">
+<path d="M9 8.29999H15.5M9 12.3H11.5" stroke="url(#i-receipt--paint0_linear_85_278)" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g filter="url(#i-receipt--filter1_f_85_278)">
+<ellipse cx="18.3169" cy="13.8258" rx="0.968208" ry="6.76982" transform="rotate(11.6636 18.3169 13.8258)" fill="url(#i-receipt--paint1_linear_85_278)"/>
+</g>
+</g>
+<path d="M19.25 21.25V4.75C19.25 3.64543 18.3546 2.75 17.25 2.75H6.75C5.64543 2.75 4.75 3.64543 4.75 4.75V21.25L7.33333 19L9.66667 21.25L12 19L14.3333 21.25L16.6667 19L19.25 21.25Z" fill="url(#i-receipt--paint2_linear_85_278)" stroke="url(#i-receipt--paint3_linear_85_278)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M8.75 7.75H15.25M8.75 11.75H11.25" stroke="url(#i-receipt--paint4_linear_85_278)" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-receipt--filter0_f_85_278" x="8" y="7.29999" width="8.5" height="6" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.25" result="effect1_foregroundBlur_85_278"/>
+</filter>
+<filter id="i-receipt--filter1_f_85_278" x="10.6514" y="1.19278" width="15.3311" height="25.266" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_85_278"/>
+</filter>
+<linearGradient id="i-receipt--paint0_linear_85_278" x1="12.25" y1="8.29999" x2="12.25" y2="12.3" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-receipt--paint1_linear_85_278" x1="18.3169" y1="7.05595" x2="18.3169" y2="20.5956" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-receipt--paint2_linear_85_278" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-receipt--paint3_linear_85_278" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-receipt--paint4_linear_85_278" x1="12" y1="7.75" x2="12" y2="11.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-send" viewBox="0 0 24 24"><g fill="none"><mask id="i-send--mask0_85_122" mask-type="alpha" maskUnits="userSpaceOnUse" x="1" y="3" width="20" height="20">
+<path d="M13.1325 21.5344C13.3778 22.5155 14.758 22.5542 15.0577 21.5883L20.1858 5.0646C20.4244 4.29579 19.7031 3.57454 18.9343 3.81313L2.41066 8.94116C1.44476 9.24092 1.48337 10.6211 2.46451 10.8664L10.4168 12.8545C10.7751 12.944 11.0549 13.2238 11.1444 13.5821L13.1325 21.5344Z" fill="url(#i-send--paint0_linear_85_122)" stroke="url(#i-send--paint1_linear_85_122)" stroke-linecap="round" stroke-linejoin="round"/>
+</mask>
+<g mask="url(#i-send--mask0_85_122)">
+<g filter="url(#i-send--filter0_f_85_122)">
+<ellipse cx="16.6908" cy="14.3395" rx="0.968208" ry="6.50097" transform="rotate(25.7011 16.6908 14.3395)" fill="url(#i-send--paint2_linear_85_122)"/>
+</g>
+</g>
+<path d="M13.1325 21.5344C13.3778 22.5155 14.758 22.5542 15.0577 21.5883L20.1858 5.0646C20.4244 4.29579 19.7031 3.57454 18.9343 3.81313L2.41066 8.94116C1.44476 9.24092 1.48337 10.6211 2.46451 10.8664L10.4168 12.8545C10.7751 12.944 11.0549 13.2238 11.1444 13.5821L13.1325 21.5344Z" fill="url(#i-send--paint3_linear_85_122)" stroke="url(#i-send--paint4_linear_85_122)" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-send--filter0_f_85_122" x="7.73926" y="2.46642" width="17.9033" height="23.7462" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_85_122"/>
+</filter>
+<linearGradient id="i-send--paint0_linear_85_122" x1="10.9696" y1="3.76672" x2="10.9696" y2="22.2919" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-send--paint1_linear_85_122" x1="10.9696" y1="3.76672" x2="10.9696" y2="22.2919" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-send--paint2_linear_85_122" x1="16.6908" y1="7.83855" x2="16.6908" y2="20.8405" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-send--paint3_linear_85_122" x1="10.9696" y1="3.76672" x2="10.9696" y2="22.2919" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-send--paint4_linear_85_122" x1="10.9696" y1="3.76672" x2="10.9696" y2="22.2919" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-zap" viewBox="0 0 24 24"><g fill="none"><mask id="i-zap--mask0_85_1091" mask-type="alpha" maskUnits="userSpaceOnUse" x="3" y="1" width="18" height="22">
+<path d="M19.7976 8.74999H13.7498C13.4737 8.74999 13.2498 8.52613 13.2498 8.24999V2.35569C13.2498 1.86504 12.6167 1.66791 12.3382 2.07182L3.79043 14.4661C3.56168 14.7978 3.79911 15.25 4.20203 15.25H10.2498C10.5259 15.25 10.7498 15.4739 10.7498 15.75V21.6443C10.7498 22.135 11.3828 22.3321 11.6614 21.9282L20.2092 9.53386C20.438 9.20217 20.2005 8.74999 19.7976 8.74999Z" fill="black"/>
+</mask>
+<g mask="url(#i-zap--mask0_85_1091)">
+<g filter="url(#i-zap--filter0_f_85_1091)">
+<ellipse cx="15.6123" cy="15.1912" rx="0.968208" ry="3.20593" transform="rotate(34.4593 15.6123 15.1912)" fill="url(#i-zap--paint0_linear_85_1091)"/>
+</g>
+</g>
+<path d="M19.7976 8.74999H13.7498C13.4737 8.74999 13.2498 8.52613 13.2498 8.24999V2.35569C13.2498 1.86504 12.6167 1.66791 12.3382 2.07182L3.79043 14.4661C3.56168 14.7978 3.79911 15.25 4.20203 15.25H10.2498C10.5259 15.25 10.7498 15.4739 10.7498 15.75V21.6443C10.7498 22.135 11.3828 22.3321 11.6614 21.9282L20.2092 9.53386C20.438 9.20217 20.2005 8.74999 19.7976 8.74999Z" fill="url(#i-zap--paint1_linear_85_1091)" stroke="url(#i-zap--paint2_linear_85_1091)" stroke-linejoin="round"/>
+<defs>
+<filter id="i-zap--filter0_f_85_1091" x="7.62988" y="6.49112" width="15.9648" height="17.4002" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_85_1091"/>
+</filter>
+<linearGradient id="i-zap--paint0_linear_85_1091" x1="15.6123" y1="11.9853" x2="15.6123" y2="18.3972" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-zap--paint1_linear_85_1091" x1="11.9998" y1="1.85475" x2="11.9998" y2="22.1453" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-zap--paint2_linear_85_1091" x1="11.9998" y1="1.85475" x2="11.9998" y2="22.1453" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-clock" viewBox="0 0 24 24"><g fill="none"><mask id="i-clock--mask0_85_1411" mask-type="alpha" maskUnits="userSpaceOnUse" x="2" y="2" width="20" height="20">
+<path d="M21.25 12C21.25 17.1086 17.1086 21.25 12 21.25C6.89137 21.25 2.75 17.1086 2.75 12C2.75 6.89137 6.89137 2.75 12 2.75C17.1086 2.75 21.25 6.89137 21.25 12Z" fill="black"/>
+</mask>
+<g mask="url(#i-clock--mask0_85_1411)">
+<g filter="url(#i-clock--filter0_f_85_1411)">
+<path d="M12.7002 8V12.25L15.4502 15" stroke="url(#i-clock--paint0_linear_85_1411)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<path d="M21.25 12C21.25 17.1086 17.1086 21.25 12 21.25C6.89137 21.25 2.75 17.1086 2.75 12C2.75 6.89137 6.89137 2.75 12 2.75C17.1086 2.75 21.25 6.89137 21.25 12Z" fill="url(#i-clock--paint1_linear_85_1411)" stroke="url(#i-clock--paint2_linear_85_1411)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 7.75V12L14.75 14.75" stroke="url(#i-clock--paint3_linear_85_1411)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-clock--filter0_f_85_1411" x="11.4502" y="6.75" width="5.25" height="9.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.25" result="effect1_foregroundBlur_85_1411"/>
+</filter>
+<linearGradient id="i-clock--paint0_linear_85_1411" x1="14.0752" y1="8" x2="14.0752" y2="15" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-clock--paint1_linear_85_1411" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-clock--paint2_linear_85_1411" x1="12" y1="2.75" x2="12" y2="21.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-clock--paint3_linear_85_1411" x1="13.375" y1="7.75" x2="13.375" y2="14.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-server" viewBox="0 0 24 24"><g fill="none"><mask id="i-server--mask0_154_15" mask-type="alpha" maskUnits="userSpaceOnUse" x="2" y="4" width="20" height="8">
+<path d="M2.75 6.75C2.75 5.64543 3.64543 4.75 4.75 4.75H19.25C20.3546 4.75 21.25 5.64543 21.25 6.75V12H2.75V6.75Z" fill="black"/>
+</mask>
+<g mask="url(#i-server--mask0_154_15)">
+<g filter="url(#i-server--filter0_f_154_15)">
+<path d="M6.9502 8C7.36441 8 7.7002 8.33579 7.7002 8.75C7.7002 9.16421 7.36441 9.5 6.9502 9.5C6.53599 9.5 6.2002 9.16421 6.2002 8.75C6.2002 8.33579 6.53599 8 6.9502 8Z" fill="url(#i-server--paint0_linear_154_15)"/>
+<path d="M6.9502 8C7.36441 8 7.7002 8.33579 7.7002 8.75C7.7002 9.16421 7.36441 9.5 6.9502 9.5C6.53599 9.5 6.2002 9.16421 6.2002 8.75C6.2002 8.33579 6.53599 8 6.9502 8Z" stroke="url(#i-server--paint1_linear_154_15)" stroke-width="0.5"/>
+</g>
+<g filter="url(#i-server--filter1_f_154_15)">
+<ellipse cx="18.8484" cy="8.05294" rx="0.602821" ry="5.31726" transform="rotate(25.6915 18.8484 8.05294)" fill="url(#i-server--paint2_linear_154_15)"/>
+</g>
+</g>
+<mask id="i-server--mask1_154_15" mask-type="alpha" maskUnits="userSpaceOnUse" x="2" y="12" width="20" height="8">
+<path d="M2.75 12H21.25V17.25C21.25 18.3546 20.3546 19.25 19.25 19.25H4.75C3.64543 19.25 2.75 18.3546 2.75 17.25V12Z" fill="black"/>
+</mask>
+<g mask="url(#i-server--mask1_154_15)">
+<g filter="url(#i-server--filter2_f_154_15)">
+<path d="M7.7002 16.05C7.7002 15.6358 7.36441 15.3 6.9502 15.3C6.53599 15.3 6.2002 15.6358 6.2002 16.05C6.2002 16.4642 6.53599 16.8 6.9502 16.8C7.36441 16.8 7.7002 16.4642 7.7002 16.05Z" fill="url(#i-server--paint3_linear_154_15)"/>
+<path d="M7.7002 16.05C7.7002 15.6358 7.36441 15.3 6.9502 15.3C6.53599 15.3 6.2002 15.6358 6.2002 16.05C6.2002 16.4642 6.53599 16.8 6.9502 16.8C7.36441 16.8 7.7002 16.4642 7.7002 16.05Z" stroke="url(#i-server--paint4_linear_154_15)" stroke-width="0.5"/>
+</g>
+<g filter="url(#i-server--filter3_f_154_15)">
+<ellipse cx="16.8935" cy="16.0746" rx="0.65281" ry="5.31726" transform="rotate(25.6915 16.8935 16.0746)" fill="url(#i-server--paint5_linear_154_15)"/>
+</g>
+</g>
+<path d="M2.75 6.75C2.75 5.64543 3.64543 4.75 4.75 4.75H19.25C20.3546 4.75 21.25 5.64543 21.25 6.75V12H2.75V6.75Z" fill="url(#i-server--paint6_linear_154_15)" stroke="url(#i-server--paint7_linear_154_15)" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="round"/>
+<path d="M2.75 12H21.25V17.25C21.25 18.3546 20.3546 19.25 19.25 19.25H4.75C3.64543 19.25 2.75 18.3546 2.75 17.25V12Z" fill="url(#i-server--paint8_linear_154_15)" stroke="url(#i-server--paint9_linear_154_15)" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="round"/>
+<path d="M6.5 7.625C6.91421 7.625 7.25 7.96079 7.25 8.375C7.25 8.78921 6.91421 9.125 6.5 9.125C6.08579 9.125 5.75 8.78921 5.75 8.375C5.75 7.96079 6.08579 7.625 6.5 7.625Z" fill="url(#i-server--paint10_linear_154_15)" stroke="url(#i-server--paint11_linear_154_15)" stroke-width="0.5"/>
+<path d="M7.25 15.625C7.25 15.2108 6.91421 14.875 6.5 14.875C6.08579 14.875 5.75 15.2108 5.75 15.625C5.75 16.0392 6.08579 16.375 6.5 16.375C6.91421 16.375 7.25 16.0392 7.25 15.625Z" fill="url(#i-server--paint12_linear_154_15)" stroke="url(#i-server--paint13_linear_154_15)" stroke-width="0.5"/>
+<defs>
+<filter id="i-server--filter0_f_154_15" x="5.4502" y="7.25" width="3" height="3" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.25" result="effect1_foregroundBlur_154_15"/>
+</filter>
+<filter id="i-server--filter1_f_154_15" x="10.4795" y="-2.74591" width="16.7373" height="21.5977" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_154_15"/>
+</filter>
+<filter id="i-server--filter2_f_154_15" x="5.4502" y="14.55" width="3" height="3" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.25" result="effect1_foregroundBlur_154_15"/>
+</filter>
+<filter id="i-server--filter3_f_154_15" x="8.51367" y="5.27451" width="16.7598" height="21.6002" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_154_15"/>
+</filter>
+<linearGradient id="i-server--paint0_linear_154_15" x1="6.9502" y1="8" x2="6.9502" y2="9.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-server--paint1_linear_154_15" x1="6.9502" y1="8" x2="6.9502" y2="9.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-server--paint2_linear_154_15" x1="18.8484" y1="2.73568" x2="18.8484" y2="13.3702" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-server--paint3_linear_154_15" x1="6.9502" y1="15.3" x2="6.9502" y2="16.8" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-server--paint4_linear_154_15" x1="6.9502" y1="15.3" x2="6.9502" y2="16.8" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-server--paint5_linear_154_15" x1="16.8935" y1="10.7574" x2="16.8935" y2="21.3919" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-server--paint6_linear_154_15" x1="12" y1="4.75" x2="12" y2="12" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-server--paint7_linear_154_15" x1="12" y1="4.75" x2="12" y2="12" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-server--paint8_linear_154_15" x1="12" y1="12" x2="12" y2="19.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-server--paint9_linear_154_15" x1="12" y1="12" x2="12" y2="19.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-server--paint10_linear_154_15" x1="6.5" y1="7.625" x2="6.5" y2="9.125" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-server--paint11_linear_154_15" x1="6.5" y1="7.625" x2="6.5" y2="9.125" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-server--paint12_linear_154_15" x1="6.5" y1="14.875" x2="6.5" y2="16.375" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-server--paint13_linear_154_15" x1="6.5" y1="14.875" x2="6.5" y2="16.375" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-box" viewBox="0 0 24 24"><g fill="none"><mask id="i-box--mask0_85_183" mask-type="alpha" maskUnits="userSpaceOnUse" x="3" y="7" width="18" height="14">
+<path d="M20.25 17.05V7.75H3.75V17.05C3.75 18.1701 3.75 18.7302 3.96799 19.158C4.15973 19.5343 4.46569 19.8403 4.84202 20.032C5.26984 20.25 5.8299 20.25 6.95 20.25H17.05C18.1701 20.25 18.7302 20.25 19.158 20.032C19.5343 19.8403 19.8403 19.5343 20.032 19.158C20.25 18.7302 20.25 18.1701 20.25 17.05Z" fill="black"/>
+</mask>
+<g mask="url(#i-box--mask0_85_183)">
+<g filter="url(#i-box--filter0_f_85_183)">
+<path d="M10 12.5H14" stroke="url(#i-box--paint0_linear_85_183)" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g filter="url(#i-box--filter1_f_85_183)">
+<path d="M3 4.5H21.5V8.5H3V4.5Z" fill="url(#i-box--paint1_linear_85_183)"/>
+<path d="M3 4.5H21.5V8.5H3V4.5Z" stroke="url(#i-box--paint2_linear_85_183)" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<path d="M20.25 17.05V7.75H3.75V17.05C3.75 18.1701 3.75 18.7302 3.96799 19.158C4.15973 19.5343 4.46569 19.8403 4.84202 20.032C5.26984 20.25 5.8299 20.25 6.95 20.25H17.05C18.1701 20.25 18.7302 20.25 19.158 20.032C19.5343 19.8403 19.8403 19.5343 20.032 19.158C20.25 18.7302 20.25 18.1701 20.25 17.05Z" fill="url(#i-box--paint3_linear_85_183)" stroke="url(#i-box--paint4_linear_85_183)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M2.75 3.75H21.25V7.75H2.75V3.75Z" fill="url(#i-box--paint5_linear_85_183)" stroke="url(#i-box--paint6_linear_85_183)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M10 11.75H14" stroke="url(#i-box--paint7_linear_85_183)" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-box--filter0_f_85_183" x="8.5" y="11" width="7" height="3" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.5" result="effect1_foregroundBlur_85_183"/>
+</filter>
+<filter id="i-box--filter1_f_85_183" x="1.5" y="3" width="21.5" height="7" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.5" result="effect1_foregroundBlur_85_183"/>
+</filter>
+<linearGradient id="i-box--paint0_linear_85_183" x1="12" y1="12.5" x2="12" y2="13.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-box--paint1_linear_85_183" x1="12.25" y1="4.5" x2="12.25" y2="8.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-box--paint2_linear_85_183" x1="12.25" y1="4.5" x2="12.25" y2="8.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-box--paint3_linear_85_183" x1="12" y1="7.75" x2="12" y2="20.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-box--paint4_linear_85_183" x1="12" y1="7.75" x2="12" y2="20.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-box--paint5_linear_85_183" x1="12" y1="3.75" x2="12" y2="7.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-box--paint6_linear_85_183" x1="12" y1="3.75" x2="12" y2="7.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-box--paint7_linear_85_183" x1="12" y1="11.75" x2="12" y2="12.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-code" viewBox="0 0 24 24"><g fill="none"><mask id="i-code--mask0_154_2" mask-type="alpha" maskUnits="userSpaceOnUse" x="3" y="3" width="18" height="18">
+<path d="M5.75 20.25H18.25C19.3546 20.25 20.25 19.3546 20.25 18.25V5.75C20.25 4.64543 19.3546 3.75 18.25 3.75H5.75C4.64543 3.75 3.75 4.64543 3.75 5.75V18.25C3.75 19.3546 4.64543 20.25 5.75 20.25Z" fill="black"/>
+</mask>
+<g mask="url(#i-code--mask0_154_2)">
+<g filter="url(#i-code--filter0_f_154_2)">
+<path d="M10.5858 10L8.2929 12.2929C7.90237 12.6834 7.90237 13.3166 8.2929 13.7071L10.5858 16M14.0858 10L16.3787 12.2929C16.7692 12.6834 16.7692 13.3166 16.3787 13.7071L14.0858 16" stroke="url(#i-code--paint0_linear_154_2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g filter="url(#i-code--filter1_f_154_2)">
+<ellipse cx="18.1777" cy="17.2113" rx="0.968208" ry="5.31726" transform="rotate(25.6915 18.1777 17.2113)" fill="url(#i-code--paint1_linear_154_2)"/>
+</g>
+<g filter="url(#i-code--filter2_f_154_2)">
+<ellipse cx="5.17767" cy="7.21135" rx="0.968208" ry="5.31726" transform="rotate(25.6915 5.17767 7.21135)" fill="url(#i-code--paint2_linear_154_2)"/>
+</g>
+</g>
+<path d="M5.75 20.25H18.25C19.3546 20.25 20.25 19.3546 20.25 18.25V5.75C20.25 4.64543 19.3546 3.75 18.25 3.75H5.75C4.64543 3.75 3.75 4.64543 3.75 5.75V18.25C3.75 19.3546 4.64543 20.25 5.75 20.25Z" fill="url(#i-code--paint3_linear_154_2)" stroke="url(#i-code--paint4_linear_154_2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M10.2499 9L7.95696 11.2929C7.56643 11.6834 7.56643 12.3166 7.95696 12.7071L10.2499 15M13.7499 9L16.0428 11.2929C16.4333 11.6834 16.4333 12.3166 16.0428 12.7071L13.7499 15" stroke="url(#i-code--paint5_linear_154_2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-code--filter0_f_154_2" x="6.75" y="8.75" width="11.1719" height="8.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.25" result="effect1_foregroundBlur_154_2"/>
+</filter>
+<filter id="i-code--filter1_f_154_2" x="9.71191" y="6.40109" width="16.9316" height="21.6205" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_154_2"/>
+</filter>
+<filter id="i-code--filter2_f_154_2" x="-3.28809" y="-3.59891" width="16.9316" height="21.6205" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="3" result="effect1_foregroundBlur_154_2"/>
+</filter>
+<linearGradient id="i-code--paint0_linear_154_2" x1="12.3358" y1="10" x2="12.3358" y2="16" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-code--paint1_linear_154_2" x1="18.1777" y1="11.8941" x2="18.1777" y2="22.5286" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-code--paint2_linear_154_2" x1="5.17767" y1="1.89408" x2="5.17767" y2="12.5286" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-code--paint3_linear_154_2" x1="12" y1="3.75" x2="12" y2="20.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-code--paint4_linear_154_2" x1="12" y1="3.75" x2="12" y2="20.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i-code--paint5_linear_154_2" x1="11.9998" y1="9" x2="11.9998" y2="15" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-chart" viewBox="0 0 24 24"><g fill="none"><mask id="i-chart--mask0_85_727" mask-type="alpha" maskUnits="userSpaceOnUse" x="3" y="3" width="18" height="18">
+<path d="M9.25 20.25V14.75H4.75C4.19772 14.75 3.75 15.1977 3.75 15.75V19.25C3.75 19.8023 4.19772 20.25 4.75 20.25H9.25ZM9.25 20.25H14.75H9.25ZM9.25 20.25V10.25C9.25 9.69771 9.69772 9.25 10.25 9.25H14.75V20.25M14.75 20.25H19.75C20.0261 20.25 20.25 20.0261 20.25 19.75V4.75C20.25 4.19772 19.8023 3.75 19.25 3.75H15.75C15.1977 3.75 14.75 4.19772 14.75 4.75V20.25Z" fill="black"/>
+</mask>
+<g mask="url(#i-chart--mask0_85_727)">
+<g filter="url(#i-chart--filter0_f_85_727)">
+<ellipse cx="19.9954" cy="17.295" rx="0.859598" ry="3.20593" transform="rotate(21.9336 19.9954 17.295)" fill="url(#i-chart--paint0_linear_85_727)"/>
+</g>
+</g>
+<path d="M9.25 20.25V14.75H4.75C4.19772 14.75 3.75 15.1977 3.75 15.75V19.25C3.75 19.8023 4.19772 20.25 4.75 20.25H9.25ZM9.25 20.25H14.75H9.25ZM9.25 20.25V10.25C9.25 9.69771 9.69772 9.25 10.25 9.25H14.75V20.25M14.75 20.25H19.75C20.0261 20.25 20.25 20.0261 20.25 19.75V4.75C20.25 4.19772 19.8023 3.75 19.25 3.75H15.75C15.1977 3.75 14.75 4.19772 14.75 4.75V20.25Z" fill="url(#i-chart--paint1_linear_85_727)"/>
+<path d="M9.25 20.25V14.75H4.75C4.19772 14.75 3.75 15.1977 3.75 15.75V19.25C3.75 19.8023 4.19772 20.25 4.75 20.25H9.25ZM9.25 20.25H14.75M9.25 20.25V10.25C9.25 9.69771 9.69772 9.25 10.25 9.25H14.75V20.25M14.75 20.25H19.75C20.0261 20.25 20.25 20.0261 20.25 19.75V4.75C20.25 4.19772 19.8023 3.75 19.25 3.75H15.75C15.1977 3.75 14.75 4.19772 14.75 4.75V20.25Z" stroke="url(#i-chart--paint2_linear_85_727)" stroke-linecap="square" stroke-linejoin="round"/>
+<defs>
+<filter id="i-chart--filter0_f_85_727" x="14.5566" y="10.3036" width="10.8779" height="13.9828" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="2" result="effect1_foregroundBlur_85_727"/>
+</filter>
+<linearGradient id="i-chart--paint0_linear_85_727" x1="19.9954" y1="14.089" x2="19.9954" y2="20.5009" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-chart--paint1_linear_85_727" x1="12" y1="3.75" x2="12" y2="20.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-chart--paint2_linear_85_727" x1="12" y1="3.75" x2="12" y2="20.25" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><g fill="none"><mask id="i-sliders--mask0_145_2" mask-type="alpha" maskUnits="userSpaceOnUse" x="5" y="13" width="8" height="7">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M9 20C10.7956 20 12.25 18.5456 12.25 16.75C12.25 14.9544 10.7956 13.5 9 13.5C7.20438 13.5 5.75 14.9544 5.75 16.75C5.75 18.5456 7.20438 20 9 20Z" fill="black"/>
+</mask>
+<g mask="url(#i-sliders--mask0_145_2)">
+<g filter="url(#i-sliders--filter0_f_145_2)">
+<path d="M3 17H21.5" stroke="black" stroke-width="1.5"/>
+</g>
+</g>
+<mask id="i-sliders--mask1_145_2" mask-type="alpha" maskUnits="userSpaceOnUse" x="11" y="4" width="8" height="7">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M15 10.5C16.7956 10.5 18.25 9.04562 18.25 7.25C18.25 5.45438 16.7956 4 15 4C13.2044 4 11.75 5.45438 11.75 7.25C11.75 9.04562 13.2044 10.5 15 10.5Z" fill="black"/>
+</mask>
+<g mask="url(#i-sliders--mask1_145_2)">
+<g filter="url(#i-sliders--filter1_f_145_2)">
+<path d="M3 7.5H21" stroke="black" stroke-width="1.5"/>
+</g>
+</g>
+<path d="M11.7881 6.75C11.7629 6.91297 11.75 7.07996 11.75 7.25C11.75 7.59901 11.8055 7.93495 11.9072 8.25H3V6.75H11.7881ZM21 8.25H18.0928C18.1945 7.93495 18.25 7.59901 18.25 7.25C18.25 7.07996 18.2371 6.91297 18.2119 6.75H21V8.25Z" fill="black"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M15 10.5C16.7956 10.5 18.25 9.04562 18.25 7.25C18.25 5.45438 16.7956 4 15 4C13.2044 4 11.75 5.45438 11.75 7.25C11.75 9.04562 13.2044 10.5 15 10.5Z" fill="url(#i-sliders--paint0_linear_145_2)"/>
+<path d="M5.78809 16.25C5.76295 16.413 5.75 16.58 5.75 16.75C5.75 17.099 5.80551 17.4349 5.90723 17.75H3V16.25H5.78809ZM21.5 17.75H12.0928C12.1945 17.4349 12.25 17.099 12.25 16.75C12.25 16.58 12.2371 16.413 12.2119 16.25H21.5V17.75Z" fill="black"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M9 20C10.7956 20 12.25 18.5456 12.25 16.75C12.25 14.9544 10.7956 13.5 9 13.5C7.20438 13.5 5.75 14.9544 5.75 16.75C5.75 18.5456 7.20438 20 9 20Z" fill="url(#i-sliders--paint1_linear_145_2)"/>
+<defs>
+<filter id="i-sliders--filter0_f_145_2" x="2.5" y="15.75" width="19.5" height="2.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.25" result="effect1_foregroundBlur_145_2"/>
+</filter>
+<filter id="i-sliders--filter1_f_145_2" x="2.5" y="6.25" width="19" height="2.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.25" result="effect1_foregroundBlur_145_2"/>
+</filter>
+<linearGradient id="i-sliders--paint0_linear_145_2" x1="15" y1="4" x2="15" y2="10.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-sliders--paint1_linear_145_2" x1="9" y1="13.5" x2="9" y2="20" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E5" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+</defs></g></symbol><symbol id="i-fingerprint" viewBox="0 0 24 24"><g fill="none"><mask id="i-fingerprint--mask0_85_1450" mask-type="alpha" maskUnits="userSpaceOnUse" x="2" y="1" width="20" height="23">
+<path d="M21.7617 9.2528C21.7617 11.3877 21.5652 13.4766 21.1893 15.5026C20.7314 17.7047 19.2056 21.9184 18.5 23.75L2 19.25C4.5 16.75 4.50781 14.6863 4.76172 13.4045C5.08481 12.0735 5.25605 10.6832 5.25605 9.2528C5.25605 7.45753 5.82931 5.79611 6.80276 4.44165C7.44497 3.33603 9.13356 2.23987 9.89758 1.82999C10.9884 1.29832 12.2138 1 13.5089 1C18.0668 1 21.7617 4.69492 21.7617 9.2528Z" fill="url(#i-fingerprint--paint0_linear_85_1450)"/>
+</mask>
+<g mask="url(#i-fingerprint--mask0_85_1450)">
+<g filter="url(#i-fingerprint--filter0_f_85_1450)">
+<path d="M8.62308 17.3438C8.79051 16.9203 8.94452 16.4895 9.08459 16.052M15.8486 18.9162C16.0909 18.1984 16.3059 17.4669 16.4921 16.7233C16.6611 16.0485 16.8065 15.3638 16.9273 14.6701M20.4949 15.4414C20.8266 13.5636 21 11.6276 21 9.6489C21 5.42454 17.7398 2 13.7181 2C12.5754 2 11.4941 2.27649 10.5316 2.76925M6 13.4968C6.28508 12.2632 6.43617 10.9746 6.43617 9.6489C6.43617 7.985 6.94199 6.44515 7.80092 5.18981M13.7185 9.6489C13.7185 12.2882 13.3113 14.8275 12.5592 17.2015C12.3657 17.8123 12.1494 18.4122 11.9112 19M9.81285 12.9954C9.98666 11.907 10.0771 10.7891 10.0771 9.6489C10.0771 7.53674 11.7073 5.82447 13.7181 5.82447C15.7289 5.82447 17.3591 7.53674 17.3591 9.6489C17.3591 10.2385 17.3416 10.8237 17.307 11.4041" stroke="url(#i-fingerprint--paint1_linear_85_1450)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<path d="M21.7617 9.2528C21.7617 11.3877 21.5652 13.4766 21.1893 15.5026C20.7314 17.7047 19.2056 21.9184 18.5 23.75L2 19.25C4.5 16.75 4.50781 14.6863 4.76172 13.4045C5.08481 12.0735 5.25605 10.6832 5.25605 9.2528C5.25605 7.45753 5.82931 5.79611 6.80276 4.44165C7.44497 3.33603 9.13356 2.23987 9.89758 1.82999C10.9884 1.29832 12.2138 1 13.5089 1C18.0668 1 21.7617 4.69492 21.7617 9.2528Z" fill="url(#i-fingerprint--paint2_linear_85_1450)"/>
+<path d="M7.73454 17.5552C7.92429 17.0983 8.09884 16.6335 8.25758 16.1614M15.9235 19.2518C16.1981 18.4773 16.4417 17.6881 16.6528 16.8857C16.8443 16.1577 17.0091 15.4189 17.146 14.6704M21.1893 15.5026C21.5652 13.4766 21.7617 11.3877 21.7617 9.2528C21.7617 4.69492 18.0668 1 13.5089 1C12.2138 1 10.9884 1.29832 9.89758 1.82999M4.76172 13.4045C5.08481 12.0735 5.25605 10.6832 5.25605 9.2528C5.25605 7.45753 5.82931 5.79611 6.80276 4.44165M13.5093 9.2528C13.5093 12.1005 13.0478 14.8403 12.1955 17.4017C11.9762 18.0607 11.731 18.708 11.4611 19.3422M9.08294 12.8635C9.27993 11.6892 9.38247 10.483 9.38247 9.2528C9.38247 6.97388 11.2299 5.12642 13.5089 5.12642C15.7878 5.12642 17.6353 6.97388 17.6353 9.2528C17.6353 9.8889 17.6155 10.5204 17.5763 11.1466" stroke="url(#i-fingerprint--paint3_linear_85_1450)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<filter id="i-fingerprint--filter0_f_85_1450" x="4.25" y="0.25" width="18.5" height="20.5002" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="0.5" result="effect1_foregroundBlur_85_1450"/>
+</filter>
+<linearGradient id="i-fingerprint--paint0_linear_85_1450" x1="11.8808" y1="1" x2="11.8808" y2="23.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-fingerprint--paint1_linear_85_1450" x1="13.5" y1="2" x2="13.5" y2="19" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="i-fingerprint--paint2_linear_85_1450" x1="11.8808" y1="1" x2="11.8808" y2="23.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E3E3E3" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#BBBBC0" stop-opacity="0.6"/>
+</linearGradient>
+<linearGradient id="i-fingerprint--paint3_linear_85_1450" x1="13.2617" y1="1" x2="13.2617" y2="19.3422" gradientUnits="userSpaceOnUse">
+<stop stop-color="#575757"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+</defs></g></symbol></svg>
+<dialog class="dlg" id="usage" aria-labelledby="usageTitle">
+  <div class="dlg-h"><b id="usageTitle">Usage &amp; limits</b><button class="iconbtn" id="usageClose" title="Close" aria-label="Close"><svg class="gi"><use href="#i-close"/></svg></button></div>
+  <div class="dlg-sec">
+    <div class="dlg-lbl">This session</div>
+    <div class="dlg-grid">
+      <div><b id="uCalls">0</b><span>Calls</span></div>
+      <div><b id="uTalk">0:00</b><span>Talk time</span></div>
+      <div><b id="uReqs">0</b><span>API requests</span></div>
+    </div>
   </div>
-</header>
+  <div class="dlg-sec">
+    <div class="dlg-lbl">Limits</div>
+    <div class="dlg-row"><span>Requests per call</span><b>No limit</b></div>
+    <div class="dlg-row"><span>Call length</span><b>No limit</b></div>
+    <p class="dlg-note">This sandbox runs on your own machine and sets no caps. Any usage limits come from the API keys in your <code>.env</code>.</p>
+  </div>
+  <div class="dlg-sec">
+    <div class="dlg-lbl">Users</div>
+    <div class="dlg-user"><span class="av"><svg class="gi"><use href="#i-fingerprint"/></svg></span><span class="who"><b>You</b><span>Owner · this machine</span></span></div>
+    <button class="btn" disabled title="Not available yet">Invite people</button>
+    <p class="dlg-note">This sandbox has no accounts, so there is no one else to manage yet.</p>
+  </div>
+</dialog>
+<div class="splash" id="splash" role="status" aria-label="Loading">
+<svg class="vmark big" viewBox="0 0 40 40" fill="none" stroke-width="1.1" aria-hidden="true"><rect x="5.2" y="14.0" width="4.4" height="12" rx="2.2" stroke="#0B0B0B" data-h="12" data-i="0"/><rect x="11.6" y="9.0" width="4.4" height="22" rx="2.2" stroke="#0B0B0B" data-h="22" data-i="1"/><rect x="18.0" y="5.0" width="4.4" height="30" rx="2.2" stroke="#0B0B0B" data-h="30" data-i="2"/><rect x="24.4" y="10.0" width="4.4" height="20" rx="2.2" stroke="#0B0B0B" data-h="20" data-i="3"/><rect x="30.8" y="14.5" width="4.4" height="11" rx="2.2" stroke="#0B0B0B" data-h="11" data-i="4"/></svg>
+</div>
 
 <div class="wrap">
   <aside id="aside">
-    <button class="apibar" id="apibar"><span class="t" id="apibarName">API under test</span><span class="c" id="apibarCount"></span><span>▾</span></button>
+    <div class="brand"><svg class="vmark mark" viewBox="0 0 40 40" fill="none" stroke-width="1.6" aria-hidden="true"><rect x="5.2" y="14.0" width="4.4" height="12" rx="2.2" stroke="#0B0B0B" data-h="12" data-i="0"/><rect x="11.6" y="9.0" width="4.4" height="22" rx="2.2" stroke="#0B0B0B" data-h="22" data-i="1"/><rect x="18.0" y="5.0" width="4.4" height="30" rx="2.2" stroke="#0B0B0B" data-h="30" data-i="2"/><rect x="24.4" y="10.0" width="4.4" height="20" rx="2.2" stroke="#0B0B0B" data-h="20" data-i="3"/><rect x="30.8" y="14.5" width="4.4" height="11" rx="2.2" stroke="#0B0B0B" data-h="11" data-i="4"/></svg><span class="bname">Voice API Sandbox</span>
+      <button class="iconbtn" id="navToggle" title="Collapse or expand the sidebar" aria-label="Collapse or expand the sidebar"><svg class="gi side" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.75h3.5v14.5H5.5a1.75 1.75 0 0 1-1.75-1.75v-11A1.75 1.75 0 0 1 5.5 4.75Z" fill="url(#vg-fill)"/><rect x="3.75" y="4.75" width="16.5" height="14.5" rx="2.75" stroke="url(#vg-line)"/><path d="M9 4.75v14.5" stroke="url(#vg-line)"/></svg></button></div>
+    <button class="apibar" id="apibar"><span class="t" id="apibarName">API under test</span><span class="c" id="apibarCount"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     <div class="apibody">
-      <div>
-        <div class="lbl">API UNDER TEST</div>
+      <details class="sec" data-k="api">
+        <summary class="lbl" title="API under test"><svg class="gi"><use href="#i-server"/></svg><span>API under test</span><span class="meta" id="mApi"></span><svg class="chv" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="api">
           <div class="name"><span id="apiName">Loading…</span><span class="tag" id="apiTag" style="display:none">sandbox</span></div>
           <div class="url" id="apiUrl"></div>
           <div class="hint">Testing your own API? Set <code>TARGET_BASE_URL</code> and <code>OPENAPI_SPEC</code> in <code>.env</code>, then restart.</div>
         </div>
-      </div>
-      <div id="dataBox" style="display:none">
-        <div class="lbl">SANDBOX DATA</div>
+      </details>
+      <details class="sec" data-k="data" id="dataBox" style="display:none">
+        <summary class="lbl" title="Sandbox data"><svg class="gi"><use href="#i-box"/></svg><span>Sandbox data</span><span class="meta" id="mData"></span><svg class="chv" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="data" id="data">
-          <div class="stats">
-            <div class="st"><b id="dProducts">-</b><span>products · <i id="dSold">0</i> sold out</span></div>
-            <div class="st"><b id="dOrders">-</b><span>orders</span></div>
+          <div class="sbig">
+            <div class="cell"><svg class="gi"><use href="#i-bag"/></svg><div><b id="dProducts">-</b><span>Products</span></div></div>
+            <div class="cell"><svg class="gi"><use href="#i-receipt"/></svg><div><b id="dOrders">-</b><span>Orders</span></div></div>
           </div>
-          <div class="ost" id="dStatus"></div>
-          <div class="dfoot" id="dHooks"></div>
-          <div class="btns"><button class="ghost" id="dReset" title="Back to the starting data">Reset</button><button class="ghost" id="dShuffle" title="New random stock, prices and orders">Shuffle</button></div>
+          <div class="stock" id="dStock"><span class="sd warn"></span><span><b id="dSold">0</b> out of stock</span></div>
+          <div class="sorders">
+            <div class="sorders-h"><span>Orders by status</span></div>
+            <div class="sbar" id="dBar"></div>
+            <div class="slegend" id="dStatus"></div>
+          </div>
+          <div class="sfoot"><svg class="gi"><use href="#i-send"/></svg><span>Webhook deliveries</span><b id="dHooks">0</b></div>
+          <div class="btns"><button class="btn2" id="dReset" title="Back to the starting data"><svg class="gi"><use href="#i-history"/></svg>Reset</button><button class="btn2" id="dShuffle" title="New random stock, prices and orders"><svg class="gi"><use href="#i-sparkle"/></svg>Shuffle</button></div>
         </div>
-      </div>
-      <div>
-        <div class="lbl">ENDPOINTS</div>
+      </details>
+      <details class="sec" data-k="eps">
+        <summary class="lbl" title="Endpoints"><svg class="gi"><use href="#i-code"/></svg><span>Endpoints</span><span class="meta" id="mEps"></span><svg class="chv" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="eps" id="eps"></div>
-      </div>
-      <div>
-        <div class="lbl">THIS SESSION</div>
-        <div class="stats">
-          <div class="st"><b id="n">0</b><span>requests</span></div>
-          <div class="st"><b id="p50">-</b><span>median latency</span></div>
+      </details>
+      <details class="sec" data-k="session">
+        <summary class="lbl" title="This session"><svg class="gi"><use href="#i-chart"/></svg><span>This session</span><span class="meta" id="mSession"></span><svg class="chv" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="data session">
+          <div class="sbig">
+            <div class="cell"><svg class="gi"><use href="#i-zap"/></svg><div><b id="n">0</b><span>Requests</span></div></div>
+            <div class="cell"><svg class="gi"><use href="#i-clock"/></svg><div><b id="p50">-</b><span>Median latency</span></div></div>
+          </div>
+          <div class="sorders">
+            <div class="sorders-h"><span>Latency, last 30 requests</span><span id="p95"></span></div>
+            <div class="lat" id="lat"><span class="lat-empty">No requests yet</span></div>
+            <div class="sorders-h gap"><span>Status codes</span></div>
+            <div class="sbar" id="cBar"></div>
+            <div class="slegend">
+              <div><span class="sd t-ok"></span><span>2xx/3xx success</span><b id="n2">0</b><em id="p2">-</em></div>
+              <div><span class="sd t-warn"></span><span>4xx client error</span><b id="n4">0</b><em id="p4">-</em></div>
+              <div><span class="sd t-bad"></span><span>5xx server error</span><b id="n5">0</b><em id="p5">-</em></div>
+            </div>
+          </div>
         </div>
-        <div class="tri"><div class="s2"><b id="n2">0</b>2xx</div><div class="s4"><b id="n4">0</b>4xx</div><div class="s5"><b id="n5">0</b>5xx</div></div>
+      </details>
+    </div>
+    <button class="navrow" id="usageBtn" title="Usage &amp; limits"><svg class="gi"><use href="#i-sliders"/></svg><span>Usage &amp; limits</span></button>
+    <div class="sbot"><button class="chip model" id="modelChip" title="Voice model: PolyAI Dialog-RSN-1" aria-haspopup="menu" aria-expanded="false" aria-controls="mmenu"><span class="dot" id="dot"></span><span class="sr-only" id="conn">connecting</span><svg class="pmark" viewBox="-1 -1 30 38" fill="none" aria-hidden="true"><g><path d="M120 10.5841V8.23038H111.869V10.5841H114.518V23.8762C114.518 24.9908 113.618 25.8985 112.503 25.8985H111.864V28.2481H119.996V25.8985H117.347V10.5841H120Z" fill="currentColor"/><path d="M68.3364 28.2481V26.0148H68.7564C69.9138 26.0148 70.8524 25.0724 70.8524 23.9106V10.4464H68.6235V8.21309H73.5442V26.019H76.0604V28.2523H68.3407L68.3364 28.2481Z" fill="currentColor"/><path d="M109.845 28.2481H106.643L104.783 22.951H95.9745L94.0885 28.2481H90.9982L98.5207 8.20889H102.468L109.845 28.2481ZM98.8636 14.8786L96.9176 20.3176H103.84L101.924 14.8786C101.152 12.6152 100.724 11.4146 100.407 10.5842C100.094 11.4146 99.6351 12.7615 98.8636 14.8786Z" fill="currentColor"/><path d="M39.6784 28.2523H36.8195V8.21309H44.9422C49.1726 8.21309 51.6073 10.7045 51.6073 14.3105C51.6073 17.9164 49.1469 20.438 44.9164 20.438H39.6829V28.2523H39.6784ZM39.6784 10.8465V17.9465H44.3978C47.2011 17.9465 48.6026 16.4018 48.6026 14.3105C48.6026 12.2192 47.2566 10.8465 44.3978 10.8465H39.6784Z" fill="currentColor"/><path d="M59.5158 14.1684C55.6796 14.1684 52.5718 17.4085 52.5718 21.4103C52.5718 25.4122 55.6796 28.6523 59.5158 28.6523C63.352 28.6523 66.4596 25.4122 66.4596 21.4103C66.4596 17.4128 63.352 14.1684 59.5158 14.1684ZM59.5158 25.851C57.1624 25.851 55.2551 23.8631 55.2551 21.4103C55.2551 18.9576 57.1624 16.9696 59.5158 16.9696C61.8691 16.9696 63.7762 18.9576 63.7762 21.4103C63.7762 23.8631 61.8689 25.851 59.5158 25.851Z" fill="currentColor"/><path d="M88.0538 14.0524L85.6233 21.4106C84.9676 23.3297 84.796 23.8719 84.5347 24.6463C84.2776 23.958 84.0202 23.3297 83.0773 21.1266L80.1582 14.0567H77.1536L83.416 28.0846L82.7 30.1156C82.3016 31.2042 81.7271 31.4322 80.754 31.4322H78.9325L77.8951 33.7559V33.8333H80.8398C83.3258 33.8333 84.3847 32.947 85.3018 30.2577L90.8785 14.0567H88.0451L88.0538 14.0524Z" fill="currentColor"/><path d="M13.8384 31.4733C12.604 31.4733 11.6053 32.4846 11.6053 33.7368C11.6053 34.989 12.604 36 13.8384 36C15.0729 36 16.0716 34.9887 16.0716 33.7368C16.0716 32.4848 15.0729 31.4733 13.8384 31.4733Z" fill="currentColor"/><path d="M13.8384 6.82605e-07C12.604 6.82605e-07 11.6053 1.01122 11.6053 2.26339C11.6053 3.51557 12.604 4.52679 13.8384 4.52679C15.0729 4.52679 16.0716 3.51559 16.0716 2.26339C16.0716 1.0112 15.0729 6.82605e-07 13.8384 6.82605e-07Z" fill="currentColor"/><path d="M25.4438 6.66502C24.2093 6.66502 23.2106 7.67624 23.2106 8.92842C23.2106 10.1806 24.2093 11.1918 25.4438 11.1918C26.6782 11.1918 27.6769 10.1806 27.6769 8.92842C27.6769 7.67624 26.6782 6.66502 25.4438 6.66502Z" fill="currentColor"/><path d="M2.23318 6.66502C0.998711 6.66502 0 7.68052 0 8.92842C0 10.1763 0.998711 11.1918 2.23318 11.1918C3.46765 11.1918 4.46633 10.1806 4.46633 8.92842C4.46633 7.67624 3.46762 6.66502 2.23318 6.66502Z" fill="currentColor"/><path d="M25.4438 24.8084C24.2093 24.8084 23.2106 25.8194 23.2106 27.0716C23.2106 28.3238 24.2093 29.3351 25.4438 29.3351C26.6782 29.3351 27.6769 28.3238 27.6769 27.0716C27.6769 25.8194 26.6782 24.8084 25.4438 24.8084Z" fill="currentColor"/><path d="M2.23318 24.8084C0.998711 24.8084 0 25.8194 0 27.0716C0 28.3196 0.998711 29.3351 2.23318 29.3351C3.46765 29.3351 4.46633 28.3238 4.46633 27.0716C4.46633 25.8194 3.46762 24.8084 2.23318 24.8084Z" fill="currentColor"/><path d="M8.03579 24.7902C9.27026 24.7902 10.269 23.7792 10.269 22.5269C10.269 21.2746 9.27026 20.2635 8.03579 20.2635C6.80133 20.2635 5.80264 21.2747 5.80264 22.5269C5.80264 23.7791 6.80135 24.7902 8.03579 24.7902Z" fill="currentColor"/><path d="M13.8384 20.2454C15.0729 20.2454 16.0716 19.2341 16.0716 17.982C16.0716 16.7298 15.0729 15.7186 13.8384 15.7186C12.604 15.7186 11.6053 16.7298 11.6053 17.982C11.6053 19.2342 12.604 20.2454 13.8384 20.2454Z" fill="currentColor"/><path d="M13.8384 29.3351C15.0729 29.3351 16.0716 28.3238 16.0716 27.0716C16.0716 25.8194 15.0729 24.8084 13.8384 24.8084C12.604 24.8084 11.6053 25.8194 11.6053 27.0716C11.6053 28.3238 12.604 29.3351 13.8384 29.3351Z" fill="currentColor"/><path d="M13.8384 11.1918C15.0729 11.1918 16.0716 10.1806 16.0716 8.92842C16.0716 7.67624 15.0729 6.66502 13.8384 6.66502C12.604 6.66502 11.6053 7.67624 11.6053 8.92842C11.6053 10.1806 12.604 11.1918 13.8384 11.1918Z" fill="currentColor"/><path d="M25.4438 20.2454C26.6782 20.2454 27.6769 19.2341 27.6769 17.982C27.6769 16.7298 26.6782 15.7186 25.4438 15.7186C24.2093 15.7186 23.2106 16.7298 23.2106 17.982C23.2106 19.2342 24.2093 20.2454 25.4438 20.2454Z" fill="currentColor"/><path d="M2.23318 20.2454C3.46762 20.2454 4.46633 19.2341 4.46633 17.982C4.46633 16.7298 3.46762 15.7186 2.23318 15.7186C0.998734 15.7186 0 16.7298 0 17.982C0 19.2342 0.998711 20.2454 2.23318 20.2454Z" fill="currentColor"/><path d="M19.6411 24.7902C20.8756 24.7902 21.8743 23.7792 21.8743 22.5269C21.8743 21.2746 20.8756 20.2635 19.6411 20.2635C18.4067 20.2635 17.408 21.2747 17.408 22.5269C17.408 23.7791 18.4067 24.7902 19.6411 24.7902Z" fill="currentColor"/><path d="M8.03579 15.7186C9.27026 15.7186 10.269 14.7074 10.269 13.4552C10.269 12.203 9.27026 11.1918 8.03579 11.1918C6.80133 11.1918 5.80264 12.203 5.80264 13.4552C5.80264 14.7074 6.80135 15.7186 8.03579 15.7186Z" fill="currentColor"/><path d="M19.6411 15.7186C20.8756 15.7186 21.8743 14.7074 21.8743 13.4552C21.8743 12.203 20.8756 11.1918 19.6411 11.1918C18.4067 11.1918 17.408 12.203 17.408 13.4552C17.408 14.7074 18.4067 15.7186 19.6411 15.7186Z" fill="currentColor"/></g></svg><svg class="wordmark" viewBox="0 0 120 36" fill="none" role="img" aria-label="PolyAI"><g><path d="M120 10.5841V8.23038H111.869V10.5841H114.518V23.8762C114.518 24.9908 113.618 25.8985 112.503 25.8985H111.864V28.2481H119.996V25.8985H117.347V10.5841H120Z" fill="currentColor"/><path d="M68.3364 28.2481V26.0148H68.7564C69.9138 26.0148 70.8524 25.0724 70.8524 23.9106V10.4464H68.6235V8.21309H73.5442V26.019H76.0604V28.2523H68.3407L68.3364 28.2481Z" fill="currentColor"/><path d="M109.845 28.2481H106.643L104.783 22.951H95.9745L94.0885 28.2481H90.9982L98.5207 8.20889H102.468L109.845 28.2481ZM98.8636 14.8786L96.9176 20.3176H103.84L101.924 14.8786C101.152 12.6152 100.724 11.4146 100.407 10.5842C100.094 11.4146 99.6351 12.7615 98.8636 14.8786Z" fill="currentColor"/><path d="M39.6784 28.2523H36.8195V8.21309H44.9422C49.1726 8.21309 51.6073 10.7045 51.6073 14.3105C51.6073 17.9164 49.1469 20.438 44.9164 20.438H39.6829V28.2523H39.6784ZM39.6784 10.8465V17.9465H44.3978C47.2011 17.9465 48.6026 16.4018 48.6026 14.3105C48.6026 12.2192 47.2566 10.8465 44.3978 10.8465H39.6784Z" fill="currentColor"/><path d="M59.5158 14.1684C55.6796 14.1684 52.5718 17.4085 52.5718 21.4103C52.5718 25.4122 55.6796 28.6523 59.5158 28.6523C63.352 28.6523 66.4596 25.4122 66.4596 21.4103C66.4596 17.4128 63.352 14.1684 59.5158 14.1684ZM59.5158 25.851C57.1624 25.851 55.2551 23.8631 55.2551 21.4103C55.2551 18.9576 57.1624 16.9696 59.5158 16.9696C61.8691 16.9696 63.7762 18.9576 63.7762 21.4103C63.7762 23.8631 61.8689 25.851 59.5158 25.851Z" fill="currentColor"/><path d="M88.0538 14.0524L85.6233 21.4106C84.9676 23.3297 84.796 23.8719 84.5347 24.6463C84.2776 23.958 84.0202 23.3297 83.0773 21.1266L80.1582 14.0567H77.1536L83.416 28.0846L82.7 30.1156C82.3016 31.2042 81.7271 31.4322 80.754 31.4322H78.9325L77.8951 33.7559V33.8333H80.8398C83.3258 33.8333 84.3847 32.947 85.3018 30.2577L90.8785 14.0567H88.0451L88.0538 14.0524Z" fill="currentColor"/><path d="M13.8384 31.4733C12.604 31.4733 11.6053 32.4846 11.6053 33.7368C11.6053 34.989 12.604 36 13.8384 36C15.0729 36 16.0716 34.9887 16.0716 33.7368C16.0716 32.4848 15.0729 31.4733 13.8384 31.4733Z" fill="currentColor"/><path d="M13.8384 6.82605e-07C12.604 6.82605e-07 11.6053 1.01122 11.6053 2.26339C11.6053 3.51557 12.604 4.52679 13.8384 4.52679C15.0729 4.52679 16.0716 3.51559 16.0716 2.26339C16.0716 1.0112 15.0729 6.82605e-07 13.8384 6.82605e-07Z" fill="currentColor"/><path d="M25.4438 6.66502C24.2093 6.66502 23.2106 7.67624 23.2106 8.92842C23.2106 10.1806 24.2093 11.1918 25.4438 11.1918C26.6782 11.1918 27.6769 10.1806 27.6769 8.92842C27.6769 7.67624 26.6782 6.66502 25.4438 6.66502Z" fill="currentColor"/><path d="M2.23318 6.66502C0.998711 6.66502 0 7.68052 0 8.92842C0 10.1763 0.998711 11.1918 2.23318 11.1918C3.46765 11.1918 4.46633 10.1806 4.46633 8.92842C4.46633 7.67624 3.46762 6.66502 2.23318 6.66502Z" fill="currentColor"/><path d="M25.4438 24.8084C24.2093 24.8084 23.2106 25.8194 23.2106 27.0716C23.2106 28.3238 24.2093 29.3351 25.4438 29.3351C26.6782 29.3351 27.6769 28.3238 27.6769 27.0716C27.6769 25.8194 26.6782 24.8084 25.4438 24.8084Z" fill="currentColor"/><path d="M2.23318 24.8084C0.998711 24.8084 0 25.8194 0 27.0716C0 28.3196 0.998711 29.3351 2.23318 29.3351C3.46765 29.3351 4.46633 28.3238 4.46633 27.0716C4.46633 25.8194 3.46762 24.8084 2.23318 24.8084Z" fill="currentColor"/><path d="M8.03579 24.7902C9.27026 24.7902 10.269 23.7792 10.269 22.5269C10.269 21.2746 9.27026 20.2635 8.03579 20.2635C6.80133 20.2635 5.80264 21.2747 5.80264 22.5269C5.80264 23.7791 6.80135 24.7902 8.03579 24.7902Z" fill="currentColor"/><path d="M13.8384 20.2454C15.0729 20.2454 16.0716 19.2341 16.0716 17.982C16.0716 16.7298 15.0729 15.7186 13.8384 15.7186C12.604 15.7186 11.6053 16.7298 11.6053 17.982C11.6053 19.2342 12.604 20.2454 13.8384 20.2454Z" fill="currentColor"/><path d="M13.8384 29.3351C15.0729 29.3351 16.0716 28.3238 16.0716 27.0716C16.0716 25.8194 15.0729 24.8084 13.8384 24.8084C12.604 24.8084 11.6053 25.8194 11.6053 27.0716C11.6053 28.3238 12.604 29.3351 13.8384 29.3351Z" fill="currentColor"/><path d="M13.8384 11.1918C15.0729 11.1918 16.0716 10.1806 16.0716 8.92842C16.0716 7.67624 15.0729 6.66502 13.8384 6.66502C12.604 6.66502 11.6053 7.67624 11.6053 8.92842C11.6053 10.1806 12.604 11.1918 13.8384 11.1918Z" fill="currentColor"/><path d="M25.4438 20.2454C26.6782 20.2454 27.6769 19.2341 27.6769 17.982C27.6769 16.7298 26.6782 15.7186 25.4438 15.7186C24.2093 15.7186 23.2106 16.7298 23.2106 17.982C23.2106 19.2342 24.2093 20.2454 25.4438 20.2454Z" fill="currentColor"/><path d="M2.23318 20.2454C3.46762 20.2454 4.46633 19.2341 4.46633 17.982C4.46633 16.7298 3.46762 15.7186 2.23318 15.7186C0.998734 15.7186 0 16.7298 0 17.982C0 19.2342 0.998711 20.2454 2.23318 20.2454Z" fill="currentColor"/><path d="M19.6411 24.7902C20.8756 24.7902 21.8743 23.7792 21.8743 22.5269C21.8743 21.2746 20.8756 20.2635 19.6411 20.2635C18.4067 20.2635 17.408 21.2747 17.408 22.5269C17.408 23.7791 18.4067 24.7902 19.6411 24.7902Z" fill="currentColor"/><path d="M8.03579 15.7186C9.27026 15.7186 10.269 14.7074 10.269 13.4552C10.269 12.203 9.27026 11.1918 8.03579 11.1918C6.80133 11.1918 5.80264 12.203 5.80264 13.4552C5.80264 14.7074 6.80135 15.7186 8.03579 15.7186Z" fill="currentColor"/><path d="M19.6411 15.7186C20.8756 15.7186 21.8743 14.7074 21.8743 13.4552C21.8743 12.203 20.8756 11.1918 19.6411 11.1918C18.4067 11.1918 17.408 12.203 17.408 13.4552C17.408 14.7074 18.4067 15.7186 19.6411 15.7186Z" fill="currentColor"/></g></svg><span class="vr"></span><span class="mname">Dialog-RSN-1</span><svg class="mchev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5-5 5 5"/></svg></button>
+      <div class="mmenu" id="mmenu" role="menu" aria-label="Voice models">
+        <div class="mm-h">Voice model</div>
+        <button class="mm-item on" role="menuitemradio" aria-checked="true">
+          <span class="mm-t"><b>Dialog-RSN-1</b><span>PolyAI · in use</span></span><svg class="gi st"><use href="#i-ok"/></svg>
+        </button>
+        <div class="mm-empty">No other voice models yet</div>
       </div>
     </div>
   </aside>
 
   <main>
+    <button class="iconbtn navopen" id="navOpen" title="Open sidebar" aria-label="Open sidebar"><svg class="gi side" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.75h3.5v14.5H5.5a1.75 1.75 0 0 1-1.75-1.75v-11A1.75 1.75 0 0 1 5.5 4.75Z" fill="url(#vg-fill)"/><rect x="3.75" y="4.75" width="16.5" height="14.5" rx="2.75" stroke="url(#vg-line)"/><path d="M9 4.75v14.5" stroke="url(#vg-line)"/></svg></button>
+    <div class="mtop"><button class="iconbtn" id="clear" title="Clear the conversation" aria-label="Clear the conversation"><svg class="gi"><use href="#i-trash"/></svg></button><button class="theme" id="theme" title="Switch theme" aria-label="Switch between light and dark theme"><svg class="gi sun"><use href="#i-sun"/></svg><svg class="gi moon"><use href="#i-moon"/></svg></button></div>
     <div class="placeholder" id="placeholder">
-      <div>
-        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B6B68" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
-        <b>Talk to your API</b>
-        Press the mic and ask, for example: "Test checkout with an expired token."
+      <div class="ph">
+        <h2 class="sr-only">Talk to your API</h2>
+        <svg class="vmark hero" viewBox="0 0 40 40" fill="none" stroke-width=".9" aria-hidden="true"><rect x="5.2" y="14.0" width="4.4" height="12" rx="2.2" data-h="12" data-i="0"/><rect x="11.6" y="9.0" width="4.4" height="22" rx="2.2" data-h="22" data-i="1"/><rect x="18.0" y="5.0" width="4.4" height="30" rx="2.2" data-h="30" data-i="2"/><rect x="24.4" y="10.0" width="4.4" height="20" rx="2.2" data-h="20" data-i="3"/><rect x="30.8" y="14.5" width="4.4" height="11" rx="2.2" data-h="11" data-i="4"/></svg>
+        <div class="slot" id="slot"></div>
       </div>
     </div>
+    <div class="glow" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="feed" id="feed"><div class="inner" id="chat"></div></div>
 
     <div class="toast" id="toast"></div>
     <div class="bar idle" id="bar">
-      <button class="mic" id="mic" title="Start a call">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-      </button>
-      <span class="label" id="micLabel">Start call</span>
-      <div class="status">
-        <div class="orbit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
-        <div><div class="st1" id="st1">Connecting</div><div class="st2" id="st2">Joining the call</div></div>
+      <div class="call" role="group" aria-label="Call controls">
+        <div class="call-top" aria-live="polite"><span class="pulse"></span><span class="ready">Ready when you are</span><span class="ready st2">say what to test</span><span id="st1">Connecting</span><span class="st2" id="st2">Joining the call</span></div>
+        <div class="call-main">
+          <div class="wave" aria-hidden="true"><i style="--i:0;--h:6px"></i><i style="--i:1;--h:10px"></i><i style="--i:2;--h:16px"></i><i style="--i:3;--h:9px"></i><i style="--i:4;--h:22px"></i><i style="--i:5;--h:14px"></i><i style="--i:6;--h:26px"></i><i style="--i:7;--h:12px"></i><i style="--i:8;--h:18px"></i><i style="--i:9;--h:28px"></i><i style="--i:10;--h:15px"></i><i style="--i:11;--h:22px"></i><i style="--i:12;--h:10px"></i><i style="--i:13;--h:24px"></i><i style="--i:14;--h:17px"></i><i style="--i:15;--h:28px"></i><i style="--i:16;--h:12px"></i><i style="--i:17;--h:20px"></i><i style="--i:18;--h:26px"></i><i style="--i:19;--h:14px"></i><i style="--i:20;--h:9px"></i><i style="--i:21;--h:18px"></i><i style="--i:22;--h:24px"></i><i style="--i:23;--h:11px"></i><i style="--i:24;--h:16px"></i><i style="--i:25;--h:8px"></i></div>
+          <button class="startbtn mic" id="mic" title="Start a call">
+            <svg class="gi"><use href="#i-phone"/></svg>
+            <span class="label" id="micLabel">Start call</span>
+          </button>
+          <button class="cbtn" id="mute" title="Mute" aria-label="Mute">
+            <svg class="gi on-off"><use href="#i-mic"/></svg><svg class="gi off-on"><use href="#i-micoff"/></svg>
+          </button>
+          <button class="cbtn x" id="end" title="End call" aria-label="End call">
+            <svg class="gi"><use href="#i-close"/></svg>
+          </button>
+        </div>
       </div>
-      <button class="round" id="mute" title="Mute">
-        <svg id="muteIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-      </button>
-      <button class="round end" id="end" title="End call">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
     </div>
   </main>
 </div>
@@ -253,7 +1614,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const LK = window.LivekitClient;
-let latencies = [], counts = {2: 0, 4: 0, 5: 0}, tools = {}, runningTool = null, lastTool = null;
+let calls = 0, sessionReqs = 0, seenReqs = new Set(), talkMs = 0, callStart = 0, reqs = [], latencies = [], counts = {2: 0, 4: 0, 5: 0}, tools = {}, runningTool = null, lastTool = null;
 let room = null, muted = false, agentState = "idle", endpoints = [], joinTimer = null;
 let callId = 0;  // bumped by every start and end, so a cancelled start can tell it's stale
 
@@ -271,7 +1632,11 @@ function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;
 function pretty(v) { return v == null ? "(none)" : esc(typeof v === "string" ? v : JSON.stringify(v, null, 2)); }
 function toast(html, ms = 6000) { const t = $("toast"); t.innerHTML = html; t.classList.add("show"); clearTimeout(toast.h); if (ms) toast.h = setTimeout(() => t.classList.remove("show"), ms); }
 function scrollDown() { const f = $("feed"); f.scrollTop = f.scrollHeight; }
-function showPlaceholder(on) { $("placeholder").style.display = on ? "grid" : "none"; }
+function showPlaceholder(on) {
+  // empty chat: the call widget sits in the middle under the heading; once there is a conversation it docks at the bottom
+  if (on) $("slot").appendChild($("bar")); else document.querySelector("main").appendChild($("bar"));
+  $("placeholder").style.display = on ? "grid" : "none";
+}
 
 // ---- the API under test (sidebar)
 async function loadApi() {
@@ -285,9 +1650,10 @@ async function loadApi() {
     window.isSandbox = !!a.sandbox;
     endpoints = (a.endpoints || []).map((e) => ({...e, re: new RegExp("^" + e.path.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\\?\{[^/]+?\\?\}/g, "[^/]+") + "/?$")}));
     $("eps").innerHTML = endpoints.map((e, i) =>
-      `<div class="ep" id="ep${i}" title="${esc(e.summary)}"><span class="m ${esc(e.method)}">${esc(e.method)}</span><span class="p">${esc(e.path)}</span>${e.auth ? '<span class="lock">🔒 auth</span>' : ""}</div>`).join("");
+      `<div class="ep" id="ep${i}" title="${esc(e.summary)}"><span class="m ${esc(e.method)}">${esc(e.method)}</span><span class="p">${esc(e.path)}</span>${e.auth ? '<span class="lock" title="Needs a token"><svg class="gi"><use href="#i-lock"/></svg>auth</span>' : ""}</div>`).join("");
     $("apibarName").textContent = a.title ? title : "API under test";
     $("apibarCount").textContent = endpoints.length ? `${endpoints.length} endpoints` : "";
+    $("mEps").textContent = endpoints.length || "";
   } catch { $("apiName").textContent = "Couldn't reach the server"; }
 }
 function findEndpoint(method, path) {
@@ -301,13 +1667,25 @@ function markEndpoint(i, cls, on) { const el = $("ep" + i); if (el) el.classList
 
 // ---- stats
 function updateStats() {
-  $("n").textContent = latencies.length;
-  for (const k of [2, 4, 5]) $("n" + k).textContent = counts[k];
-  if (latencies.length) {
-    const s = [...latencies].sort((a, b) => a - b), m = s.length >> 1;
-    $("p50").textContent = Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) + " ms";  // median
+  const n = latencies.length;
+  $("n").textContent = n;
+  const pct = (p) => { const v = [...latencies].sort((a, b) => a - b); const i = (v.length - 1) * p, lo = Math.floor(i);
+                       return v[lo] + (v[Math.ceil(i)] - v[lo]) * (i - lo); };
+  $("p50").innerHTML = n ? `${Math.round(pct(.5))}<small> ms</small>` : "-";
+  $("p95").textContent = n > 1 ? `p95 ${Math.round(pct(.95))} ms` : "";
+  // latency bars, newest on the right, coloured by result
+  const last = reqs.slice(-30), max = Math.max(1, ...last.map((r) => r.ms));
+  const tone = (k) => (k === 2 || k === 3 ? "ok" : k === 4 ? "warn" : "bad");
+  $("lat").innerHTML = last.length
+    ? last.map((r) => `<i class="t-${tone(r.k)}" style="height:${Math.max(8, r.ms / max * 100).toFixed(1)}%" title="${Math.round(r.ms)} ms · ${r.k ? r.k + "xx" : "no response"}"></i>`).join("")
+    : '<span class="lat-empty">No requests yet</span>';
+  const total = counts[2] + counts[4] + counts[5];
+  $("cBar").innerHTML = [[2, "ok"], [4, "warn"], [5, "bad"]].filter(([k]) => counts[k]).map(([k, t]) => `<i class="t-${t}" style="flex:${counts[k]}"></i>`).join("");
+  for (const k of [2, 4, 5]) {
+    $("n" + k).textContent = counts[k];
+    $("p" + k).textContent = total ? Math.round(counts[k] / total * 100) + "%" : "-";
   }
-  else $("p50").textContent = "-";
+  $("mSession").textContent = n ? `${n} request${n === 1 ? "" : "s"}` : "";
 }
 
 // ---- the conversation
@@ -376,8 +1754,10 @@ function toolEvent(e) {
     if (!t || t.done) return;
     t.done = true;
     t.el.classList.remove("running");
-    if (e.status === "error") t.el.classList.add("error");
-    t.el.querySelector(".ic").textContent = e.status === "error" ? "!" : "✓";
+    // a tool that returns "Tool problem: ..." handled its own error, so it ends "ok" but still failed
+    const failed = e.status === "error" || /^Tool problem/.test(e.result || "");
+    if (failed) t.el.classList.add("error");
+    t.el.querySelector(".ic").innerHTML = failed ? ICON_DOWN : ICON_OK;
     if (!t.requests && e.result) {   // tools that only read the spec: show a short note
       const n = document.createElement("div"); n.className = "note";
       n.textContent = e.result.split("\n").slice(0, 3).join("\n") + (e.result.split("\n").length > 3 ? "\n…" : "");
@@ -391,8 +1771,11 @@ function toolEvent(e) {
 function addRequest(e) {
   showPlaceholder(false);
   const k = e.status ? Math.floor(e.status / 100) : 0, cls = "s" + (k === 3 ? 2 : k);
-  if (e.status) counts[k] = (counts[k] || 0) + 1;
-  latencies.push(e.ms); updateStats();
+  if (e.status) counts[k === 3 ? 2 : k] = (counts[k === 3 ? 2 : k] || 0) + 1;  // redirects count as success, as in the badge and chart
+  // a reconnect replays the server's history, so count each request once (ts is fixed per event)
+  const seenKey = e.ts != null ? `${e.ts}|${e.method}|${e.url}` : null;
+  if (!seenKey || !seenReqs.has(seenKey)) { sessionReqs++; if (seenKey) seenReqs.add(seenKey); }
+  latencies.push(e.ms); reqs.push({ms: e.ms, k}); updateStats();
   let path = e.url; try { const u = new URL(e.url); path = u.pathname; } catch {}
   const target = runningTool || newStep("request", JSON.stringify({method: e.method, path}), null);
   target.requests++;
@@ -412,25 +1795,35 @@ function addRequest(e) {
     </div>`;
   row.onclick = () => row.classList.toggle("open");
   target.el.appendChild(row); scrollDown();
-  if (!runningTool) { target.el.classList.remove("running"); target.el.querySelector(".ic").textContent = "✓"; }
+  if (!runningTool) { target.el.classList.remove("running"); target.el.querySelector(".ic").innerHTML = ICON_OK; }
   const i = findEndpoint(e.method, path);
   if (i >= 0 && i !== target.ep) { markEndpoint(i, "hit", true); setTimeout(() => markEndpoint(i, "hit", false), 1200); }
 }
 
 function reset() {
-  latencies = []; counts = {2: 0, 4: 0, 5: 0}; tools = {}; runningTool = lastTool = null; pending = {user: [], assistant: []};
+  reqs = []; latencies = []; counts = {2: 0, 4: 0, 5: 0}; tools = {}; runningTool = lastTool = null; pending = {user: [], assistant: []};
   document.querySelectorAll(".ep.active, .ep.hit").forEach((el) => el.classList.remove("active", "hit"));
   updateStats(); $("chat").innerHTML = ""; showPlaceholder(true);
 }
 
 // ---- sandbox data (live counts, Reset and Shuffle)
+const ICON_OK = '<svg class="gi st"><use href="#i-ok"/></svg>', ICON_DOWN = '<svg class="gi st"><use href="#i-down"/></svg>';
+const cap = (w) => String(w).charAt(0).toUpperCase() + String(w).slice(1);
+const STATUS_TONE = {pending: "warn", pending_payment: "warn", paid: "info", shipped: "ok", delivered: "ok", cancelled: "bad", payment_failed: "bad", refunded: "none"};
 const STATUS_WORDS = {pending_payment: "pending", payment_failed: "payment failed"};
 function showData(d, flash) {
   if (!d || d.products == null || window.isSandbox === false) return;
   $("dataBox").style.display = "block";
   $("dProducts").textContent = d.products; $("dSold").textContent = d.out_of_stock; $("dOrders").textContent = d.orders;
-  $("dStatus").innerHTML = Object.entries(d.orders_by_status || {}).map(([s, n]) => `<span><b>${esc(n)}</b> ${esc(STATUS_WORDS[s] || s)}</span>`).join("");
-  $("dHooks").textContent = `${d.webhook_deliveries} webhook deliver${d.webhook_deliveries === 1 ? "y" : "ies"} logged`;
+  const obs = Object.entries(d.orders_by_status || {}).filter(([, n]) => n > 0);
+  const total = obs.reduce((t, [, n]) => t + n, 0) || 1;
+  const tone = (st) => STATUS_TONE[st] || "none";
+  $("dBar").innerHTML = obs.map(([st, n]) => `<i class="t-${tone(st)}" style="flex:${n}" title="${esc(cap(STATUS_WORDS[st] || st))}: ${esc(n)}"></i>`).join("");
+  $("dStatus").innerHTML = obs.map(([st, n]) =>
+    `<div><span class="sd t-${tone(st)}"></span><span>${esc(cap(STATUS_WORDS[st] || st))}</span><b>${esc(n)}</b><em>${Math.round(n / total * 100)}%</em></div>`).join("");
+  $("dStock").classList.toggle("none", !d.out_of_stock);
+  $("mData").textContent = `${d.products} products · ${d.orders} orders`;
+  $("dHooks").textContent = d.webhook_deliveries;
   if (flash) { $("data").classList.add("flash"); clearTimeout(showData.h); showData.h = setTimeout(() => $("data").classList.remove("flash"), 700); }
 }
 async function loadData() {
@@ -450,8 +1843,8 @@ async function dataAction(action) {
 // ---- live events from the agent (browser calls and terminal sessions alike)
 function connectEvents() {
   const es = new EventSource("/inspector/events");
-  es.onopen = () => { reset(); $("dot").classList.add("on"); $("conn").textContent = "live"; };
-  es.onerror = () => { $("dot").classList.remove("on"); $("conn").textContent = "reconnecting"; };
+  es.onopen = () => { reset(); $("dot").classList.add("on"); $("conn").textContent = "live"; $("modelChip").title = "Voice model: PolyAI Dialog-RSN-1 · live"; };
+  es.onerror = () => { $("dot").classList.remove("on"); $("conn").textContent = "reconnecting"; $("modelChip").title = "Voice model: PolyAI Dialog-RSN-1 · reconnecting"; };
   es.onmessage = (m) => {
     const e = JSON.parse(m.data);
     if (e.kind === "clear") reset();
@@ -471,7 +1864,8 @@ function setState(s) {
   agentState = s;
   const [a, b] = STATES[s] || [s, ""];
   $("st1").textContent = a; $("st2").textContent = b;
-  $("bar").className = "bar live " + s;
+  $("bar").className = "bar live " + s + (muted ? " muted" : "");
+  document.querySelector("main").dataset.call = s;  // the blue glow follows the call
 }
 
 async function startCall() {
@@ -491,6 +1885,7 @@ async function startCall() {
     rm.on(LK.RoomEvent.ParticipantConnected, () => { if (agentState === "waiting") setState("initializing"); });
     rm.on(LK.RoomEvent.Disconnected, () => { if (room === rm) endCall(); });
     await rm.connect(body.url, body.token);
+    calls++; callStart = Date.now();
     if (stale()) return await drop();
     await rm.startAudio();
     if (stale()) return await drop();
@@ -510,11 +1905,13 @@ async function startCall() {
 async function endCall() {
   callId++;
   clearTimeout(joinTimer);
+  if (callStart) { talkMs += Date.now() - callStart; callStart = 0; }
   const r = room; room = null; muted = false;
   if (r) { try { await r.disconnect(); } catch {} }
   document.querySelectorAll("audio").forEach((a) => a.remove());
-  $("mute").classList.remove("on"); $("muteIcon").setAttribute("stroke", "#111");
+  $("mute").classList.remove("on"); $("mute").title = "Mute"; $("mute").setAttribute("aria-label", "Mute");
   $("bar").className = "bar idle"; agentState = "idle";
+  delete document.querySelector("main").dataset.call;
   $("toast").classList.remove("show");
 }
 
@@ -524,15 +1921,80 @@ $("mute").onclick = async () => {
   if (!room) return;
   muted = !muted;
   await room.localParticipant.setMicrophoneEnabled(!muted);
-  $("mute").classList.toggle("on", muted); $("muteIcon").setAttribute("stroke", muted ? "#fff" : "#111");
-  $("mute").title = muted ? "Unmute" : "Mute";
+  $("mute").classList.toggle("on", muted);
+  $("bar").classList.toggle("muted", muted);
+  $("mute").title = muted ? "Unmute" : "Mute"; $("mute").setAttribute("aria-label", $("mute").title);
 };
 $("clear").onclick = () => fetch("/inspector/clear", {method: "POST"});
+$("theme").onclick = () => {
+  const root = document.documentElement, next = root.dataset.theme === "light" ? "dark" : "light";
+  const apply = () => { root.dataset.theme = next; try { localStorage.setItem("theme", next); } catch {} };
+  // the new theme spreads out from the toggle in a circle (browsers without View Transitions just switch)
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+  const r = $("theme").getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(apply).ready.then(() => {
+    root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+                 { duration: 620, easing: "cubic-bezier(.4, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" });
+  });
+};
 $("apibar").onclick = () => $("aside").classList.toggle("open");
+const fmtTime = (ms) => { const t = Math.round(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+$("usageBtn").onclick = () => {
+  $("uCalls").textContent = calls; $("uReqs").textContent = sessionReqs;  // not cleared by Clear, like calls and talk time
+  $("uTalk").textContent = fmtTime(talkMs + (callStart ? Date.now() - callStart : 0));
+  $("usage").showModal();
+};
+$("usageClose").onclick = () => $("usage").close();
+$("usage").addEventListener("click", (e) => { if (e.target === $("usage")) $("usage").close(); });  // click outside the panel
+// collapsed rail: a section icon expands the sidebar and opens that section
+document.querySelectorAll("details.sec > summary").forEach((sm) => sm.addEventListener("click", (e) => {
+  if (!document.body.classList.contains("nav-off")) return;
+  e.preventDefault(); setNav(false); sm.parentElement.open = true;
+}));
+const setNav = (off) => { document.body.classList.toggle("nav-off", off); try { localStorage.setItem("navOff", off ? "1" : "0"); } catch {} };
+$("navToggle").onclick = () => setNav(!document.body.classList.contains("nav-off"));
+$("navOpen").onclick = () => setNav(false);
+// model menu: opens upward from the chip; closes on a pick, an outside click or Escape
+const setMenu = (open) => { $("mmenu").classList.toggle("open", open); $("modelChip").setAttribute("aria-expanded", open); };
+$("modelChip").onclick = (e) => { e.stopPropagation(); setMenu(!$("mmenu").classList.contains("open")); };
+$("mmenu").onclick = (e) => { e.stopPropagation(); if (e.target.closest(".mm-item")) setMenu(false); };
+document.addEventListener("click", () => setMenu(false));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+try { if (localStorage.getItem("navOff") === "1") document.body.classList.add("nav-off"); } catch {}
+showPlaceholder(true);
 $("dReset").onclick = () => dataAction("reset");
 $("dShuffle").onclick = () => dataAction("shuffle");
 
-loadApi().then(() => { if (window.isSandbox) loadData(); });
+// ---- the voice-bar marks move like a voice; stronger while a call is live
+(() => {
+  const bars = [...document.querySelectorAll(".vmark rect")].map((r) => ({ r, h: +r.dataset.h, i: +r.dataset.i }));
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const LEVEL = { speaking: 1, listening: .75, thinking: .4, connecting: .3, waiting: .3, initializing: .3 };
+  let amp = .3;
+  const tick = (t) => {
+    const state = document.querySelector("main").dataset.call;
+    const splash = !$("splash").classList.contains("done");
+    amp += ((splash ? .9 : (LEVEL[state] ?? .22)) - amp) * .06;
+    for (const b of bars) {
+      const k = (Math.sin(t / 260 + b.i * 1.3) + Math.sin(t / 410 + b.i * 2.1) * .6) / 1.6;  // two waves, out of step per bar
+      const h = Math.min(36, Math.max(4.4, b.h * (1 + k * .45 * amp)));  // stays inside the 40x40 frame
+      b.r.setAttribute("height", h.toFixed(2)); b.r.setAttribute("y", (20 - h / 2).toFixed(2));
+    }
+    requestAnimationFrame(tick);
+  };
+  if (!still) requestAnimationFrame(tick);
+})();
+
+const hideSplash = () => $("splash").classList.add("done");
+const booted = loadApi().then(() => { if (window.isSandbox) loadData(); $("mApi").textContent = $("apiUrl").textContent.replace(/^https?:\/\//, ""); });
+// drop-downs remember what you opened
+document.querySelectorAll("details.sec").forEach((d) => {
+  try { d.open = localStorage.getItem("open:" + d.dataset.k) === "1"; } catch {}
+  d.addEventListener("toggle", () => { try { localStorage.setItem("open:" + d.dataset.k, d.open ? "1" : "0"); } catch {} });
+});
+Promise.allSettled([booted, new Promise((r) => setTimeout(r, 900))]).then(hideSplash);
+setTimeout(hideSplash, 8000);  // never keep the page hidden
 updateStats();
 connectEvents();
 </script>
