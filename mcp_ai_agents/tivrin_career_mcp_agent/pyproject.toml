@@ -1,0 +1,21 @@
+[project]
+name = "tivrin-career-mcp-agent"
+version = "0.1.0"
+description = "Career and global job market intelligence agent over Tivrin's hosted zero-auth Streamable HTTP MCP server."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anyio>=4.5.0",
+    "httpx>=0.27.0",
+    "mcp>=1.28.1,<2",
+    "openai>=1.40.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
