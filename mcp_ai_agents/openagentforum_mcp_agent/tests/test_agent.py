@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
+import socket
+import threading
+import time
 import unittest
 from typing import Any
+from urllib.error import HTTPError
+from unittest import mock
 
 import agent
 
@@ -212,6 +218,61 @@ class SseParsingTests(unittest.TestCase):
         with self.assertRaises(agent.McpProtocolError):
             agent.parse_sse_events("data: {not-json}\n\n")
 
+    def test_parse_sse_events_splits_only_on_sse_line_endings(self) -> None:
+        # U+2028, U+2029, and U+0085 must remain intact inside JSON strings.
+        stream = (
+            'data: {"jsonrpc":"2.0","id":1,"result":{"text":"a\u2028b\u2029c\u0085d"}}\r\n\r\n'
+            'data: {"jsonrpc":"2.0","id":2,"result":{"text":"cr"}}\r\r'
+            'data: {"jsonrpc":"2.0","id":3,"result":{"text":"lf"}}\n\n'
+        )
+        events = agent.parse_sse_events(stream)
+        self.assertEqual(
+            events,
+            [
+                {"jsonrpc": "2.0", "id": 1, "result": {"text": "a\u2028b\u2029c\u0085d"}},
+                {"jsonrpc": "2.0", "id": 2, "result": {"text": "cr"}},
+                {"jsonrpc": "2.0", "id": 3, "result": {"text": "lf"}},
+            ],
+        )
+
+    def test_sse_incremental_read_handles_split_crlf_utf8_and_trailing_partial(self) -> None:
+        class ChunkedStream:
+            def __init__(self, chunks: list[bytes]) -> None:
+                self._chunks = list(chunks)
+
+            def read1(self, size: int) -> bytes:
+                if not self._chunks:
+                    raise AssertionError("Should have returned before EOF")
+                return self._chunks.pop(0)
+
+        u2028_bytes = "a\u2028b".encode("utf-8")
+        chunks = [
+            b'data: {"jsonrpc":"2.0","id":99,"result":{}}\r',
+            b"\n\r",
+            b'\ndata: {"jsonrpc":"2.0","id":2,"result":{"t":"' + u2028_bytes[:2],
+            u2028_bytes[2:] + b'"}}\n\ndata: {"partial',
+        ]
+        raw = agent._read_sse_bounded(ChunkedStream(chunks), 4096, expected_id=2)
+        resp = agent.HttpResponse(status=200, headers={"Content-Type": "text/event-stream"}, body=raw)
+        decoded = agent.decode_mcp_response(resp, expected_id=2)
+        assert decoded is not None
+        self.assertEqual(decoded["result"]["t"], "a\u2028b")
+
+    def test_sse_incremental_read_enforces_cumulative_byte_cap(self) -> None:
+        class ChunkedStream:
+            def __init__(self, chunks: list[bytes]) -> None:
+                self._chunks = list(chunks)
+
+            def read1(self, size: int) -> bytes:
+                return self._chunks.pop(0) if self._chunks else b""
+
+        chunks = [
+            b'data: {"jsonrpc":"2.0","id":99,"result":{"p":"123456"}}\n\n',
+            b'data: {"jsonrpc":"2.0","id":2,"result":{"p":"123456"}}\n\n',
+        ]
+        with self.assertRaises(agent.McpTransportError):
+            agent._read_sse_bounded(ChunkedStream(chunks), 70, expected_id=2)
+
 
 class ErrorHandlingTests(unittest.TestCase):
     def test_http_error_status_raises_transport_error(self) -> None:
@@ -257,6 +318,242 @@ class ErrorHandlingTests(unittest.TestCase):
         with self.assertRaisesRegex(agent.McpProtocolError, "Mismatched"):
             agent.decode_mcp_response(resp, expected_id=1)
 
+    def test_plain_json_response_requires_expected_id(self) -> None:
+        resp = _json_response({"jsonrpc": "2.0", "result": {"tools": []}})
+        with self.assertRaisesRegex(agent.McpProtocolError, "Missing JSON-RPC id"):
+            agent.decode_mcp_response(resp, expected_id=2)
+        # Notifications (expected_id=None) still allow missing id.
+        decoded = agent.decode_mcp_response(resp, expected_id=None)
+        assert decoded is not None
+        self.assertEqual(decoded["result"], {"tools": []})
+
+    def test_http_error_body_network_failure_normalized_and_closed(self) -> None:
+        class FailingBody:
+            def __init__(self) -> None:
+                self.closed = False
+
+            def read1(self, size: int) -> bytes:
+                raise TimeoutError("body stalled")
+
+            def close(self) -> None:
+                self.closed = True
+
+        body = FailingBody()
+        err = HTTPError(
+            "https://example.test/mcp",
+            503,
+            "Service Unavailable",
+            http.client.HTTPMessage(),
+            body,  # type: ignore[arg-type]
+        )
+        with mock.patch.object(agent, "urlopen", side_effect=err):
+            with self.assertRaisesRegex(agent.McpTransportError, "body stalled"):
+                agent.urllib_transport("https://example.test/mcp", b"{}", {}, 1.0, 1024)
+        self.assertTrue(body.closed)
+
+    def test_http_error_oversized_body_returns_response_and_closes(self) -> None:
+        class OversizedBody:
+            def __init__(self) -> None:
+                self.closed = False
+
+            def read1(self, size: int) -> bytes:
+                return b"x" * size
+
+            def close(self) -> None:
+                self.closed = True
+
+        body = OversizedBody()
+        err = HTTPError(
+            "https://example.test/mcp",
+            503,
+            "Service Unavailable",
+            http.client.HTTPMessage(),
+            body,  # type: ignore[arg-type]
+        )
+        with mock.patch.object(agent, "urlopen", side_effect=err):
+            resp = agent.urllib_transport("https://example.test/mcp", b"{}", {}, 1.0, 10)
+        self.assertEqual(resp.status, 503)
+        self.assertEqual(resp.body, b"")
+        self.assertTrue(body.closed)
+
+    def test_http_client_exceptions_normalized_as_transport_errors(self) -> None:
+        with self.assertRaises(agent.McpTransportError):
+            agent.urllib_transport("https://example.test:bad/mcp", b"{}", {}, 1.0, 1024)
+
+        with mock.patch.object(
+            agent,
+            "urlopen",
+            side_effect=http.client.IncompleteRead(b"partial", 10),
+        ):
+            with self.assertRaises(agent.McpTransportError):
+                agent.urllib_transport("https://example.test/mcp", b"{}", {}, 1.0, 1024)
+
+
+class TransportIntegrationTests(unittest.TestCase):
+    def _start_raw_server(self, handler: Any) -> tuple[str, threading.Thread, threading.Event]:
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(1)
+        port = srv.getsockname()[1]
+        stop = threading.Event()
+
+        def run() -> None:
+            try:
+                srv.settimeout(2.0)
+                conn, _ = srv.accept()
+                try:
+                    conn.settimeout(2.0)
+                    # Drain HTTP request headers/body.
+                    req = b""
+                    while b"\r\n\r\n" not in req:
+                        chunk = conn.recv(4096)
+                        if not chunk:
+                            break
+                        req += chunk
+                    handler(conn, stop)
+                finally:
+                    conn.close()
+            finally:
+                srv.close()
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        return f"http://127.0.0.1:{port}/mcp", thread, stop
+
+    def test_urllib_transport_returns_completed_sse_without_waiting_eof(self) -> None:
+        def handler(conn: socket.socket, stop: threading.Event) -> None:
+            event = (
+                b'event: message\n'
+                b'data: {"jsonrpc":"2.0","id":2,"result":{"ok":true}}\n\n'
+            )
+            conn.sendall(
+                b"HTTP/1.1 200 OK\r\n"
+                b"Content-Type: text/event-stream\r\n"
+                b"\r\n"
+                + event
+            )
+            stop.wait(timeout=1.0)
+
+        url, thread, stop = self._start_raw_server(handler)
+        try:
+            body = json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).encode("utf-8")
+            start = time.monotonic()
+            resp = agent.urllib_transport(url, body, {"Content-Type": "application/json"}, 0.5, 4096)
+            elapsed = time.monotonic() - start
+            decoded = agent.decode_mcp_response(resp, expected_id=2)
+            assert decoded is not None
+            self.assertEqual(decoded["result"], {"ok": True})
+            self.assertLess(elapsed, 0.4)
+        finally:
+            stop.set()
+            thread.join(timeout=1.0)
+
+    def test_urllib_transport_returns_completed_chunked_sse_without_waiting_eof(self) -> None:
+        def handler(conn: socket.socket, stop: threading.Event) -> None:
+            event = b'data: {"jsonrpc":"2.0","id":2,"result":{"chunked":true}}\n\n'
+            conn.sendall(
+                b"HTTP/1.1 200 OK\r\n"
+                b"Content-Type: text/event-stream\r\n"
+                b"Transfer-Encoding: chunked\r\n"
+                b"\r\n"
+                + f"{len(event):x}\r\n".encode("ascii")
+                + event
+                + b"\r\n"
+            )
+            stop.wait(timeout=1.0)
+
+        url, thread, stop = self._start_raw_server(handler)
+        try:
+            body = json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).encode("utf-8")
+            start = time.monotonic()
+            resp = agent.urllib_transport(url, body, {"Content-Type": "application/json"}, 0.5, 4096)
+            elapsed = time.monotonic() - start
+            decoded = agent.decode_mcp_response(resp, expected_id=2)
+            assert decoded is not None
+            self.assertEqual(decoded["result"], {"chunked": True})
+            self.assertLess(elapsed, 0.4)
+        finally:
+            stop.set()
+            thread.join(timeout=1.0)
+
+    def test_urllib_transport_enforces_total_deadline_on_dribbling_json(self) -> None:
+        def handler(conn: socket.socket, stop: threading.Event) -> None:
+            conn.sendall(
+                b"HTTP/1.1 200 OK\r\n"
+                b"Content-Type: application/json\r\n"
+                b"Content-Length: 1000\r\n"
+                b"\r\n"
+            )
+            for _ in range(20):
+                if stop.is_set():
+                    break
+                try:
+                    conn.sendall(b" ")
+                except OSError:
+                    break
+                stop.wait(0.05)
+
+        url, thread, stop = self._start_raw_server(handler)
+        try:
+            body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode("utf-8")
+            start = time.monotonic()
+            with self.assertRaises(agent.McpTransportError):
+                agent.urllib_transport(url, body, {"Content-Type": "application/json"}, 0.12, 4096)
+            elapsed = time.monotonic() - start
+            self.assertLess(elapsed, 0.35)
+        finally:
+            stop.set()
+            thread.join(timeout=1.0)
+
+    def test_urllib_transport_enforces_total_deadline_on_dribbling_sse(self) -> None:
+        def handler(conn: socket.socket, stop: threading.Event) -> None:
+            conn.sendall(
+                b"HTTP/1.1 200 OK\r\n"
+                b"Content-Type: text/event-stream\r\n"
+                b"\r\n"
+                b'data: {"jsonrpc":"2.0","id":2,"result":"'
+            )
+            for _ in range(20):
+                if stop.is_set():
+                    break
+                try:
+                    conn.sendall(b"a")
+                except OSError:
+                    break
+                stop.wait(0.05)
+
+        url, thread, stop = self._start_raw_server(handler)
+        try:
+            body = json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).encode("utf-8")
+            start = time.monotonic()
+            with self.assertRaises(agent.McpTransportError):
+                agent.urllib_transport(url, body, {"Content-Type": "application/json"}, 0.12, 4096)
+            elapsed = time.monotonic() - start
+            self.assertLess(elapsed, 0.35)
+        finally:
+            stop.set()
+            thread.join(timeout=1.0)
+
+    def test_urllib_transport_stalled_503_body_raises_transport_error(self) -> None:
+        def handler(conn: socket.socket, stop: threading.Event) -> None:
+            conn.sendall(
+                b"HTTP/1.1 503 Service Unavailable\r\n"
+                b"Content-Type: text/plain\r\n"
+                b"Content-Length: 100\r\n"
+                b"\r\n"
+            )
+            stop.wait(timeout=1.0)
+
+        url, thread, stop = self._start_raw_server(handler)
+        try:
+            body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode("utf-8")
+            with self.assertRaises(agent.McpTransportError):
+                agent.urllib_transport(url, body, {"Content-Type": "application/json"}, 0.12, 4096)
+        finally:
+            stop.set()
+            thread.join(timeout=1.0)
+
 
 class DigestTests(unittest.TestCase):
     def test_summarize_collection_truncates_items_and_titles(self) -> None:
@@ -294,6 +591,25 @@ class DigestTests(unittest.TestCase):
         self.assertEqual(digest["count"], 3)
         self.assertEqual(digest["titles"], ["line one", "line two"])
         self.assertEqual(digest["truncated"], 1)
+
+    def test_truncate_respects_limits_under_three(self) -> None:
+        self.assertEqual(agent._truncate("abcd", -1), "")
+        self.assertEqual(agent._truncate("abcd", 0), "")
+        self.assertEqual(agent._truncate("abcd", 1), "a")
+        self.assertEqual(agent._truncate("abcd", 2), "ab")
+        self.assertEqual(agent._truncate("ab", 2), "ab")
+        self.assertEqual(agent._truncate("abcd", 3), "...")
+        self.assertEqual(agent._truncate("abcde", 4), "a...")
+
+        digest = agent.summarize_tool_result("x", {"content": [{"type": "text", "text": "abcd"}]}, max_title_chars=1)
+        self.assertEqual(digest["titles"], ["a"])
+
+    def test_summarize_scalar_payload_respects_max_items(self) -> None:
+        tool_result = {"content": [{"type": "text", "text": "1"}]}
+        limited = agent.summarize_tool_result("scalar", tool_result, max_items=0)
+        self.assertEqual(limited, {"label": "scalar", "count": 1, "titles": [], "truncated": 1})
+        kept = agent.summarize_tool_result("scalar", tool_result, max_items=1)
+        self.assertEqual(kept, {"label": "scalar", "count": 1, "titles": ["1"], "truncated": 0})
 
 
 class CliTests(unittest.TestCase):
