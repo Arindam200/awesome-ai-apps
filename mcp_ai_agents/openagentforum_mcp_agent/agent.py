@@ -5,9 +5,11 @@ from __future__ import annotations
 import argparse
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+import http.client
 import json
 import os
 import sys
+import time
 from typing import Any, Protocol, TextIO
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
@@ -31,8 +33,15 @@ class McpError(Exception):
     """Base error raised by the OpenAgentForum MCP client."""
 
 
+_READ_CHUNK_BYTES = 65_536
+
+
 class McpTransportError(McpError):
     """Raised when the HTTP transport fails or returns an invalid status or size."""
+
+
+class _ResponseSizeError(McpTransportError):
+    """Raised when a response body exceeds the configured byte limit."""
 
 
 class McpProtocolError(McpError):
@@ -80,30 +89,198 @@ def resolve_mcp_url(explicit_url: str | None = None, env: Mapping[str, str] | No
     return validate_http_url(raw or DEFAULT_MCP_URL)
 
 
-def _read_bounded(stream: Any, max_bytes: int) -> bytes:
-    data = stream.read(max_bytes + 1)
-    if len(data) > max_bytes:
-        raise McpTransportError(f"Response exceeded maximum size of {max_bytes} bytes")
-    return data
+def _remaining_timeout(deadline: float) -> float:
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise McpTransportError("HTTP request timed out")
+    return remaining
+
+
+def _set_stream_timeout(stream: Any, timeout: float) -> None:
+    seen: set[int] = set()
+    current = stream
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        sock = getattr(current, "_sock", None)
+        if sock is not None and hasattr(sock, "settimeout"):
+            sock.settimeout(timeout)
+            return
+        raw = getattr(current, "raw", None)
+        if raw is not None:
+            current = raw
+            continue
+        current = getattr(current, "fp", None)
+
+
+def _read_chunk(stream: Any, size: int, deadline: float | None) -> bytes:
+    if deadline is not None:
+        _set_stream_timeout(stream, _remaining_timeout(deadline))
+    reader = getattr(stream, "read1", None) or stream.read
+    return reader(size)
+
+
+def _read_bounded(stream: Any, max_bytes: int, *, deadline: float | None = None) -> bytes:
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        to_read = min(_READ_CHUNK_BYTES, max_bytes - total + 1)
+        chunk = _read_chunk(stream, to_read, deadline)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise _ResponseSizeError(f"Response exceeded maximum size of {max_bytes} bytes")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _request_id_from_body(body: bytes) -> int | None:
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    if isinstance(payload, Mapping) and "id" in payload:
+        req_id = payload["id"]
+        if isinstance(req_id, int) and not isinstance(req_id, bool):
+            return req_id
+    return None
+
+
+def _parse_sse_event_data(data_lines: list[str]) -> dict[str, Any] | None:
+    if not data_lines:
+        return None
+    raw = "\n".join(data_lines).strip()
+    data_lines.clear()
+    if not raw or raw == "[DONE]":
+        return None
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise McpProtocolError(f"Invalid JSON in SSE event: {exc.msg}") from exc
+    if not isinstance(parsed, dict):
+        raise McpProtocolError("SSE JSON-RPC payload must be a JSON object")
+    return parsed
+
+
+def _read_sse_bounded(
+    stream: Any,
+    max_bytes: int,
+    *,
+    expected_id: int | None,
+    deadline: float | None = None,
+) -> bytes:
+    buf = bytearray()
+    total = 0
+    pos = 0
+    pending_cr = False
+    data_lines: list[str] = []
+
+    def feed_line(line_bytes: bytes) -> dict[str, Any] | None:
+        try:
+            line = line_bytes.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise McpProtocolError(f"Response is not valid UTF-8: {exc}") from exc
+        if not line:
+            event = _parse_sse_event_data(data_lines)
+            if event is not None and (expected_id is None or event.get("id") == expected_id):
+                return event
+        elif line.startswith("data:"):
+            value = line[5:]
+            data_lines.append(value[1:] if value.startswith(" ") else value)
+        return None
+
+    def process_buffer(*, eof: bool) -> bytes | None:
+        nonlocal pos, pending_cr
+        if pending_cr and pos < len(buf):
+            pending_cr = False
+            if buf[pos : pos + 1] == b"\n":
+                pos += 1
+        while pos < len(buf):
+            lf_idx = buf.find(b"\n", pos)
+            cr_idx = buf.find(b"\r", pos)
+            if lf_idx == -1 and cr_idx == -1:
+                break
+            if cr_idx != -1 and (lf_idx == -1 or cr_idx < lf_idx):
+                line_bytes = bytes(buf[pos:cr_idx])
+                if cr_idx + 1 < len(buf):
+                    pos = cr_idx + (2 if buf[cr_idx + 1 : cr_idx + 2] == b"\n" else 1)
+                else:
+                    pos = cr_idx + 1
+                    pending_cr = True
+            else:
+                line_bytes = bytes(buf[pos:lf_idx])
+                pos = lf_idx + 1
+
+            if feed_line(line_bytes) is not None:
+                return bytes(buf[:pos])
+        if eof:
+            if pos < len(buf):
+                event = feed_line(bytes(buf[pos:]))
+                pos = len(buf)
+                if event is not None:
+                    return bytes(buf[:pos])
+            event = _parse_sse_event_data(data_lines)
+            if event is not None and (expected_id is None or event.get("id") == expected_id):
+                return bytes(buf[:pos])
+        return None
+
+    while True:
+        to_read = min(_READ_CHUNK_BYTES, max_bytes - total + 1)
+        chunk = _read_chunk(stream, to_read, deadline)
+        if not chunk:
+            matched = process_buffer(eof=True)
+            return bytes(buf) if matched is None else matched
+        total += len(chunk)
+        if total > max_bytes:
+            raise _ResponseSizeError(f"Response exceeded maximum size of {max_bytes} bytes")
+        buf.extend(chunk)
+        matched = process_buffer(eof=False)
+        if matched is not None:
+            return matched
 
 
 def urllib_transport(
     url: str, body: bytes, headers: Mapping[str, str], timeout: float, max_bytes: int
 ) -> HttpResponse:
     """Default stdlib HTTP POST transport with bounded timeout and body size."""
+    deadline = time.monotonic() + timeout
     request = Request(url, data=body, headers=dict(headers), method="POST")
     try:
-        with urlopen(request, timeout=timeout) as response:  # noqa: S310
-            payload = _read_bounded(response, max_bytes)
-            return HttpResponse(int(response.getcode() or 200), dict(response.headers.items()), payload)
-    except HTTPError as exc:
         try:
-            err_body = _read_bounded(exc, max_bytes) if exc.fp is not None else b""
-        except McpTransportError:
-            err_body = b""
-        hdrs = dict(exc.headers.items()) if exc.headers is not None else {}
-        return HttpResponse(int(exc.code), hdrs, err_body)
-    except (URLError, TimeoutError, OSError) as exc:
+            with urlopen(request, timeout=_remaining_timeout(deadline)) as response:  # noqa: S310
+                status = int(response.getcode() or 200)
+                hdrs = dict(response.headers.items())
+                content_type = (
+                    next((v for k, v in hdrs.items() if k.lower() == "content-type"), "")
+                    .split(";", 1)[0]
+                    .strip()
+                    .lower()
+                )
+                if 200 <= status < 300 and content_type == "text/event-stream":
+                    payload = _read_sse_bounded(
+                        response,
+                        max_bytes,
+                        expected_id=_request_id_from_body(body),
+                        deadline=deadline,
+                    )
+                else:
+                    payload = _read_bounded(response, max_bytes, deadline=deadline)
+                return HttpResponse(status, hdrs, payload)
+        except HTTPError as exc:
+            try:
+                try:
+                    err_body = (
+                        _read_bounded(exc.fp, max_bytes, deadline=deadline)
+                        if exc.fp is not None
+                        else b""
+                    )
+                except _ResponseSizeError:
+                    err_body = b""
+                hdrs = dict(exc.headers.items()) if exc.headers is not None else {}
+                return HttpResponse(int(exc.code), hdrs, err_body)
+            finally:
+                exc.close()
+    except (URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
         raise McpTransportError(f"HTTP request failed: {exc}") from exc
 
 
@@ -113,21 +290,12 @@ def parse_sse_events(text: str) -> list[dict[str, Any]]:
     data_lines: list[str] = []
 
     def flush() -> None:
-        if not data_lines:
-            return
-        raw = "\n".join(data_lines).strip()
-        data_lines.clear()
-        if not raw or raw == "[DONE]":
-            return
-        try:
-            parsed = json.loads(raw)
-        except json.JSONDecodeError as exc:
-            raise McpProtocolError(f"Invalid JSON in SSE event: {exc.msg}") from exc
-        if not isinstance(parsed, dict):
-            raise McpProtocolError("SSE JSON-RPC payload must be a JSON object")
-        events.append(parsed)
+        event = _parse_sse_event_data(data_lines)
+        if event is not None:
+            events.append(event)
 
-    for line in text.splitlines():
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    for line in normalized.split("\n"):
         if not line:
             flush()
         elif line.startswith("data:"):
@@ -139,9 +307,13 @@ def parse_sse_events(text: str) -> list[dict[str, Any]]:
 
 def _truncate(text: str, max_chars: int) -> str:
     collapsed = " ".join(text.split())
+    if max_chars <= 0:
+        return ""
     if len(collapsed) <= max_chars:
         return collapsed
-    return collapsed[: max(0, max_chars - 3)].rstrip() + "..."
+    if max_chars < 3:
+        return collapsed[:max_chars]
+    return collapsed[: max_chars - 3].rstrip() + "..."
 
 
 def _check_jsonrpc_message(message: dict[str, Any]) -> dict[str, Any]:
@@ -189,8 +361,11 @@ def decode_mcp_response(response: HttpResponse, *, expected_id: int | None) -> d
         raise McpProtocolError(f"Invalid JSON response: {exc.msg}") from exc
     if not isinstance(parsed, dict):
         raise McpProtocolError("JSON-RPC response must be a JSON object")
-    if expected_id is not None and "id" in parsed and parsed["id"] != expected_id:
-        raise McpProtocolError(f"Mismatched JSON-RPC id: expected {expected_id}, got {parsed['id']!r}")
+    if expected_id is not None:
+        if "id" not in parsed:
+            raise McpProtocolError(f"Missing JSON-RPC id: expected {expected_id}")
+        if parsed["id"] != expected_id:
+            raise McpProtocolError(f"Mismatched JSON-RPC id: expected {expected_id}, got {parsed['id']!r}")
     return _check_jsonrpc_message(parsed)
 
 
@@ -258,7 +433,7 @@ def summarize_tool_result(
         items = keys
     else:
         items = [] if payload is None else [payload]
-        titles = [_truncate(str(payload), max_title_chars)] if items else []
+        titles = [_truncate(str(item), max_title_chars) for item in items[:limit]]
     return {"label": label, "count": len(items), "titles": titles, "truncated": max(0, len(items) - len(titles))}
 
 
