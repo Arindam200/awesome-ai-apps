@@ -164,6 +164,16 @@ class Jobs:
                 (answer, owner, key, self.revision, data),
             )
             if saved.rowcount != 1:
+                # Another worker may have finished this exact calculation first.
+                same_answer = db.execute(
+                    """
+                    SELECT 1 FROM app_jobs
+                    WHERE owner=? AND request_id=? AND revision=? AND payload=? AND result=?
+                    """,
+                    (owner, key, self.revision, data, answer),
+                ).fetchone()
+                if same_answer:
+                    return False
                 raise RuntimeError(
                     "Queue changed during work. Check the saved receipt."
                 )

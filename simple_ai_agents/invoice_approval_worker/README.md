@@ -101,7 +101,7 @@ Expect `declined`. No job is saved.
 .venv/bin/python -B -m unittest discover -s tests -v
 ```
 
-Nine tests cover declines, lost replies, owner isolation and exact approval.
+Eleven tests cover declines, lost replies, owner isolation, exact approval and accidental worker overlap. If a second process finishes the same job, the worker checks that both answers match and keeps the first one.
 
 ## 📂 Project Structure
 
@@ -128,7 +128,7 @@ See the [contribution guide](../../CONTRIBUTING.md).
 
 ## 📄 License
 
-See the [MIT license](LICENSE).
+The changes in this project use the [repository’s MIT license](../../LICENSE). The [original MIT notice](LICENSE) refers to the [source README](https://github.com/primitivesystemsdev/examples/blob/a6cc7652853db3cca9ee23b3c67d7ca8f1e1293a/README.md#license), which covers the Python example and its documentation.
 
 ## 🙏 Acknowledgments
 

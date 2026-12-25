@@ -58,7 +58,7 @@ def main():
             "Do not run init, edit the queue or approve the work again."
         )
     else:
-        print("No pending jobs for this calculation revision.")
+        print("No pending jobs finished in this worker.")
 
 
 if __name__ == "__main__":

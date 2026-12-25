@@ -80,6 +80,39 @@ class InvoiceChatTest(unittest.TestCase):
         self.assertIn("No pending jobs", queue("work", self.path).stdout)
         self.assertEqual(read(), saved)
 
+    def test_overlap_preserves_the_first_answer(self):
+        jobs = Jobs(self.path)
+        jobs.init()
+        batch = {"payment": 125, "invoices": [50, 75]}
+        jobs.submit(1, "march", batch)
+
+        def finish_elsewhere(payload):
+            self.assertEqual(payload, batch)
+            first = queue("work", self.path)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            self.assertEqual(first.stdout, "Saved a result.\n")
+            return {"minimumInvoices": 2}
+
+        with patch("worker.calculation.calculate", side_effect=finish_elsewhere):
+            self.assertFalse(jobs.work_one())
+        self.assertEqual(jobs.read(1, "march")["result"], {"minimumInvoices": 2})
+
+    def test_overlap_with_a_different_result_still_fails(self):
+        jobs = Jobs(self.path)
+        jobs.init()
+        jobs.submit(1, "march", {"payment": 125, "invoices": [50, 75]})
+
+        def disagree(_):
+            self.assertEqual(queue("work", self.path).returncode, 0)
+            return {"minimumInvoices": 1}
+
+        with (
+            patch("worker.calculation.calculate", side_effect=disagree),
+            self.assertRaisesRegex(RuntimeError, "Queue changed"),
+        ):
+            jobs.work_one()
+        self.assertEqual(jobs.read(1, "march")["result"], {"minimumInvoices": 2})
+
     def test_decline_never_posts(self):
         Jobs(self.path).init()
         with patch.object(TestClient, "post", side_effect=AssertionError("POST")):
