@@ -1,0 +1,14 @@
+[project]
+name = "invoice-approval-worker"
+version = "0.1.0"
+description = "Approve an invoice match in chat and check the result after the chat exits"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.168.3",
+    "httpx==0.29.0",
+    "pydantic-ai-slim==2.84.0",
+    "pydantic==2.14.4",
+]
+
+[tool.uv]
+package = false
