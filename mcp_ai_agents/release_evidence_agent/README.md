@@ -4,7 +4,7 @@
 
 Run this exercise offline, then change one timestamp. The same website report produces two different release comments. In both cases, a customer still needs to be able to sign in.
 
-![Two offline runs compare an observation before and after the selected deployment time. Both leave sign-in open.](assets/offline.png)
+![Two runs labeled Offline sample — safecli.org compare a 14:29 observation with 14:32 and 14:28 deployments. Both leave sign-in open.](assets/offline.png)
 
 ## 🚀 Features
 
