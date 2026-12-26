@@ -94,6 +94,32 @@ class HandoffTests(unittest.TestCase):
 
 class CommandTests(unittest.TestCase):
     @patch("main.live_report")
+    def test_timestamp_error_identifies_the_source(self, live):
+        for args, report, expected, absent in [
+            ("bad-input", {}, "--deployed-at", "checkedAt"),
+            ("2000-01-01T00:00:00Z", {"host": HOST}, "checkedAt", "--deployed-at"),
+            (
+                "2000-01-01T00:00:00Z",
+                {"host": HOST, "checkedAt": "server-text"},
+                "checkedAt",
+                "--deployed-at",
+            ),
+        ]:
+            live.return_value = report
+            with (
+                self.subTest(report=report),
+                patch("sys.stderr", new_callable=io.StringIO) as stderr,
+                self.assertRaises(SystemExit) as error,
+            ):
+                main.main(["--live", HOST, "--deployed-at", args])
+            self.assertEqual(error.exception.code, 2)
+            # The usage banner always mentions --deployed-at. Check the diagnostic.
+            diagnostic = stderr.getvalue().splitlines()[-1]
+            self.assertIn(expected, diagnostic)
+            self.assertNotIn(absent, diagnostic)
+            self.assertNotIn("server-text", diagnostic)
+
+    @patch("main.live_report")
     def test_default_stays_offline_and_invalid_requests_stop_locally(self, live):
         with patch("sys.stdout", new_callable=io.StringIO) as output:
             main.main([])

@@ -48,7 +48,7 @@ class EvidenceError(ValueError):
     """A fixed, locally written diagnostic safe to show on the command line."""
 
 
-def instant(value: object) -> datetime:
+def instant(value: object, field: str = "--deployed-at") -> datetime:
     pattern = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:[0-5]\d)"
     if (
         isinstance(value, str)
@@ -59,7 +59,7 @@ def instant(value: object) -> datetime:
             return datetime.fromisoformat(value).astimezone(UTC)
         except (ValueError, OverflowError):
             pass
-    raise EvidenceError("Use a complete timestamp with seconds and a UTC offset.")
+    raise EvidenceError(f"{field} needs a timestamp with seconds and a UTC offset.")
 
 
 def live_host(value: str) -> str:
@@ -74,7 +74,7 @@ def live_host(value: str) -> str:
 def handoff(report: object, host: str, deployed: datetime, read_at: datetime) -> str:
     if not isinstance(report, dict) or report.get("host") != host:
         raise EvidenceError("No observation for the exact requested hostname.")
-    checked = instant(report.get("checkedAt"))
+    checked = instant(report.get("checkedAt"), "The report field checkedAt")
     if max(checked, deployed) > read_at:
         raise EvidenceError("Observation or deployment is later than the review time.")
 
