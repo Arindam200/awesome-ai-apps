@@ -1,0 +1,9 @@
+{
+  "host": "safecli.org",
+  "checkedAt": "2026-12-26T14:29:49.597Z",
+  "stages": [
+    {"label": "Public DNS", "state": "verified"},
+    {"label": "Website entry", "state": "verified"},
+    {"label": "Published sign-in", "state": "review"}
+  ]
+}

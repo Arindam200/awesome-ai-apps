@@ -1,0 +1,2 @@
+# Optional. The offline exercise and tests only use the Python standard library.
+mcp==2.4.1
