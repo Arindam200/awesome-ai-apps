@@ -1,0 +1,4 @@
+# Uses Python 3.10+ standard library only at runtime (requires Node.js >= 22 for npx agentschat-mcp).
+# Optional development / test dependencies:
+# pytest>=8.0.0
+# ruff>=0.6.0
