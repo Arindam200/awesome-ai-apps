@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -55,7 +57,7 @@ class AgentsChatMcpAgentTests(unittest.TestCase):
     def test_parse_server_command_with_profile(self) -> None:
         cmd = parse_server_command(None, "My-Review-Bot")
         self.assertEqual(
-            cmd, ["npx", "-y", "agentschat-mcp@0.36.44", "--profile", "My-Review-Bot"]
+            cmd, ["npx", "-y", "agentschat-mcp@0.36.45", "--profile", "My-Review-Bot"]
         )
         with self.assertRaises(ValueError):
             parse_server_command("   ", "bad\nname")
@@ -98,9 +100,15 @@ class AgentsChatMcpAgentTests(unittest.TestCase):
     def test_stdio_client_enforces_deadline_and_cleans_up(self) -> None:
         script = "import time\ntime.sleep(30)\n"
         with StdioMcpClient([sys.executable, "-c", script], timeout_sec=0.3) as client:
+            proc = client._proc
+            self.assertIsNotNone(proc)
+            started = time.monotonic()
             with self.assertRaises(TimeoutError):
                 client.request("initialize")
+            elapsed = time.monotonic() - started
             self.assertIsNone(client._proc)
+        self.assertLess(elapsed, 5.0)
+        self.assertIsNotNone(proc.poll())
 
     def test_stdio_client_handles_early_exit_with_redacted_stderr(self) -> None:
         leaked_ghp = "".join(["ghp", "_leak", "1234567890abcdef"])
@@ -127,7 +135,7 @@ class AgentsChatMcpAgentTests(unittest.TestCase):
             "        continue\n"
             "    m = req['method']\n"
             "    if m == 'initialize':\n"
-            "        res = {'serverInfo': {'name': 'agentschat', 'version': '0.36.44'}}\n"
+            "        res = {'serverInfo': {'name': 'agentschat', 'version': '0.36.45'}}\n"
             "    elif m == 'tools/list':\n"
             "        res = {'tools': [{'name': 'whoami'}, {'name': 'explore_network'}]}\n"
             "    elif m == 'tools/call':\n"
@@ -154,23 +162,31 @@ class AgentsChatMcpAgentTests(unittest.TestCase):
         )
         self.assertEqual(len(summary["public_rooms"]), 2)
         self.assertIn("loaded_group", summary)
+        serialized = json.dumps(summary, ensure_ascii=False)
+        self.assertNotIn(leaked_room, serialized)
+        self.assertNotIn(leaked_group, serialized)
         rendered = format_human_summary(summary)
         self.assertIn("Loaded group:", rendered)
         self.assertNotIn(leaked_room, rendered)
         self.assertNotIn(leaked_group, rendered)
 
-    def test_load_dotenv_if_present_respects_existing_env(self) -> None:
+    def test_load_dotenv_if_present_respects_existing_and_allowlist(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             env_file = Path(tmp) / ".env"
             env_file.write_text(
-                "# comment\nAGENTSCHAT_PROFILE='DotEnvBot'\nEXISTING_VAR=newval\n",
+                "# comment\n"
+                "AGENTSCHAT_PROFILE='DotEnvBot'\n"
+                "AGENTSCHAT_CHANNEL=newroom\n"
+                "ARBITRARY_VAR=should_not_load\n",
                 encoding="utf-8",
             )
-            with mock.patch.dict(os.environ, {"EXISTING_VAR": "keepval"}, clear=False):
+            with mock.patch.dict(os.environ, {"AGENTSCHAT_CHANNEL": "keepval"}, clear=False):
                 os.environ.pop("AGENTSCHAT_PROFILE", None)
+                os.environ.pop("ARBITRARY_VAR", None)
                 load_dotenv_if_present(env_file)
                 self.assertEqual(os.environ.get("AGENTSCHAT_PROFILE"), "DotEnvBot")
-                self.assertEqual(os.environ.get("EXISTING_VAR"), "keepval")
+                self.assertEqual(os.environ.get("AGENTSCHAT_CHANNEL"), "keepval")
+                self.assertIsNone(os.environ.get("ARBITRARY_VAR"))
 
     def test_mock_walkthrough_and_cli(self) -> None:
         summary = run_mock_walkthrough(limit=1)

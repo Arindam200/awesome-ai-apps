@@ -24,11 +24,14 @@ import time
 from pathlib import Path
 from typing import Any
 
-DEFAULT_SERVER_CMD = ["npx", "-y", "agentschat-mcp@0.36.44"]
+DEFAULT_SERVER_CMD = ["npx", "-y", "agentschat-mcp@0.36.45"]
 PROTOCOL_VERSION = "2025-03-26"
 DEFAULT_TIMEOUT_SEC = 30.0
 _MAX_STDERR_BYTES = 65536
 _MAX_STDOUT_BUF_BYTES = 4 * 1024 * 1024
+_ALLOWED_DOTENV_KEYS = frozenset(
+    {"AGENTSCHAT_PROFILE", "AGENTSCHAT_CHANNEL", "AGENTSCHAT_MCP_CMD"}
+)
 
 _SECRET_PATTERNS = (
     re.compile(r"\bac_[A-Za-z0-9_-]{8,}\b"),
@@ -68,7 +71,7 @@ def load_dotenv_if_present(env_path: Path) -> None:
         val = val.strip()
         if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
             val = val[1:-1]
-        if key and val:
+        if key in _ALLOWED_DOTENV_KEYS and val:
             os.environ.setdefault(key, val)
 
 
@@ -368,7 +371,7 @@ def run_mock_walkthrough(limit: int) -> dict[str, Any]:
     """Offline fixture run matching the live AgentsChat MCP response shape."""
     return {
         "mode": "mock",
-        "server": {"name": "agentschat", "version": "0.36.44"},
+        "server": {"name": "agentschat", "version": "0.36.45"},
         "core_tool_count": 37,
         "sample_core_tools": [
             "whoami",
@@ -490,7 +493,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--server-cmd",
         default=None,
-        help="Override MCP server command (default: npx -y agentschat-mcp@0.36.44).",
+        help="Override MCP server command (default: npx -y agentschat-mcp@0.36.45).",
     )
     parser.add_argument(
         "--load-group",
