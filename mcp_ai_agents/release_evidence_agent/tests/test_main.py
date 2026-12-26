@@ -94,6 +94,38 @@ class HandoffTests(unittest.TestCase):
 
 class CommandTests(unittest.TestCase):
     @patch("main.live_report")
+    def test_copied_handoff_names_source_and_requested_host(self, live):
+        with patch("sys.stdout", new_callable=io.StringIO) as offline:
+            main.main([])
+        self.assertIn("Offline sample — safecli.org", offline.getvalue())
+        live.assert_not_awaited()
+
+        report = json.loads(main.SAMPLE.read_text(encoding="utf-8"))
+        report["host"] = "www.safecli.org"
+        report["checkedAt"] = "2000-01-01T00:00:01Z"
+        live.return_value = report
+        with patch("sys.stdout", new_callable=io.StringIO) as online:
+            main.main(
+                ["--live", report["host"], "--deployed-at", "2000-01-01T00:00:00Z"]
+            )
+        self.assertIn("MCP response — www.safecli.org", online.getvalue())
+        self.assertNotIn("Offline sample", online.getvalue())
+
+    @patch("main.live_report")
+    def test_request_mismatch_produces_no_handoff(self, live):
+        live.return_value = json.loads(main.SAMPLE.read_text(encoding="utf-8"))
+        with (
+            patch("sys.stdout", new_callable=io.StringIO) as output,
+            patch("sys.stderr", io.StringIO()),
+            self.assertRaises(SystemExit) as error,
+        ):
+            main.main(
+                ["--live", "www.safecli.org", "--deployed-at", "2000-01-01T00:00:00Z"]
+            )
+        self.assertEqual(error.exception.code, 2)
+        self.assertEqual(output.getvalue(), "")
+
+    @patch("main.live_report")
     def test_timestamp_error_identifies_the_source(self, live):
         for args, report, expected, absent in [
             ("bad-input", {}, "--deployed-at", "checkedAt"),

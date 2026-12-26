@@ -45,7 +45,10 @@ python main.py
 
 ### Read the offline result
 
+When you paste the output into a release thread, keep its first line. It distinguishes an offline exercise from an MCP response and identifies the exact hostname. An MCP response can still contain an older observation.
+
 ```text
+Offline sample — safecli.org
 Observation predates deployment. Repeat the check first.
 Observed 2026-12-26T14:29:49.597000+00:00  |  Deployed 2026-12-26T14:32:00+00:00
 Verified then — Public DNS → Website entry

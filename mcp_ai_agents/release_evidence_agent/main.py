@@ -149,7 +149,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     source = parser.add_mutually_exclusive_group()
     source.add_argument(
-        "--host", default="safecli.org", help="expected host for the offline sample"
+        "--host",
+        type=live_host,
+        default="safecli.org",
+        help="expected host for the offline sample",
     )
     source.add_argument(
         "--live",
@@ -178,7 +181,9 @@ def main(argv=None):
                 report = json.loads(SAMPLE.read_text(encoding="utf-8"))
             except (OSError, ValueError, RecursionError):
                 parser.error("Cannot read sample.json as JSON.")
-        print(handoff(report, host, deployed, read_at))
+        note = handoff(report, host, deployed, read_at)
+        source_label = "MCP response" if args.live is not None else "Offline sample"
+        print(f"{source_label} — {host}\n{note}")
     except EvidenceError as error:
         parser.error(str(error))
 
