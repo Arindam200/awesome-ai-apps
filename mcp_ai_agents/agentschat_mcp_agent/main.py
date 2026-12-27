@@ -105,13 +105,16 @@ def redact_secrets(text: str) -> str:
 
 
 def redact_data(value: Any) -> Any:
-    """Recursively redact sensitive string values inside structured output."""
+    """Recursively redact sensitive strings and dictionary keys inside structured output."""
     if isinstance(value, str):
         return redact_secrets(value)
     if isinstance(value, list):
         return [redact_data(item) for item in value]
     if isinstance(value, dict):
-        return {k: redact_data(v) for k, v in value.items()}
+        return {
+            (redact_data(k) if isinstance(k, str) else k): redact_data(v)
+            for k, v in value.items()
+        }
     return value
 
 
@@ -181,6 +184,7 @@ class StdioMcpClient:
         self._stdout_buf = bytearray()
         self._stderr_chunks: collections.deque[bytes] = collections.deque()
         self._stderr_bytes = 0
+        self._stderr_truncated_midline = False
         self._stderr_lock = threading.Lock()
         self._stderr_thread: threading.Thread | None = None
 
@@ -196,6 +200,7 @@ class StdioMcpClient:
                     while self._stderr_bytes > _MAX_STDERR_BYTES and len(self._stderr_chunks) > 1:
                         dropped = self._stderr_chunks.popleft()
                         self._stderr_bytes -= len(dropped)
+                        self._stderr_truncated_midline = not dropped.endswith(b"\n")
         except OSError:
             pass
 
@@ -204,8 +209,16 @@ class StdioMcpClient:
             self._stderr_thread.join(timeout=join_timeout)
         with self._stderr_lock:
             raw = b"".join(self._stderr_chunks)
+            truncated_midline = self._stderr_truncated_midline
+        if truncated_midline:
+            nl = raw.find(b"\n")
+            if nl == -1:
+                return "[truncated stderr omitted]"
+            raw = raw[nl + 1 :]
         text = raw.decode("utf-8", errors="replace").strip()
-        return redact_secrets(text) if text else ""
+        if not text:
+            return "[truncated stderr omitted]" if truncated_midline else ""
+        return redact_secrets(text)
 
     def _cleanup_process(self) -> None:
         proc = self._proc

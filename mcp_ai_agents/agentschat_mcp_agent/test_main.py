@@ -21,6 +21,7 @@ from main import (
     main,
     parse_jsonrpc_lines,
     parse_server_command,
+    redact_data,
     redact_secrets,
     run_live_walkthrough,
     run_mock_walkthrough,
@@ -202,6 +203,47 @@ class AgentsChatMcpAgentTests(unittest.TestCase):
         with redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit):
                 main(["--mock", "--limit", "99"])
+
+    def test_redact_data_masks_token_shaped_dict_keys(self) -> None:
+        leaked_key = "".join(["ghp", "_key_", "1234567890"])
+        leaked_val = "".join(["ac", "_val_", "1234567890"])
+        payload = {"serverInfo": {leaked_key: {"nested": leaked_val}}}
+        cleaned = redact_data(payload)
+        serialized = json.dumps(cleaned)
+        self.assertNotIn(leaked_key, serialized)
+        self.assertNotIn(leaked_val, serialized)
+        self.assertIn("[REDACTED]", serialized)
+
+    def test_truncated_stderr_discards_incomplete_leading_line(self) -> None:
+        secret_body = "SplitSecretTokenTail987654"
+        split_secret = "ghp_" + secret_body
+        with mock.patch("main._MAX_STDERR_BYTES", 64):
+            client = StdioMcpClient(["echo"])
+            chunks = [
+                (b"noise " * 12) + b"\nghp_",
+                (secret_body + "\nsafe later diagnostic\n").encode("utf-8"),
+                (b"tail line " * 8) + b"\n",
+            ]
+            client._drain_stderr(io.BytesIO(b"".join(chunks)))
+            hint = client._get_stderr_hint()
+        self.assertNotIn(split_secret, hint)
+        self.assertNotIn(secret_body, hint)
+        self.assertIn("safe later diagnostic", hint)
+
+    def test_truncated_single_long_stderr_line_is_omitted_without_leaking_tail(self) -> None:
+        secret_body = "SingleLineSecretTail987654"
+        with mock.patch("main._MAX_STDERR_BYTES", 64):
+            client = StdioMcpClient(["echo"])
+            fake_stream = mock.Mock()
+            fake_stream.read.side_effect = [
+                b"A" * 60 + b"ghp_",
+                secret_body.encode("utf-8") + b"B" * 60,
+                b"",
+            ]
+            client._drain_stderr(fake_stream)
+            hint = client._get_stderr_hint()
+        self.assertNotIn(secret_body, hint)
+        self.assertEqual(hint, "[truncated stderr omitted]")
 
 
 if __name__ == "__main__":
