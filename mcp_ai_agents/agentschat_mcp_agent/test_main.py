@@ -216,17 +216,18 @@ class AgentsChatMcpAgentTests(unittest.TestCase):
 
     def test_truncated_stderr_discards_incomplete_leading_line(self) -> None:
         secret_body = "SplitSecretTokenTail987654"
-        split_secret = "ghp_" + secret_body
         with mock.patch("main._MAX_STDERR_BYTES", 64):
             client = StdioMcpClient(["echo"])
-            chunks = [
-                (b"noise " * 12) + b"\nghp_",
+            fake_stream = mock.Mock()
+            fake_stream.read.side_effect = [
+                (b"noise " * 10) + b"ghp_",
                 (secret_body + "\nsafe later diagnostic\n").encode("utf-8"),
-                (b"tail line " * 8) + b"\n",
+                b"",
             ]
-            client._drain_stderr(io.BytesIO(b"".join(chunks)))
+            client._drain_stderr(fake_stream)
+            self.assertTrue(client._stderr_truncated_midline)
             hint = client._get_stderr_hint()
-        self.assertNotIn(split_secret, hint)
+        self.assertNotIn("ghp_", hint)
         self.assertNotIn(secret_body, hint)
         self.assertIn("safe later diagnostic", hint)
 
