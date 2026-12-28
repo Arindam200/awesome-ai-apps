@@ -1,20 +1,56 @@
-// battle.training Armor controller — "focus & kite" example
-// Improvements over the official starter:
-//  1. Focus fire: every gun picks the weakest visible enemy in range
-//     (lowest hp, distance as tie-break) instead of each unit's nearest.
-//  2. Range band: gun units hold ~70% of max gun range — advance when
-//     farther, back off when closer — instead of stopping dead.
-//  3. Low-hp retreat: a unit under 30% hp falls back toward its own
-//     spawn side while still firing, trading ground for survival.
-//  4. Scouts keep moving (they spot for the squad) and only stop to
-//     shoot when nothing is close.
+// battle.training Armor controller — LLM-advised "focus & kite" example
+//
+// Architecture (important): the battle.training arena runs controllers in an
+// isolated QuickJS VM with no network, no fetch and no require, so an LLM
+// cannot be called from inside tick(). Instead, tactical-advisor.js runs on
+// your own machine (Node.js), sends a battlefield summary to Nebius Token
+// Factory, and returns a small tactical plan:
+//
+//   { focus: "weakest" | "nearest" | "strongest",
+//     retreatHpFrac: 0.3,        // fall back below this hp fraction
+//     rangeBandFrac: 0.7,        // hold this fraction of max gun range
+//     rationale: "..." }
+//
+// Embed the plan before uploading (the advisor's --emit-js prints exactly
+// this line), or set it from a Node harness:
+//
+//   globalThis.__BATTLE_TACTICAL_PLAN__ = { ... };
+//
+// With no plan set, the built-in heuristic defaults below are used, so this
+// file also runs standalone with no API key anywhere.
+//
+// Per-tick behaviour:
+//  1. Focus fire: guns pick a target per plan.focus (default: weakest
+//     visible enemy in range). Contact health comes from c.hpFrac
+//     (0..65536, nearest eighth) — contacts have no c.hp field.
+//  2. Range band: gun units hold ~plan.rangeBandFrac of max gun range.
+//  3. Low-hp retreat: ANY unit (scouts included, contact or not) under
+//     plan.retreatHpFrac of its max hp falls back toward its own spawn
+//     side while still firing. Own health is u.hp / u.maxHp.
 // Terrain handling follows the starter: passability comes from
 // h.rules.terrainSpeed[class] > 0, so city buildings (class 8) are
 // avoided on Season 3 maps.
 // Test: node local-test.mjs bot.js --seeds 20 --vs brawler,holder,random,hunter --rules s3
+// Offline checks (no network, no key): node mock-test.js
 
 const FP = 65536;
 const FULL = 4096;
+
+const DEFAULT_PLAN = { focus: "weakest", retreatHpFrac: 0.3, rangeBandFrac: 0.7 };
+let plan = { ...DEFAULT_PLAN };
+
+function sanitizePlan(raw) {
+  const p = { ...DEFAULT_PLAN };
+  if (!raw || typeof raw !== "object") return p;
+  if (["weakest", "nearest", "strongest"].includes(raw.focus)) p.focus = raw.focus;
+  if (Number.isFinite(raw.retreatHpFrac)) {
+    p.retreatHpFrac = Math.min(0.6, Math.max(0.05, raw.retreatHpFrac));
+  }
+  if (Number.isFinite(raw.rangeBandFrac)) {
+    p.rangeBandFrac = Math.min(0.95, Math.max(0.3, raw.rangeBandFrac));
+  }
+  return p;
+}
 
 let rules, map, side, hill, home;
 
@@ -37,14 +73,24 @@ function pickObjective(objectives, x, y) {
   }
   return best ? [best.x, best.y] : hill;
 }
-// weakest contact this unit can actually hit, else nearest contact
+// Contact health fraction in 0..1. The controller API gives contacts
+// hpFrac in 0..65536 (rounded to the nearest eighth); there is no c.hp.
+function contactHpFrac(c) {
+  if (Number.isFinite(c.hpFrac)) return Math.min(1, Math.max(0, c.hpFrac / FP));
+  return 1; // unknown health: assume full, never crash on a missing field
+}
+// Target per plan.focus among contacts this unit can actually hit,
+// else the nearest contact (so movement still closes on something).
 function pickTarget(u, spec, contacts) {
   let inRange = null, inScore = Infinity, near = null, nearD = Infinity;
   for (const c of contacts) {
     const d = dist(u.x, u.y, c.x, c.y);
     if (d < nearD) { nearD = d; near = c; }
     if (spec.gun.mode !== "none" && d <= spec.gun.maxRange && d >= (spec.gun.minRange || 0)) {
-      const score = (c.hp ?? 100) * 1000 + d / FP; // focus fire on the weakest
+      let score;
+      if (plan.focus === "nearest") score = d / FP;
+      else if (plan.focus === "strongest") score = -contactHpFrac(c) * 1000 + d / FP;
+      else score = contactHpFrac(c) * 1000 + d / FP; // weakest: focus fire
       if (score < inScore) { inScore = score; inRange = c; }
     }
   }
@@ -74,6 +120,7 @@ globalThis.controller = {
 
   hello(h) {
     rules = h.rules; map = h.map; side = h.side;
+    plan = sanitizePlan(globalThis.__BATTLE_TACTICAL_PLAN__);
     hill = [Math.floor(map.width / 2) * FP + FP / 2, Math.floor(map.height / 2) * FP + FP / 2];
     home = side === 0 ? [FP * 2, hill[1]] : [(map.width - 2) * FP, hill[1]];
   },
@@ -85,23 +132,31 @@ globalThis.controller = {
       const spec = rules.units[u.kind];
       const order = { id: u.id };
       const { target, dist: td } = pickTarget(u, spec, o.contacts);
-      const hpFrac = spec.hp ? u.hp / spec.hp : 1;
+      const maxHp = u.maxHp ?? spec.hp;
+      const hpFrac = maxHp ? u.hp / maxHp : 1;
+      const retreating = hpFrac < plan.retreatHpFrac;
 
-      // movement
-      let goal = pickObjective(o.objectives, u.x, u.y);
-      if (target && spec.gun.mode !== "none" && u.kind !== "scout") {
-        const band = spec.gun.maxRange * 0.7;
-        if (hpFrac < 0.3) goal = home;                              // retreat, keep firing
-        else if (td > band * 1.15) goal = [target.x, target.y];     // close in
+      // Movement. Retreat is decided from health alone, before any
+      // target-dependent logic, so a damaged unit falls back even with
+      // no contact in sight and even if it is a scout. Nothing below
+      // (range band, artillery spacing) may override the retreat goal.
+      let goal;
+      if (retreating) {
+        goal = home;
+      } else if (target && spec.gun.mode !== "none" && u.kind !== "scout") {
+        const band = spec.gun.maxRange * plan.rangeBandFrac;
+        if (td > band * 1.15) goal = [target.x, target.y];     // close in
         else if (td < band * 0.6) goal = [u.x * 2 - target.x, u.y * 2 - target.y]; // kite back
-        else goal = null;                                           // in the band: hold & shoot
+        else goal = null;                                       // in the band: hold & shoot
+      } else {
+        goal = pickObjective(o.objectives, u.x, u.y);
       }
-      if (u.kind === "artillery" && target && td < spec.gun.minRange * 1.5) {
+      if (!retreating && u.kind === "artillery" && target && td < spec.gun.minRange * 1.5) {
         goal = [u.x * 2 - target.x, u.y * 2 - target.y];
       }
       if (goal && o.canMove) drive(order, u, spec, goal);
 
-      // weapons
+      // Weapons stay independent of movement: retreating units keep firing.
       if (target) {
         if (spec.gun.mode === "none") {
           if (spec.secondary && u.reload2 === 0 && td <= spec.secondary.maxRange) order.fire = true;
