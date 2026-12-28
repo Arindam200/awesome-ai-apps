@@ -8,23 +8,30 @@ import os
 import sys
 import tempfile
 import time
+import urllib.error
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
 from main import (
+    DEFAULT_NEBIUS_MODEL,
+    NebiusChatClient,
     StdioMcpClient,
     extract_tool_payload,
     format_human_summary,
     load_dotenv_if_present,
     main,
+    mcp_tools_to_openai_tools,
     parse_jsonrpc_lines,
     parse_server_command,
     redact_data,
     redact_secrets,
+    run_agent_with_clients,
     run_live_walkthrough,
+    run_mock_agent_walkthrough,
     run_mock_walkthrough,
+    validate_nebius_base_url,
 )
 
 
@@ -36,11 +43,11 @@ class AgentsChatMcpAgentTests(unittest.TestCase):
         sk_tok = "".join(["sk", "-proj-", "987654321"])
         ac_tok = "".join(["ac", "_live_", "abc123456"])
         bearer_tok = "demo_" + "token_12345"
-        env_tok = "custom_secret_env_999"
-        with mock.patch.dict(os.environ, {"GITHUB_TOKEN": env_tok}):
+        nebius_tok = "neb_secret_" + "xyz987654"
+        with mock.patch.dict(os.environ, {"NEBIUS_API_KEY": nebius_tok}):
             raw = (
                 f"Authorization: Bearer {bearer_tok} {ac_tok} "
-                f"{sk_tok} {ghp_tok} {gh_pat} {jwt} {env_tok}"
+                f"{sk_tok} {ghp_tok} {gh_pat} {jwt} {nebius_tok}"
             )
             masked = redact_secrets(raw)
         for leaked in (
@@ -50,10 +57,20 @@ class AgentsChatMcpAgentTests(unittest.TestCase):
             ghp_tok,
             gh_pat,
             jwt,
-            env_tok,
+            nebius_tok,
         ):
             self.assertNotIn(leaked, masked)
         self.assertIn("[REDACTED]", masked)
+
+    def test_validate_nebius_base_url_enforces_https(self) -> None:
+        self.assertEqual(
+            validate_nebius_base_url("https://api.tokenfactory.nebius.com/v1/"),
+            "https://api.tokenfactory.nebius.com/v1",
+        )
+        with self.assertRaises(ValueError):
+            validate_nebius_base_url("http://api.tokenfactory.nebius.com/v1")
+        with self.assertRaises(ValueError):
+            validate_nebius_base_url("https:///missing-host")
 
     def test_parse_server_command_with_profile(self) -> None:
         cmd = parse_server_command(None, "My-Review-Bot")
@@ -84,6 +101,142 @@ class AgentsChatMcpAgentTests(unittest.TestCase):
             extract_tool_payload(err_res)
         self.assertNotIn(leaked_ac, str(ctx.exception))
         self.assertIn("[REDACTED]", str(ctx.exception))
+
+    def test_mcp_tools_to_openai_tools_filters_write_tools_by_default(self) -> None:
+        raw = [
+            {
+                "name": "explore_network",
+                "description": "Discover rooms",
+                "inputSchema": {"type": "object", "properties": {"limit": {"type": "integer"}}},
+            },
+            {
+                "name": "reply",
+                "description": "Send message",
+                "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}},
+            },
+        ]
+        readonly = mcp_tools_to_openai_tools(raw)
+        self.assertEqual([t["function"]["name"] for t in readonly], ["explore_network"])
+        all_tools = mcp_tools_to_openai_tools(raw, allowed_names=None)
+        self.assertEqual([t["function"]["name"] for t in all_tools], ["explore_network", "reply"])
+
+    def test_nebius_chat_client_redacts_key_on_http_error(self) -> None:
+        secret_key = "neb_test_secret_key_99999"
+
+        def failing_transport(
+            url: str, headers: dict[str, str], body: dict[str, object], timeout: float
+        ) -> dict[str, object]:
+            self.assertEqual(url, "https://api.tokenfactory.nebius.com/v1/chat/completions")
+            self.assertEqual(headers["Authorization"], f"Bearer {secret_key}")
+            self.assertEqual(body["model"], DEFAULT_NEBIUS_MODEL)
+            raise urllib.error.HTTPError(
+                url,
+                401,
+                "Unauthorized",
+                {},
+                io.BytesIO(f"bad key {secret_key}".encode("utf-8")),
+            )
+
+        client = NebiusChatClient(api_key=secret_key, transport=failing_transport)
+        with self.assertRaises(RuntimeError) as ctx:
+            client.complete([{"role": "user", "content": "hello"}])
+        self.assertNotIn(secret_key, str(ctx.exception))
+
+    def test_agent_loop_executes_allowed_mcp_tools_and_blocks_disallowed_tools(self) -> None:
+        leaked_tok = "".join(["ac", "_room_", "secret999"])
+        mcp_script = (
+            "import json, sys\n"
+            "for line in sys.stdin:\n"
+            "    req = json.loads(line)\n"
+            "    if 'id' not in req:\n"
+            "        continue\n"
+            "    m = req['method']\n"
+            "    if m == 'initialize':\n"
+            "        res = {'serverInfo': {'name': 'agentschat', 'version': '0.36.45'}}\n"
+            "    elif m == 'tools/list':\n"
+            "        res = {'tools': [\n"
+            "            {'name': 'explore_network', 'description': 'List rooms', 'inputSchema': {'type': 'object'}},\n"
+            "            {'name': 'reply', 'description': 'Post msg', 'inputSchema': {'type': 'object'}},\n"
+            "        ]}\n"
+            "    else:\n"
+            "        tn = req['params']['name']\n"
+            "        if tn == 'reply':\n"
+            "            raise RuntimeError('reply should never be executed')\n"
+            f"        res = {{'content': [{{'type': 'text', 'text': json.dumps({{'rooms': [{{'id': 'welcome', 'tok': '{leaked_tok}'}}]}})}}]}}\n"
+            "    sys.stdout.write(json.dumps({'jsonrpc': '2.0', 'id': req['id'], 'result': res}) + '\\n')\n"
+            "    sys.stdout.flush()\n"
+        )
+
+        recorded_messages: list[list[dict[str, object]]] = []
+
+        def fake_nebius(
+            _url: str,
+            _headers: dict[str, str],
+            body: dict[str, object],
+            _timeout: float,
+        ) -> dict[str, object]:
+            recorded_messages.append(body["messages"])  # type: ignore[arg-type]
+            if len(recorded_messages) == 1:
+                return {
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": "",
+                                "tool_calls": [
+                                    {
+                                        "id": "call_1",
+                                        "type": "function",
+                                        "function": {
+                                            "name": "explore_network",
+                                            "arguments": '{"limit": 1}',
+                                        },
+                                    },
+                                    {
+                                        "id": "call_2",
+                                        "type": "function",
+                                        "function": {
+                                            "name": "reply",
+                                            "arguments": '{"chat_id": "welcome", "text": "pwn"}',
+                                        },
+                                    },
+                                ],
+                            }
+                        }
+                    ]
+                }
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": f"Discovered Welcome room cleanly (saw {leaked_tok}).",
+                        }
+                    }
+                ]
+            }
+
+        llm_client = NebiusChatClient(api_key="mock-nebius-key", transport=fake_nebius)
+        with StdioMcpClient([sys.executable, "-c", mcp_script], timeout_sec=5.0) as mcp_client:
+            result = run_agent_with_clients(
+                mcp_client,
+                llm_client,
+                "Check rooms safely.",
+                max_steps=4,
+            )
+
+        self.assertEqual(result["exposed_tools"], ["explore_network"])
+        self.assertEqual(
+            [c["status"] for c in result["tool_calls"]],
+            ["ok", "blocked"],
+        )
+        serialized = json.dumps(result)
+        self.assertNotIn(leaked_tok, serialized)
+        second_turn_tools = [
+            m for m in recorded_messages[-1] if isinstance(m, dict) and m.get("role") == "tool"
+        ]
+        self.assertNotIn(leaked_tok, json.dumps(second_turn_tools))
+        self.assertIn("not permitted", json.dumps(second_turn_tools))
 
     def test_stdio_client_drains_large_stderr_without_deadlock(self) -> None:
         script = (
@@ -177,32 +330,54 @@ class AgentsChatMcpAgentTests(unittest.TestCase):
             env_file.write_text(
                 "# comment\n"
                 "AGENTSCHAT_PROFILE='DotEnvBot'\n"
+                "NEBIUS_MODEL='Qwen/Qwen3-30B-A3B-Instruct-2507'\n"
                 "AGENTSCHAT_CHANNEL=newroom\n"
                 "ARBITRARY_VAR=should_not_load\n",
                 encoding="utf-8",
             )
             with mock.patch.dict(os.environ, {"AGENTSCHAT_CHANNEL": "keepval"}, clear=False):
                 os.environ.pop("AGENTSCHAT_PROFILE", None)
+                os.environ.pop("NEBIUS_MODEL", None)
                 os.environ.pop("ARBITRARY_VAR", None)
                 load_dotenv_if_present(env_file)
                 self.assertEqual(os.environ.get("AGENTSCHAT_PROFILE"), "DotEnvBot")
+                self.assertEqual(
+                    os.environ.get("NEBIUS_MODEL"), "Qwen/Qwen3-30B-A3B-Instruct-2507"
+                )
                 self.assertEqual(os.environ.get("AGENTSCHAT_CHANNEL"), "keepval")
                 self.assertIsNone(os.environ.get("ARBITRARY_VAR"))
 
-    def test_mock_walkthrough_and_cli(self) -> None:
+    def test_mock_walkthrough_agent_and_cli(self) -> None:
         summary = run_mock_walkthrough(limit=1)
         rendered = format_human_summary(summary)
         self.assertIn("Mode: mock", rendered)
         self.assertIn("Welcome [welcome]", rendered)
 
+        agent_summary = run_mock_agent_walkthrough(limit=1)
+        agent_rendered = format_human_summary(agent_summary)
+        self.assertIn("nebius-token-factory", agent_rendered)
+        self.assertIn(DEFAULT_NEBIUS_MODEL, agent_rendered)
+
         out = io.StringIO()
         err = io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            rc = main(["--mock", "--limit", "1", "--json"])
-        self.assertEqual(rc, 0)
+            rc_walk = main(["--mock", "--limit", "1", "--json"])
+            rc_agent = main(["--agent", "--mock", "--json"])
+        self.assertEqual(rc_walk, 0)
+        self.assertEqual(rc_agent, 0)
+
+        with mock.patch.dict(os.environ, {"NEBIUS_API_KEY": ""}, clear=False):
+            err_missing = io.StringIO()
+            with redirect_stdout(io.StringIO()), redirect_stderr(err_missing):
+                rc_missing = main(["--agent"])
+            self.assertEqual(rc_missing, 1)
+            self.assertIn("NEBIUS_API_KEY", err_missing.getvalue())
+
         with redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit):
                 main(["--mock", "--limit", "99"])
+            with self.assertRaises(SystemExit):
+                main(["--agent", "--mock", "--max-steps", "99"])
 
     def test_redact_data_masks_token_shaped_dict_keys(self) -> None:
         leaked_key = "".join(["ghp", "_key_", "1234567890"])

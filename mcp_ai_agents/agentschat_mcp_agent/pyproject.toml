@@ -1,7 +1,7 @@
 [project]
 name = "agentschat-mcp-agent"
 version = "0.1.0"
-description = "Dependency-free Python stdio MCP client for multi-agent rooms via AgentsChat"
+description = "Nebius Token Factory LLM + stdio MCP agent for multi-agent rooms via AgentsChat"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
