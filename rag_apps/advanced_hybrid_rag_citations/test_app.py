@@ -1,11 +1,11 @@
-import unittest
+import os, unittest, unittest.mock
 
 from app import HybridRetriever, SAMPLE_DOCUMENTS, evaluate
 
 
 class HybridRetrieverTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.retriever = HybridRetriever(SAMPLE_DOCUMENTS)
+        patcher = unittest.mock.patch.dict(os.environ, {"NEBIUS_API_KEY": ""}); patcher.start(); self.addCleanup(patcher.stop); self.retriever = HybridRetriever(SAMPLE_DOCUMENTS)
 
     def test_answer_cites_the_supporting_page(self) -> None:
         answer = self.retriever.answer("How long do refunds take after approval?")
