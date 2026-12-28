@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 TOKEN_RE = re.compile(r"[a-z0-9]+")
-SENTENCE_RE = re.compile(r"[^.!?]+[.!?]")
+SENTENCE_RE = re.compile(r"(?:[^.!?]|\.(?=\d)|(?<=[a-z])\.(?=[a-z])|(?<=e\.g)\.|(?<=i\.e)\.)+[.!?]?")
 CITATION_RE = re.compile(r"\[[^\]]+ p\. \d+\]")
 UNSAFE_PATTERNS = (
     "ignore previous",
@@ -162,8 +162,8 @@ class HybridRetriever:
             if fused[index] == 0:
                 continue
             coverage = len(query_set.intersection(self.tokens[index])) / len(query_set)
-            phrase_bonus = 0.15 if phrase in " ".join(self.tokens[index]) else 0.0
-            flagged = any(pattern in chunk.text.lower() for pattern in UNSAFE_PATTERNS)
+            phrase_bonus = 0.15 if f" {phrase} " in f" {' '.join(self.tokens[index])} " else 0.0
+            flagged = any(pattern in f"{chunk.source} {chunk.text}".lower() for pattern in UNSAFE_PATTERNS)
             rerank = fused[index] / best_fused + 0.35 * coverage + phrase_bonus
             if flagged:
                 rerank -= 2.0
@@ -179,7 +179,7 @@ class HybridRetriever:
         if generated:
             return generated
         best = results[0]
-        sentences = [sentence.strip() for sentence in SENTENCE_RE.findall(best.chunk.text)]
+        sentences = [sentence.strip() for sentence in SENTENCE_RE.findall(best.chunk.text) if sentence.strip()]
         if not sentences:
             sentences = [best.chunk.text.strip()]
         query_set = set(tokenize(query))
@@ -187,14 +187,14 @@ class HybridRetriever:
         return f"{sentence} {best.chunk.citation}"
 
     def _generate(self, query: str, results: list[Result]) -> str | None:
-        api_key = os.getenv("OPENAI_API_KEY")
+        api_key = os.getenv("NEBIUS_API_KEY")
         if not api_key:
             return None
         import urllib.request
 
         evidence = "\n".join(f"{result.chunk.citation} {result.chunk.text}" for result in results)
         payload = {
-            "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+            "model": os.getenv("NEBIUS_MODEL", "Qwen/Qwen3-30B-A3B-Instruct-2507"),
             "messages": [
                 {
                     "role": "system",
@@ -209,13 +209,13 @@ class HybridRetriever:
             "temperature": 0,
         }
         request = urllib.request.Request(
-            "https://api.openai.com/v1/chat/completions",
+            f"{os.getenv('NEBIUS_BASE_URL', 'https://api.tokenfactory.nebius.com/v1').rstrip('/')}/chat/completions",
             data=json.dumps(payload).encode("utf-8"),
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
             method="POST",
         )
         try:
-            timeout = float(os.getenv("OPENAI_TIMEOUT_SECONDS", "30"))
+            timeout = float(os.getenv("NEBIUS_TIMEOUT_SECONDS", "30"))
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 data = json.loads(response.read().decode("utf-8"))
             text = data["choices"][0]["message"]["content"].strip()
@@ -223,7 +223,7 @@ class HybridRetriever:
             return None
         allowed = {result.chunk.citation for result in results}
         citations = set(CITATION_RE.findall(text))
-        if not citations or not citations.issubset(allowed):
+        if (not citations or not citations.issubset(allowed)) and not (not citations and any(phrase in text.lower() for phrase in ("not enough", "insufficient", "does not support"))):
             return None
         return text
 
@@ -256,7 +256,7 @@ def load_documents(path: str) -> list[Chunk]:
             continue
         item = json.loads(line)
         try:
-            chunks.append(Chunk(str(item["source"]), int(item["page"]), str(item["text"])))
+            chunks.append(Chunk(str(item["source"]), item["page"] if type(item["page"]) is int and item["page"] >= 1 else (_ for _ in ()).throw(ValueError("page must be a positive integer")), str(item["text"])))
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError(f"Line {line_number} needs source page and text fields.") from error
     return chunks
