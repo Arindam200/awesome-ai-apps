@@ -25,7 +25,7 @@ UNSAFE_PATTERNS = (
 STOPWORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "how",
     "in", "is", "it", "of", "on", "or", "that", "the", "this", "to",
-    "what", "when", "where", "which", "who", "why", "with",
+    "what", "when", "where", "which", "who", "why", "with", "can", "could", "did", "do", "does", "may", "might", "must", "shall", "should", "will", "would",
 }
 
 
