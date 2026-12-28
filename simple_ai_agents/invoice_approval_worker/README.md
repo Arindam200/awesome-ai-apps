@@ -2,7 +2,7 @@
 
 How few invoices could explain a 125-cent payment? Approve a search across invoices of 50 and 75 cents, then close the chat before the calculation starts. A separate worker finds the answer. The app can look it up when you return.
 
-The invoices are synthetic. The chat uses Pydantic AI’s `TestModel` and needs no API key.
+The invoices are synthetic. Run the chat offline with Pydantic AI’s `TestModel`, or [try the same approval with Nebius Token Factory](#use-nebius-token-factory). Both use the same local worker.
 
 ![Invoice approval worker demo](assets/demo.gif)
 
@@ -15,7 +15,7 @@ The invoices are synthetic. The chat uses Pydantic AI’s `TestModel` and needs 
 ## 🛠️ Tech Stack
 
 - Python and SQLite
-- Pydantic AI with `TestModel`
+- Pydantic AI with `TestModel` or Qwen on Nebius Token Factory
 - FastAPI in process with no open port
 
 ## Workflow
@@ -36,7 +36,7 @@ The invoices are synthetic. The chat uses Pydantic AI’s `TestModel` and needs 
 
 ### Environment Variables
 
-None. `.env.example` contains only comments.
+The default chat needs no key. Only `ask --nebius` reads `NEBIUS_API_KEY`. Set it in the chat shell through your usual secret manager. The app reads the process environment. It leaves [`.env.example`](.env.example) and any `.env` file alone.
 
 ### Installation
 
@@ -77,6 +77,36 @@ Expect `pending`, `Saved a result.`, then `succeeded` with `"minimumInvoices": 2
 
 The demo uses a fixed request ID. After `unconfirmed`, the job may already be saved. Use `read` with the original path. If you see `conflict`, check the original batch and code before taking any further action.
 
+### Use Nebius Token Factory
+
+Nebius may charge for this chat. It uses [Qwen3-30B-A3B-Instruct-2507](https://nebius.com/models/Qwen/Qwen3-30B-A3B-Instruct-2507) at `https://api.tokenfactory.nebius.com/v1`. The model gets a prompt, a tool with no arguments and the job state. The app keeps the invoice amounts, queue path and matching result local.
+
+After [setting the key](https://docs.tokenfactory.nebius.com/quickstart), start with a fresh queue so the offline example stays intact. Run this from the project folder.
+
+```sh
+uv sync --no-install-project --python 3.13 --extra nebius &&
+CHAT_DIR=$(mktemp -d "$HOME/invoice-chat.XXXXXX") &&
+CHAT_DB="$CHAT_DIR/jobs.sqlite" &&
+printf '%s\n' "$CHAT_DB" &&
+.venv/bin/python -EBS -m worker init "$CHAT_DB" &&
+.venv/bin/python -B main.py ask "$CHAT_DB" approve --nebius
+```
+
+The app saves a request only if the model asks for the tool and you approve the exact batch. If the chat drops out, the save might already have happened. Check the printed path before asking again.
+
+```sh
+.venv/bin/python -B main.py read "$CHAT_DB"
+```
+
+For `pending`, run the worker and check the result. These commands work in a fresh shell without the key. Set `CHAT_DB` to the printed path first.
+
+```sh
+.venv/bin/python -EBS -m worker work "$CHAT_DB" &&
+.venv/bin/python -B main.py read "$CHAT_DB"
+```
+
+The last read should return the same two-invoice match. If the first read already shows `succeeded`, keep that result and skip the worker.
+
 ### Decline
 
 Keep the first queue. Try a second one with a different path.
@@ -101,7 +131,7 @@ Expect `declined`. No job is saved.
 .venv/bin/python -B -m unittest discover -s tests -v
 ```
 
-Eleven tests cover declines, lost replies, owner isolation, exact approval and accidental worker overlap. If a second process finishes the same job, the worker checks that both answers match and keeps the first one.
+With the optional client installed, the tests simulate Nebius responses in memory. No test needs a key. The tests cover declines, lost replies, owner isolation, exact approval and accidental worker overlap. If a second process finishes the same job, the worker checks that both answers match and keeps the first one.
 
 ## 📂 Project Structure
 
@@ -109,6 +139,7 @@ Eleven tests cover declines, lost replies, owner isolation, exact approval and a
 invoice_approval_worker/
   assets/demo.gif
   tests/test_invoice_chat.py
+  tests/test_nebius.py
   worker/
     __init__.py
     __main__.py

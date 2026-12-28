@@ -1,3 +1,10 @@
+The notice below covers the code and documentation adapted from the
+Primitive Systems Python invoice example. README.md in the copyright
+line refers to the upstream scope at
+https://github.com/primitivesystemsdev/examples/blob/a6cc7652853db3cca9ee23b3c67d7ca8f1e1293a/README.md#license
+
+Changes made for Awesome AI Apps use the MIT license in ../../LICENSE.
+
 MIT License
 
 Copyright (c) 2026 Agentic Commerce Inc. (first-party examples, starters and skills listed in README.md only)

@@ -7,6 +7,7 @@ your review screen. TestModel makes no inference calls and no port is opened.
 import argparse
 import hashlib
 import json
+import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +25,7 @@ from pydantic_ai import (
     RunContext,
     models,
 )
+from pydantic_ai.exceptions import AgentRunError, UserError
 from pydantic_ai.models.test import TestModel
 
 from worker.jobs import REVISION, encode
@@ -150,7 +152,10 @@ def resolve(
 def ask(selected: Selection, reviewed: Selection | None, model):
     """Run the chat up to the request, apply the decision, then resume the same chat."""
     proposal = agent.run_sync(
-        "Match the selected payment to its invoices.", deps=selected, model=model
+        "Match the selected payment to its invoices. Call request_invoice_match once "
+        "without arguments, then report only the state the app returns.",
+        deps=selected,
+        model=model,
     )
     if not isinstance(proposal.output, DeferredToolRequests):
         return "not_requested", proposal
@@ -165,6 +170,36 @@ def ask(selected: Selection, reviewed: Selection | None, model):
     return outcome["state"], resumed
 
 
+def ask_nebius(selected: Selection, reviewed: Selection | None) -> str:
+    """Only the explicit ask --nebius path needs the optional client or a key."""
+    key = os.environ.get("NEBIUS_API_KEY", "").strip()
+    if not key:
+        raise SystemExit("Set NEBIUS_API_KEY to use --nebius.")
+    try:
+        from openai import OpenAIError
+        from pydantic_ai.models.openai import OpenAIChatModel
+        from pydantic_ai.providers.nebius import NebiusProvider
+    except ImportError:
+        raise SystemExit(
+            "Install the optional client with uv sync --extra nebius."
+        ) from None
+
+    try:
+        model = OpenAIChatModel(
+            "Qwen/Qwen3-30B-A3B-Instruct-2507",
+            provider=NebiusProvider(
+                api_key=key, base_url="https://api.tokenfactory.nebius.com/v1"
+            ),
+        )
+        state, _ = ask(selected, reviewed, model)
+    except (OpenAIError, AgentRunError, UserError, ValueError):
+        # Never print provider errors. The app may have saved before chat resumed.
+        raise SystemExit(
+            "Nebius chat did not finish. Keep the queue and use read before any new ask."
+        ) from None
+    return state
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -173,6 +208,11 @@ def main(argv=None):
     )
     asking.add_argument("database", type=Path)
     asking.add_argument("decision", choices=("approve", "reject"))
+    asking.add_argument(
+        "--nebius",
+        action="store_true",
+        help="use Nebius Token Factory (may incur charges)",
+    )
     reading = commands.add_parser("read", help="GET the saved receipt, nothing else")
     reading.add_argument("database", type=Path)
     args = parser.parse_args(argv)
@@ -194,8 +234,11 @@ def main(argv=None):
             file=sys.stderr,
         )
         reviewed = selected if args.decision == "approve" else None
-        with models.override_allow_model_requests(False):
-            state, _ = ask(selected, reviewed, TestModel())
+        if args.nebius:
+            state = ask_nebius(selected, reviewed)
+        else:
+            with models.override_allow_model_requests(False):
+                state, _ = ask(selected, reviewed, TestModel())
         print(json.dumps({"request_invoice_match": {"state": state}}))
     if state not in ("pending", "succeeded", "declined"):
         raise SystemExit(f"State: {state}. Keep the queue and check it with read.")

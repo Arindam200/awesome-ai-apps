@@ -10,5 +10,8 @@ dependencies = [
     "pydantic==2.14.4",
 ]
 
+[project.optional-dependencies]
+nebius = ["openai==3.70.0"]
+
 [tool.uv]
 package = false
