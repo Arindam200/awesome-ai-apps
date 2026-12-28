@@ -26,7 +26,7 @@ It runs with the Python standard library and needs no key for the default extrac
 
 * Python 3.10 or newer
 * Python standard library
-* Optional OpenAI chat completions API for generated answers
+* Optional Nebius Token Factory chat completions API for generated answers, through its OpenAI compatible endpoint at https://api.tokenfactory.nebius.com/v1
 
 ## Getting Started
 
@@ -54,9 +54,9 @@ cp .env.example .env
 Then set your own key in `.env`. Never commit that file.
 
 ```text
-OPENAI_API_KEY=
-OPENAI_MODEL=gpt-4o-mini
-OPENAI_TIMEOUT_SECONDS=30
+NEBIUS_API_KEY=
+NEBIUS_BASE_URL=https://api.tokenfactory.nebius.com/v1
+NEBIUS_MODEL=Qwen/Qwen3-30B-A3B-Instruct-2507
 ```
 
 Leave the key empty to use the extractive answer. The app reads `.env` from the current working directory and never prints the key.
