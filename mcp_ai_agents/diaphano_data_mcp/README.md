@@ -93,21 +93,21 @@ python3 agent.py --mcp
 
 ### 3. Connect from Claude Desktop or Cursor
 
-Add the following entry to your MCP client configuration (updating the path to `agent.py`):
+Add the following entry to your MCP client configuration (updating **both** the virtualenv Python path and the path to `agent.py` to match your installation):
 
 ```json
 {
   "mcpServers": {
     "diaphano-data": {
-      "command": "python3",
-      "args": ["/path/to/awesome-ai-apps/mcp_ai_agents/diaphano_data_mcp/agent.py", "--mcp"],
-      "env": {
-        "DIAPHANO_API_KEY": ""
-      }
+      "command": "/path/to/awesome-ai-apps/mcp_ai_agents/diaphano_data_mcp/.venv/bin/python",
+      "args": ["/path/to/awesome-ai-apps/mcp_ai_agents/diaphano_data_mcp/agent.py", "--mcp"]
     }
   }
 }
 ```
+
+- On **Windows**, set `"command"` to `C:\path\to\awesome-ai-apps\mcp_ai_agents\diaphano_data_mcp\.venv\Scripts\python.exe`.
+- Leave `env` omitted when loading `DIAPHANO_API_KEY` from `.env` (an empty `"DIAPHANO_API_KEY": ""` override prevents `load_dotenv()` from picking up your `.env` value). If you prefer configuring the key directly in the client config instead of `.env`, add `"env": { "DIAPHANO_API_KEY": "your-real-key" }`.
 
 ## Project Structure
 
@@ -115,7 +115,7 @@ Add the following entry to your MCP client configuration (updating the path to `
 diaphano_data_mcp/
 ├── .env.example      # Optional DIAPHANO_API_KEY template
 ├── agent.py          # Runnable CLI client + FastMCP stdio server
-├── requirements.txt  # MCP server dependency (`mcp>=1.2.0`)
+├── requirements.txt  # MCP server dependency (`mcp>=1.2.0,<2`)
 └── README.md         # Setup and usage documentation
 ```
 
