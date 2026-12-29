@@ -106,7 +106,7 @@ Add the following entry to your MCP client configuration (updating **both** the 
 }
 ```
 
-- On **Windows**, set `"command"` to `C:\path\to\awesome-ai-apps\mcp_ai_agents\diaphano_data_mcp\.venv\Scripts\python.exe`.
+- On **Windows**, set `"command"` to `C:/path/to/awesome-ai-apps/mcp_ai_agents/diaphano_data_mcp/.venv/Scripts/python.exe` and use JSON-safe separators (`/` or `\\`) when updating both `"command"` and `"args"` paths.
 - Leave `env` omitted when loading `DIAPHANO_API_KEY` from `.env` (an empty `"DIAPHANO_API_KEY": ""` override prevents `load_dotenv()` from picking up your `.env` value). If you prefer configuring the key directly in the client config instead of `.env`, add `"env": { "DIAPHANO_API_KEY": "your-real-key" }`.
 
 ## Project Structure
