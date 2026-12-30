@@ -46,6 +46,8 @@ cp .env.example .env
 DIAPHANO_API_KEY=""
 ```
 
+Leaving `DIAPHANO_API_KEY` empty keeps free-tier access enabled (up to 15 rows per endpoint; no key is required). To raise the limit to 500 rows per request, replace the empty value with your actual API key.
+
 ### Installation
 
 1. **Clone the repository:**
