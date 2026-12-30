@@ -1,0 +1,22 @@
+{
+  "id": "2026-12-07T08-00-19Z_stale-prs",
+  "routine": "stale-prs",
+  "trigger": {
+    "type": "schedule",
+    "value": "0 8 * * 1"
+  },
+  "started_at": "2026-12-07T08:00:19Z",
+  "duration_s": 22.6,
+  "result": "quiet",
+  "summary": "No PRs idle for 7+ days",
+  "details": "All open PRs had activity in the last 7 days. Nothing to comment on.",
+  "outputs": [],
+  "tokens": {
+    "input": 11000,
+    "cached": 0,
+    "output": 160
+  },
+  "cost_usd": 0.0236,
+  "actions_run_url": "https://github.com/acme/web-shop/actions/runs/8870",
+  "error": null
+}

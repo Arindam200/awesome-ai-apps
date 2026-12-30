@@ -1,0 +1,22 @@
+{
+  "id": "2026-12-14T19-02-40Z_docs-drift",
+  "routine": "docs-drift",
+  "trigger": {
+    "type": "event",
+    "value": "push.main"
+  },
+  "started_at": "2026-12-14T19:02:40Z",
+  "duration_s": 180.0,
+  "result": "failed",
+  "summary": "Model request timed out after 3 tries",
+  "details": "The request to the model timed out 3 times. The run stopped without making any changes. It will run again on the next push to main.",
+  "outputs": [],
+  "tokens": {
+    "input": 0,
+    "cached": 0,
+    "output": 0
+  },
+  "cost_usd": 0.0,
+  "actions_run_url": "https://github.com/acme/web-shop/actions/runs/8975",
+  "error": "Model request timed out (3/3 attempts)"
+}

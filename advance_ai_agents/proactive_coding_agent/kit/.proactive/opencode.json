@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "nebius": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Nebius Token Factory",
+      "options": {
+        "baseURL": "https://api.tokenfactory.nebius.com/v1",
+        "apiKey": "{env:NEBIUS_API_KEY}"
+      },
+      "models": {
+        "moonshotai/Kimi-K3.1-Pro": {
+          "name": "Kimi K3.1 Pro"
+        }
+      }
+    }
+  },
+  "model": "nebius/moonshotai/Kimi-K3.1-Pro"
+}

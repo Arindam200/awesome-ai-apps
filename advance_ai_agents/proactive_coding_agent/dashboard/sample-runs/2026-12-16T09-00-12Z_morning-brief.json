@@ -1,0 +1,28 @@
+{
+  "id": "2026-12-16T09-00-12Z_morning-brief",
+  "routine": "morning-brief",
+  "trigger": {
+    "type": "schedule",
+    "value": "0 9 * * 1-5"
+  },
+  "started_at": "2026-12-16T09:00:12Z",
+  "duration_s": 41.8,
+  "result": "acted",
+  "summary": "Posted daily brief: 3 PRs merged, CI failing on main, 1 PR waiting for review",
+  "details": "Read the last 24h of activity: 3 merged PRs (#41, #42, #43), 1 failed CI run on main since commit abc123, PR #36 waiting for review for 2 days. Added a comment to the existing 'Daily brief' issue (#12) instead of opening a new one.",
+  "outputs": [
+    {
+      "kind": "issue_comment",
+      "title": "Comment on #12 Daily brief",
+      "url": "https://github.com/acme/web-shop/issues/12#issuecomment-2001"
+    }
+  ],
+  "tokens": {
+    "input": 18240,
+    "cached": 12100,
+    "output": 612
+  },
+  "cost_usd": 0.0208,
+  "actions_run_url": "https://github.com/acme/web-shop/actions/runs/9001",
+  "error": null
+}

@@ -1,0 +1,22 @@
+{
+  "id": "2026-12-10T13-47-31Z_flaky-tests",
+  "routine": "flaky-tests",
+  "trigger": {
+    "type": "event",
+    "value": "workflow_run.failed"
+  },
+  "started_at": "2026-12-10T13:47:31Z",
+  "duration_s": 88.4,
+  "result": "quiet",
+  "summary": "search.spec.ts failed on every rerun: a real failure, not flaky",
+  "details": "CI run #298 failed on search.spec.ts. Reran it 3 times: failed 3/3, so this is a real bug, not a flaky test. Did not open a flaky-test issue.",
+  "outputs": [],
+  "tokens": {
+    "input": 14200,
+    "cached": 0,
+    "output": 380
+  },
+  "cost_usd": 0.0322,
+  "actions_run_url": "https://github.com/acme/web-shop/actions/runs/8912",
+  "error": null
+}

@@ -1,0 +1,28 @@
+{
+  "id": "2026-12-11T09-00-15Z_morning-brief",
+  "routine": "morning-brief",
+  "trigger": {
+    "type": "schedule",
+    "value": "0 9 * * 1-5"
+  },
+  "started_at": "2026-12-11T09:00:15Z",
+  "duration_s": 38.2,
+  "result": "acted",
+  "summary": "Posted daily brief: 2 PRs merged, 2 new issues",
+  "details": "Read the last 24h of activity: 2 merged PRs, 2 new bug reports (#45, #46), CI green. Added a comment to the 'Daily brief' issue (#12).",
+  "outputs": [
+    {
+      "kind": "issue_comment",
+      "title": "Comment on #12 Daily brief",
+      "url": "https://github.com/acme/web-shop/issues/12#issuecomment-1950"
+    }
+  ],
+  "tokens": {
+    "input": 20100,
+    "cached": 12000,
+    "output": 540
+  },
+  "cost_usd": 0.024,
+  "actions_run_url": "https://github.com/acme/web-shop/actions/runs/8930",
+  "error": null
+}

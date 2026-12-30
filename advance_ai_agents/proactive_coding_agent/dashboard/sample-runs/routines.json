@@ -1,0 +1,60 @@
+{
+  "repo": "acme/web-shop",
+  "model": "moonshotai/Kimi-K3.1-Pro",
+  "provider": "Nebius Token Factory",
+  "prices_usd_per_1m_tokens": {
+    "input": 2.0,
+    "cached_input": 0.2,
+    "output": 10.0
+  },
+  "routines": [
+    {
+      "name": "morning-brief",
+      "title": "Morning brief",
+      "description": "Posts a summary of the last 24 hours (merged PRs, failing CI, PRs waiting for review) as a comment on the 'Daily brief' issue.",
+      "trigger": {
+        "type": "schedule",
+        "value": "0 9 * * 1-5",
+        "label": "Weekdays 09:00 UTC"
+      },
+      "next_run_at": "2026-12-17T09:00:00Z",
+      "enabled": true
+    },
+    {
+      "name": "flaky-tests",
+      "title": "Flaky tests",
+      "description": "When CI fails, reruns the failed tests. If they pass on rerun, opens or updates one issue per flaky test.",
+      "trigger": {
+        "type": "event",
+        "value": "workflow_run.failed",
+        "label": "When CI fails"
+      },
+      "next_run_at": null,
+      "enabled": true
+    },
+    {
+      "name": "docs-drift",
+      "title": "Docs drift",
+      "description": "After a push to main, checks if the README/docs still match the code and opens a PR to fix them if not.",
+      "trigger": {
+        "type": "event",
+        "value": "push.main",
+        "label": "Push to main"
+      },
+      "next_run_at": null,
+      "enabled": true
+    },
+    {
+      "name": "stale-prs",
+      "title": "Stale PRs",
+      "description": "Finds PRs untouched for 7+ days and comments the next step on each. Never closes anything.",
+      "trigger": {
+        "type": "schedule",
+        "value": "0 8 * * 1",
+        "label": "Mondays 08:00 UTC"
+      },
+      "next_run_at": "2026-12-21T08:00:00Z",
+      "enabled": true
+    }
+  ]
+}

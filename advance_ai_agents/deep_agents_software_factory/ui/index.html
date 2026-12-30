@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Software Factory · live</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F7FA; --panel: #fff; --line: #E4E8EE; --text: #111827; --muted: #6B7280; --faint: #A1A8B3; --ink: #0F172A;
+    --blue: #2563EB; --blue-soft: #EBF2FF; --violet: #7C3AED; --violet-soft: #F3EEFF;
+    --ok: #15803D; --ok-soft: #E9F7EF; --bad: #DC2626; --bad-soft: #FDEDED; --warn: #B45309; --warn-soft: #FFF6E5;
+    --mono: "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.5 Inter, "Segoe UI", sans-serif; }
+  button { font: inherit; }
+  .app { max-width: 1240px; margin: 0 auto; padding: 22px 24px 48px; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 16px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 6px 2px -4px; }
+  .hint { color: var(--muted); font-size: 13.5px; }
+  .mono { font-family: var(--mono); }
+
+  /* header */
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .logo { width: 42px; height: 42px; border-radius: 12px; background: var(--ink); display: grid; place-items: center; font-size: 21px; }
+  header h1 { font-size: 22px; letter-spacing: -.01em; }
+  header p { color: var(--muted); font-size: 13.5px; }
+  .stats { margin-left: auto; display: flex; gap: 22px; }
+  .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .stat.ok b { color: var(--ok); } .stat.warn b { color: var(--warn); }
+
+  /* controls */
+  .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; }
+  .seg { display: flex; background: var(--bg); border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; color: var(--muted); font-weight: 600; cursor: pointer; }
+  .seg button.on { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+  .lbl { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .run { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .btn { border: 1.5px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; } .btn.no { color: var(--bad); border-color: #F2B8B8; }
+  .clock { font: 600 14px var(--mono); color: var(--muted); min-width: 52px; text-align: right; }
+
+  /* banners */
+  .banner { padding: 16px 18px; }
+  .approval { border: 2px solid var(--bad); }
+  .approval h3 { color: var(--bad); font-size: 16px; }
+  .diff { font: 500 12.5px/1.55 var(--mono); background: #FAFBFC; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 0; margin: 10px 0 12px; white-space: pre-wrap; word-break: break-word; }
+  .diff div { padding: 0 12px; } .diff .a { background: var(--ok-soft); color: #14532D; } .diff .r { background: var(--bad-soft); color: #7F1D1D; } .diff .h { color: var(--violet); }
+  .acts { display: flex; gap: 8px; align-items: center; }
+  .result { border: 2px solid var(--ok); background: var(--ok-soft); display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .result.plain { border-color: var(--warn); background: var(--warn-soft); }
+  .result .big { font-size: 30px; font-weight: 700; line-height: 1; }
+  .result h3 { font-size: 17px; }
+  .crash { border: 2px solid var(--bad); background: var(--bad-soft); color: var(--bad); font: 500 13px var(--mono); white-space: pre-wrap; }
+
+  /* tickets */
+  .tickets { overflow: hidden; }
+  .trow { display: grid; grid-template-columns: 22px 92px minmax(0, 1fr) 290px; gap: 14px; align-items: center; padding: 12px 16px; border-top: 1.5px solid var(--line); cursor: pointer; }
+  .trow:first-child { border-top: 0; }
+  .trow:hover { background: #FAFBFD; }
+  .trow input { accent-color: var(--ink); width: 15px; height: 15px; }
+  .tid { font: 600 12.5px var(--mono); color: var(--muted); }
+  .ttitle { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tnote { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tnote.ok { color: var(--ok); } .tnote.bad { color: var(--warn); } .tnote.red { color: var(--bad); } .tnote.blue { color: var(--blue); } .tnote.violet { color: var(--violet); }
+  .tag { font: 600 11px Inter, sans-serif; color: var(--muted); background: var(--bg); border-radius: 6px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+  .tag.pay { color: var(--bad); background: var(--bad-soft); }
+  .track { display: flex; align-items: center; gap: 0; }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 64px; font-size: 11px; color: var(--faint); font-weight: 600; }
+  .stage i { width: 14px; height: 14px; border-radius: 7px; border: 2px solid var(--line); background: var(--panel); }
+  .stage.done i { background: var(--ok); border-color: var(--ok); } .stage.done { color: var(--ok); }
+  .stage.now i { background: var(--blue); border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-soft); animation: pulse 1.2s infinite; } .stage.now { color: var(--blue); }
+  .stage.back i { background: var(--warn); border-color: var(--warn); } .stage.back { color: var(--warn); }
+  .stage.wait i { background: var(--bad); border-color: var(--bad); box-shadow: 0 0 0 4px var(--bad-soft); } .stage.wait { color: var(--bad); }
+  .stage.stop i { background: #7F1D1D; border-color: #7F1D1D; } .stage.stop { color: #7F1D1D; }
+  .bar { flex: 1; height: 2px; background: var(--line); margin-top: -16px; min-width: 8px; }
+  .bar.done { background: var(--ok); }
+  @keyframes pulse { 50% { opacity: .45; } }
+  .story { grid-column: 2 / -1; padding: 2px 0 4px; display: flex; flex-direction: column; gap: 5px; }
+  .story div { font-size: 13px; display: flex; gap: 8px; } .story b { font: 600 11.5px var(--mono); color: var(--faint); min-width: 44px; padding-top: 2px; }
+  .story .ok { color: var(--ok); } .story .bad { color: var(--warn); } .story .red { color: var(--bad); }
+  .body { grid-column: 3 / -1; color: var(--muted); font-size: 13px; margin-top: -6px; }
+
+  /* workers */
+  .workers { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 12px; }
+  .worker { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-height: 196px; }
+  .whead { display: flex; align-items: center; gap: 10px; }
+  .av { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font: 700 12px var(--mono); flex: none; }
+  .who { font-weight: 700; font-size: 14px; } .what { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live { margin-left: auto; width: 8px; height: 8px; border-radius: 4px; background: var(--ok); animation: pulse 1.2s infinite; flex: none; }
+  .steps { display: flex; flex-direction: column; gap: 4px; }
+  .step { display: flex; gap: 8px; font-size: 12.5px; align-items: flex-start; animation: in .25s ease both; }
+  @keyframes in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  .step .ic { width: 18px; flex: none; text-align: center; }
+  .step .tx { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .step.think .tx { font-family: Inter, sans-serif; color: var(--muted); font-style: italic; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .step.pass .tx { color: var(--ok); } .step.fail .tx, .step.denied .tx { color: var(--bad); }
+  .step.back .tx { color: var(--warn); font-family: Inter, sans-serif; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .step.done .tx { color: var(--violet); font-family: Inter, sans-serif; }
+  .idle { color: var(--faint); font-size: 13px; margin: auto 0; text-align: center; }
+
+  /* gate + lessons */
+  .split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .panel { padding: 14px 16px; }
+  .panel h4 { font-size: 14px; margin-bottom: 8px; display: flex; gap: 8px; align-items: baseline; } .panel h4 span { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+  .checks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .check { border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); display: flex; gap: 7px; align-items: center; }
+  .check i { width: 16px; height: 16px; border-radius: 8px; background: var(--line); flex: none; color: #fff; font-size: 10px; font-style: normal; display: grid; place-items: center; }
+  .check.ok { color: var(--ok); border-color: #BFE5CC; } .check.ok i { background: var(--ok); }
+  .check.bad { color: var(--bad); border-color: #F2B8B8; } .check.bad i { background: var(--bad); }
+  .check.run { color: var(--violet); border-color: #D9C9FB; } .check.run i { background: var(--violet); animation: pulse 1s infinite; }
+  .verdict { margin-top: 10px; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+  .verdict.ok { background: var(--ok-soft); color: var(--ok); } .verdict.bad { background: var(--warn-soft); color: var(--warn); } .verdict.conflict { background: var(--violet-soft); color: var(--violet); }
+  .verdict ul { margin: 4px 0 0 18px; }
+  .lessons { display: flex; flex-direction: column; gap: 6px; }
+  .lesson { font-size: 13px; border-left: 3px solid #06B6D4; padding: 1px 0 1px 10px; }
+  .lesson b { font: 600 11px var(--mono); color: var(--faint); margin-right: 6px; }
+
+  @media (max-width: 900px) {
+    .trow { grid-template-columns: 22px minmax(0, 1fr); }
+    .trow .tid { display: none; } .trow .track { grid-column: 2; } .story, .body { grid-column: 2; }
+    .workers, .split, .checks { grid-template-columns: 1fr; }
+    .stats { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">🏭</div>
+    <div>
+      <h1>Software Factory</h1>
+      <p>Parallel LangChain Deep Agents · hidden-test gate · human approval · <span id="model"></span></p>
+    </div>
+    <div class="stats">
+      <div class="stat ok"><b id="s-merged">0</b><span>merged</span></div>
+      <div class="stat warn"><b id="s-caught">0</b><span>caught by gate</span></div>
+      <div class="stat"><b id="s-tokens">0</b><span>tokens</span></div>
+      <div class="stat"><b id="s-cost">$0.000</b><span>cost</span></div>
+    </div>
+  </header>
+
+  <div class="card controls">
+    <div class="seg" id="mode">
+      <button data-v="factory" class="on">Factory</button>
+      <button data-v="plain">Plain agent (no gate)</button>
+    </div>
+    <span class="lbl">Workers</span>
+    <div class="seg" id="workers"></div>
+    <span class="hint" id="hint"></span>
+    <div class="run">
+      <button class="btn" id="replay" title="Replay a recorded run (no API key needed)">▶ Replay recorded run</button>
+      <button class="btn primary" id="go">Run factory</button>
+      <span class="clock" id="clock">0:00</span>
+    </div>
+  </div>
+
+  <div id="top"></div>
+
+  <h2>Tickets</h2>
+  <div class="card tickets" id="tickets"></div>
+
+  <h2 id="workers-title">Workers</h2>
+  <div class="workers" id="lanes"></div>
+
+  <div class="split">
+    <div><h2 style="margin-bottom:12px">Gate</h2><div class="card panel" id="gate"></div></div>
+    <div><h2 style="margin-bottom:12px">Lessons (memory)</h2><div class="card panel" id="lessons"></div></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const LANE = [null, ["#2563EB", "#EBF2FF"], ["#7C3AED", "#F3EEFF"], ["#EA580C", "#FFF1E7"], ["#0891B2", "#E0F7FB"], ["#15803D", "#E9F7EF"]];
+const CHECKS = ["changes app code only", "up to date with main", "existing tests pass", "hidden checks pass"];
+const SHORT = {"changes app code only": "App code only", "up to date with main": "Up to date", "existing tests pass": "Existing tests", "hidden checks pass": "Hidden checks"};
+const STAGES = ["Queue", "Worker", "Gate", "Main"];
+
+let info = null, ui = {mode: "factory", workers: 3, selected: new Set(), open: new Set()};
+let S = null, running = false, source = null, clockTimer = null, lastT = 0, replaying = false;
+
+function fresh(mode, workers, issues) {
+  return {mode, workers, order: issues.map(i => i.id),
+          issues: Object.fromEntries(issues.map(i => [i.id, {...i, status: "queued", attempt: 0, note: "", tone: "", story: []}])),
+          lanes: Object.fromEntries([...Array(workers)].map((_, k) => [k + 1, {issue: null, feed: [], busy: false}])),
+          gate: null, approvals: {}, lessons: [], merged: 0, caught: 0, tokens: 0, cost: 0, result: null, crash: null, scoring: false};
+}
+
+async function init() {
+  info = await (await fetch("/api/info")).json();
+  $("model").textContent = info.model;
+  ui.workers = info.workers;
+  info.issues.forEach(i => ui.selected.add(i.id));
+  $("workers").innerHTML = [1, 2, 3].map(n => `<button data-v="${n}">${n}</button>`).join("");
+  $("replay").style.display = info.sample ? "" : "none";
+  S = fresh(ui.mode, ui.workers, info.issues);
+  bind(); render();
+  if (info.running) listen();
+}
+
+function bind() {
+  $("mode").onclick = e => { const v = e.target.dataset.v; if (!v || running) return; ui.mode = v; idle(); };
+  $("workers").onclick = e => { const v = +e.target.dataset.v; if (!v || running) return; ui.workers = v; idle(); };
+  $("go").onclick = () => start(ui.mode);
+  $("replay").onclick = () => start("replay");
+  $("tickets").onclick = e => {
+    const row = e.target.closest(".trow"); if (!row) return;
+    const id = row.dataset.id;
+    if (e.target.tagName === "INPUT") { if (running) { e.preventDefault(); return; } e.target.checked ? ui.selected.add(id) : ui.selected.delete(id); return; }
+    ui.open.has(id) ? ui.open.delete(id) : ui.open.add(id); render();
+  };
+  $("top").onclick = async e => {
+    const b = e.target.closest("button[data-approve]"); if (!b) return;
+    const buttons = b.parentElement.querySelectorAll("button");
+    buttons.forEach(x => x.disabled = true);
+    let r;
+    try {
+      r = await fetch("/api/approve", {method: "POST", body: JSON.stringify(
+        {issue: b.dataset.issue, approved: b.dataset.approve === "1", token: b.dataset.token})});
+    } catch {  // the request never reached the factory: let the person try again
+      buttons.forEach(x => x.disabled = false);
+      $("hint").textContent = "Couldn't reach the factory. Try again.";
+      return;
+    }
+    // Accepted: the buttons stay disabled until the approval event removes the card.
+    if (!r.ok) {  // this request is no longer waiting (or the click was for an older one)
+      buttons.forEach(x => x.disabled = false);
+      $("hint").textContent = "That approval request is no longer waiting.";
+    }
+  };
+}
+
+function idle() { if (running) return; S = fresh(ui.mode, ui.mode === "plain" ? 1 : ui.workers, info.issues); render(); }
+
+async function start(mode) {
+  if (running) return;
+  const issues = [...ui.selected];
+  if (mode !== "replay" && !issues.length) { $("hint").textContent = "Tick at least one ticket."; return; }
+  const r = await fetch("/api/run", {method: "POST", body: JSON.stringify({mode, issues, workers: ui.workers})});
+  if (!r.ok) { $("hint").textContent = (await r.json()).error; return; }
+  listen();
+}
+
+function listen() {
+  running = true; lastT = 0; ui.open.clear();
+  S = fresh(ui.mode, ui.workers, []);
+  if (source) source.close();
+  source = new EventSource("/api/stream");
+  source.onmessage = m => { handle(JSON.parse(m.data)); schedule(); };
+  source.addEventListener("end", () => { source.close(); running = false; schedule(); });
+  schedule();
+}
+
+function setClock(t) { const s = Math.max(0, Math.round(t)); $("clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+function push(lane, step) { const L = S.lanes[lane]; if (L) { L.feed.push(step); if (L.feed.length > 5) L.feed.shift(); } }
+function note(I, tx, tone = "", story = true) { if (!I) return; I.note = tx; I.tone = tone; if (story) I.story.push({t: lastT, tx, tone}); }
+
+function handle(e) {
+  lastT = e.t || lastT; setClock(lastT);
+  const I = S.issues[e.issue];
+  switch (e.type) {
+    case "run_start": S = fresh(e.mode, e.workers, e.issues); replaying = !!e.replay; S.replay = replaying; break;
+    case "pick": {
+      const L = S.lanes[e.worker]; if (!L) break;
+      Object.values(S.lanes).forEach(o => { if (o !== L && o.issue === e.issue) o.issue = null; });
+      L.issue = e.issue; L.attempt = e.attempt; L.feed = []; L.busy = true;
+      if (e.feedback) push(e.worker, {k: "back", ic: "↩", tx: e.feedback.split("\n").filter(Boolean).slice(-1)[0]});
+      if (e.issue === "BACKLOG") Object.values(S.issues).forEach(i => { i.status = "working"; note(i, "the plain agent is working on the whole backlog", "blue", false); });
+      else if (I) { I.status = "working"; I.attempt = e.attempt; note(I, `Worker ${e.worker} is on it${e.attempt > 1 ? ` (attempt ${e.attempt})` : ""}`, "blue"); }
+      break;
+    }
+    case "tool": {
+      if (["edit_file", "write_file", "run_tests"].includes(e.name)) break;
+      push(e.worker, {k: "", ic: {read_file: "📄", ls: "📁"}[e.name] || "🔎", tx: `${e.name} ${e.target}`}); break;
+    }
+    case "edit": push(e.worker, e.ok ? {k: "", ic: "✏️", tx: `edit ${e.target}`} : {k: "denied", ic: "⛔", tx: `edit refused: ${e.target}`}); break;
+    case "tests": push(e.worker, {k: e.passed ? "pass" : "fail", ic: e.passed ? "✅" : "❌", tx: `run_tests · ${e.summary.replace(/^(PASSED|FAILED): /, "")}`}); break;
+    case "think": if (e.worker) push(e.worker, {k: "think", ic: "💬", tx: e.text}); break;
+    case "submit": {
+      const L = S.lanes[e.worker]; if (L) L.busy = false;
+      push(e.worker, {k: "done", ic: "→", tx: `sent to the gate${e.files.length ? " · " + e.files.join(", ") : ""}`});
+      if (I && S.mode !== "plain") { I.status = "waiting"; note(I, "waiting for the gate", "violet", false); }
+      break;
+    }
+    case "gate_start": S.gate = {issue: e.issue, attempt: e.attempt, checks: {}, verdict: null}; if (I) { I.status = "gate"; note(I, "being checked by the gate", "violet", false); } break;
+    case "gate_check": if (S.gate && S.gate.issue === e.issue) S.gate.checks[e.check] = e; break;
+    case "gate_pass":
+      if (S.gate && S.gate.issue === e.issue) S.gate.verdict = {k: "ok", tx: e.risky.length ? `Passed. It changes ${e.risky.join(", ")}, so a person must approve it.` : "Passed. Merging into main."};
+      note(I, "passed the gate", "ok");
+      break;
+    case "sent_back":
+      if (e.reason === "conflict") {
+        if (S.gate && S.gate.issue === e.issue) S.gate.verdict = {k: "conflict", tx: "Merge conflict: another change landed first. Back to a worker, starting from the latest main."};
+        note(I, "merge conflict: redoing it on the latest main", "violet");
+      } else {
+        S.caught++;
+        if (S.gate && S.gate.issue === e.issue) S.gate.verdict = {k: "bad", tx: "Sent back with these symptoms:", list: e.feedback};
+        note(I, "sent back: " + e.feedback.join(" · "), "bad");
+      }
+      if (I) I.status = "back";
+      break;
+    case "lesson": S.lessons.unshift(e); break;
+    case "approval_needed": S.approvals[e.issue] = e; if (I) { I.status = "approval"; note(I, "waiting for your approval (payments code)", "red"); } break;
+    case "approval": delete S.approvals[e.issue]; if (I) I.status = e.approved ? "gate" : "back"; note(I, `${e.approved ? "approved" : "rejected"} by ${e.by || "a person"}`, e.approved ? "ok" : "red"); break;
+    case "merged": S.merged++; if (I) { I.status = "merged"; note(I, e.ungated ? `shipped without a gate · ${e.sha}` : `merged into main · ${e.sha}`, e.ungated ? "" : "ok"); } break;
+    case "handed_back": if (I) { I.status = "handed"; note(I, "handed back to a person: " + e.reason, "red"); } break;
+    case "usage": S.tokens = e.total_tokens; S.cost = e.cost; break;
+    case "error": note(I, "error: " + e.message, "red"); break;
+    case "scoring": S.scoring = true; Object.values(S.lanes).forEach(l => l.busy = false); break;
+    case "run_end":
+      S.result = e; S.scoring = false;
+      Object.entries(e.per_issue).forEach(([id, v]) => {
+        const X = S.issues[id]; if (!X || X.status !== "merged") return;
+        if (v.ok) note(X, X.note + " · hidden checks pass", "ok", false);
+        else note(X, "shipped as done, but broken: " + (v.problems[0] || ""), "red");
+      });
+      break;
+    case "crash": S.crash = e.message; break;
+  }
+}
+
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+
+function stages(I, plain) {
+  // index of the current stage and how it looks
+  const map = {queued: [0, "now"], working: [1, "now"], waiting: [2, "now"], gate: [2, "now"], back: [1, "back"], approval: [2, "wait"], merged: [3, "done"], handed: [2, "stop"]};
+  const [at, look] = map[I.status] || [0, ""];
+  const names = plain ? ["Queue", "Agent", "No gate", "Main"] : STAGES;
+  return names.map((n, k) => {
+    const cls = k < at ? "done" : k === at ? (running || look === "done" || look === "stop" ? look : "") : "";
+    return (k ? `<span class="bar ${k <= at && look !== "back" ? "done" : ""}"></span>` : "") + `<span class="stage ${cls}"><i></i>${n}</span>`;
+  }).join("");
+}
+
+function render() {
+  const inRun = running || S.result || S.crash;
+  $("go").disabled = $("replay").disabled = running;
+  $("go").textContent = ui.mode === "plain" ? "Run plain agent" : "Run factory";
+  [...$("mode").children].forEach(b => { b.classList.toggle("on", b.dataset.v === ui.mode); b.disabled = running; });
+  [...$("workers").children].forEach(b => { b.classList.toggle("on", +b.dataset.v === ui.workers); b.disabled = running || ui.mode === "plain"; });
+  if (running) $("hint").textContent = replaying ? "Replaying a recorded run" : "Running live";
+  else if (!$("hint").dataset.err) $("hint").textContent = ui.mode === "plain" ? "One agent, whole backlog, no checks." : "Tick tickets, then Run.";
+
+  $("s-merged").textContent = S.merged;
+  $("s-caught").textContent = S.caught;
+  $("s-tokens").textContent = S.tokens.toLocaleString();
+  $("s-cost").textContent = "$" + S.cost.toFixed(4);
+
+  // top: approvals, result, crash
+  let top = "";
+  if (S.crash) top += `<div class="card banner crash">${esc(S.crash)}</div>`;
+  for (const a of Object.values(S.approvals)) {
+    const diff = a.diff.split("\n").filter(l => !l.startsWith("diff --git") && !l.startsWith("index ")).map(l =>
+      `<div class="${/^(\+\+\+|---|@@)/.test(l) ? "h" : l.startsWith("+") ? "a" : l.startsWith("-") ? "r" : ""}">${esc(l) || " "}</div>`).join("");
+    top += `<div class="card banner approval"><h3>⚠ ${a.issue} needs your approval</h3>
+      <div class="hint">${esc(a.title)} · it passed every check, but it changes payments code, so a person decides.</div>
+      <div class="diff">${diff}</div>
+      <div class="acts">${S.replay ? `<span class="hint">Replay: waiting for the recorded decision…</span>` :
+        `<button class="btn ok" data-approve="1" data-issue="${esc(a.issue)}" data-token="${esc(a.token)}">Approve &amp; merge</button><button class="btn no" data-approve="0" data-issue="${esc(a.issue)}" data-token="${esc(a.token)}">Reject</button>`}</div></div>`;
+  }
+  if (S.result) top += resultCard(S.result);
+  else if (S.scoring) top += `<div class="card banner"><span class="hint">Scoring main with every hidden test…</span></div>`;
+  $("top").innerHTML = top;
+
+  // tickets
+  const ids = S.order.length ? S.order : info.issues.map(i => i.id);
+  $("tickets").innerHTML = ids.map(id => {
+    const I = S.issues[id] || {...info.issues.find(x => x.id === id), status: "queued", story: []};
+    const open = ui.open.has(id);
+    const line = inRun ? (I.note || "queued") : I.body;
+    const story = open && I.story.length ? `<div class="story">${I.story.map(s => `<div><b>${fmt(s.t)}</b><span class="${s.tone}">${esc(s.tx)}</span></div>`).join("")}</div>` : "";
+    const body = open && inRun ? `<div class="body">${esc(I.body)}</div>` : "";
+    return `<div class="trow" data-id="${id}">
+      <input type="checkbox" ${ui.selected.has(id) ? "checked" : ""} ${running ? "disabled" : ""}>
+      <span class="tid">${id}</span>
+      <div style="min-width:0"><div class="ttitle">${esc(I.title)}<span class="tag ${I.area === "payments" ? "pay" : ""}">${I.area}</span></div>
+        <div class="tnote ${inRun ? I.tone : ""}">${esc(line)}</div></div>
+      <div class="track">${stages(I, S.mode === "plain")}</div>${body}${story}</div>`;
+  }).join("");
+
+  // workers
+  const lanes = Object.entries(S.lanes);
+  $("lanes").style.setProperty("--n", lanes.length);
+  $("workers-title").textContent = S.mode === "plain" ? "Plain agent" : "Workers";
+  $("lanes").innerHTML = lanes.map(([n, L]) => {
+    const [c, soft] = LANE[n] || LANE[1];
+    const who = S.mode === "plain" ? "Plain agent" : `Worker ${n}`;
+    const what = L.issue === "BACKLOG" ? "the whole backlog" : L.issue ? `${L.busy ? "" : "done with "}${L.issue} · ${esc(S.issues[L.issue]?.title || "")}${L.attempt > 1 ? ` · attempt ${L.attempt}` : ""}` : (running ? "waiting for a ticket" : "idle");
+    const steps = L.feed.length ? `<div class="steps">${L.feed.map(s => `<div class="step ${s.k}"><span class="ic">${s.ic}</span><span class="tx">${esc(s.tx)}</span></div>`).join("")}</div>`
+      : `<div class="idle">${S.mode === "plain" ? "Works through every ticket alone, then ships it all." : "A Deep Agent in its own git worktree."}</div>`;
+    return `<div class="card worker"><div class="whead"><div class="av" style="background:${soft};color:${c}">W${n}</div>
+      <div style="min-width:0"><div class="who">${who}</div><div class="what">${what}</div></div>${L.busy ? `<span class="live"></span>` : ""}</div>${steps}</div>`;
+  }).join("");
+
+  // gate
+  let g;
+  if (S.mode === "plain" && inRun) g = `<h4>No gate</h4><div class="hint">The plain agent's changes go straight to main. The hidden tests only run at the end, to score it.</div>`;
+  else if (S.gate) {
+    const G = S.gate;
+    const checks = CHECKS.map((name, k) => {
+      const c = G.checks[name];
+      const cls = c ? (c.ok ? "ok" : "bad") : (!G.verdict && (k === 0 || G.checks[CHECKS[k - 1]]?.ok) ? "run" : "");
+      return `<div class="check ${cls}" title="${esc(c?.detail || "")}"><i>${c ? (c.ok ? "✓" : "✗") : ""}</i>${SHORT[name]}</div>`;
+    }).join("");
+    const v = G.verdict ? `<div class="verdict ${G.verdict.k}">${esc(G.verdict.tx)}${G.verdict.list ? "<ul>" + G.verdict.list.map(x => `<li>${esc(x)}</li>`).join("") + "</ul>" : ""}</div>` : "";
+    g = `<h4>${G.issue} <span>attempt ${G.attempt} · ${esc(S.issues[G.issue]?.title || "")}</span></h4><div class="checks">${checks}</div>${v}`;
+  } else g = `<h4>Every change stops here</h4><div class="hint">Plain code checks one change at a time: app code only → up to date with main → existing tests → hidden checks. Payments changes then wait for you.</div>`;
+  $("gate").innerHTML = g;
+
+  $("lessons").innerHTML = S.lessons.length
+    ? `<div class="lessons">${S.lessons.slice(0, 6).map(l => `<div class="lesson"><b>${l.issue}</b>${esc(l.text)}</div>`).join("")}${S.lessons.length > 6 ? `<div class="hint">+ ${S.lessons.length - 6} more in lessons.md</div>` : ""}</div>`
+    : `<div class="hint">Every rejection becomes a one-line lesson here. Workers read them before they start.</div>`;
+}
+
+function fmt(t) { const s = Math.round(t); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+
+function resultCard(r) {
+  const plain = r.mode === "plain";
+  const sub = plain
+    ? `${r.merged.length} shipped without checks · <b>${r.broken_but_merged.length} broken but shipped as done</b>`
+    : `${r.caught_by_gate} bad changes caught by the gate · ${r.handed_back.length} handed back to a person · ${r.broken_but_merged.length} broken but merged`;
+  return `<div class="card banner result ${plain ? "plain" : ""}"><div class="big">${r.fixed}/${r.total}</div>
+    <div><h3>${plain ? "Plain agent" : "Factory"}: tickets really fixed</h3><div class="hint">${sub}<br>${(r.tokens.input + r.tokens.output).toLocaleString()} tokens · $${r.cost_usd.toFixed(4)} · ${Math.round(r.seconds)}s · checked with every hidden test on the final main</div></div></div>`;
+}
+
+init();
+</script>
+</body>
+</html>

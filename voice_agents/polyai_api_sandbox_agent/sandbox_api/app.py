@@ -946,7 +946,7 @@ async def inspector_token():
         return JSONResponse(
             {
                 "error": "Calling from the browser needs LIVEKIT_URL, LIVEKIT_API_KEY and "
-                "LIVEKIT_API_SECRET in .env. You can still use `lk agent console agent.py`."
+                "LIVEKIT_API_SECRET in .env. You can still talk from the terminal: `uv run agent.py console`."
             },
             status_code=503,
         )

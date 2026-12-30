@@ -1,0 +1,28 @@
+{
+  "id": "2026-12-15T22-14-03Z_flaky-tests",
+  "routine": "flaky-tests",
+  "trigger": {
+    "type": "event",
+    "value": "workflow_run.failed"
+  },
+  "started_at": "2026-12-15T22:14:03Z",
+  "duration_s": 126.0,
+  "result": "acted",
+  "summary": "checkout.spec.ts failed once, passed on 3 reruns: reported as flaky",
+  "details": "CI run #311 failed on checkout.spec.ts. Reran the test 3 times: passed 3/3. No issue existed for this test, so opened #48 with the failing log and rerun results.",
+  "outputs": [
+    {
+      "kind": "issue",
+      "title": "#48 Flaky test: checkout.spec.ts",
+      "url": "https://github.com/acme/web-shop/issues/48"
+    }
+  ],
+  "tokens": {
+    "input": 31500,
+    "cached": 0,
+    "output": 940
+  },
+  "cost_usd": 0.0724,
+  "actions_run_url": "https://github.com/acme/web-shop/actions/runs/8994",
+  "error": null
+}

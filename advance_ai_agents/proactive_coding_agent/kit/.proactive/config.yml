@@ -1,0 +1,43 @@
+# Settings shared by every routine. A routine can override model, max_steps and timeout_minutes
+# in its own frontmatter.
+
+# OpenCode model id: <provider>/<model>. The "nebius" provider is defined in opencode.json.
+model: nebius/moonshotai/Kimi-K3.1-Pro
+provider_name: Nebius Token Factory
+
+# USD per 1M tokens, used to work out the cost of each run. Update these if you change the model.
+prices_usd_per_1m_tokens:
+  input: 2.00
+  cached_input: 0.20
+  output: 10.00
+
+label: proactive-agent        # added to every issue and PR the agent creates
+branch_prefix: proactive/     # the agent can only push branches that start with this (must end in "/")
+log_branch: proactive-log     # run records are saved here (the dashboard reads them). "" turns it off.
+
+timeout_minutes: 15           # per routine
+max_steps: 40                 # max agent steps per routine; stops runaway runs
+
+# Where routines with `run-tests` (flaky-tests) run your tests: a Docker container that only gets a
+# copy of the code under test. It can't reach the workspace, your tokens or the agent.
+# Set the image and the one-time setup for your project.
+tests:
+  image: python:3.12-slim     # e.g. node:22, golang:1.23, rust:1
+  setup: ""                   # runs once before the first test, e.g. "pip install -r requirements.txt pytest" or "npm ci"
+  timeout_seconds: 600        # per test command; on timeout the whole container is stopped
+
+# Shell commands the agent may run for each capability, on top of the built-in ones.
+# Add your project's own commands here (for example "make test*").
+# `run-tests` lists the test commands allowed inside the test container.
+commands:
+  run-tests:
+    - "pytest*"
+    - "python -m pytest*"
+    - "npm test*"
+    - "npm run test*"
+    - "npx jest*"
+    - "npx vitest*"
+    - "pnpm test*"
+    - "yarn test*"
+    - "go test*"
+    - "cargo test*"
