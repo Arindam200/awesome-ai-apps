@@ -42,9 +42,15 @@ export function pickRun(repos: Repositories, runId?: string): RunRecord {
     }
     return run;
   }
+  // Only each week's latest run: an older run of a week that was run again can't be graded on its own.
   const run = repos.runs
     .list()
-    .find((c) => c.mode !== "history" && (c.status === "paused" || c.status === "completed"));
+    .find(
+      (c) =>
+        c.mode !== "history" &&
+        (c.status === "paused" || c.status === "completed") &&
+        repos.runs.latestForWeek(c.week)?.runId === c.runId,
+    );
   if (!run) {
     throw new Error("No finished or paused run yet. Run the pipeline first.");
   }

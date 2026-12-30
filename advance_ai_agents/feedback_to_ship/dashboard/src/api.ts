@@ -129,8 +129,12 @@ function httpApi(base: string): Api {
         response = await send(path, body, next);
       }
       if (response.status === 401) {
-        token = null;
-        storeToken(null);
+        // Forget the token only if it is still the one that failed: another request may have stored
+        // a corrected one meanwhile.
+        if (token === (next ?? sentWith)) {
+          token = null;
+          storeToken(null);
+        }
         throw new ApiError(
           "This API needs a valid access token (API_TOKEN in the backend's .env). Try again to enter it.",
           "unauthorized",

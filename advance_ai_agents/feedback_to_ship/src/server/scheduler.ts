@@ -1,9 +1,9 @@
 import { runDueOmegaDurableTaskSchedules } from "@future-agi/omega-core";
 import { ConfigError } from "../config/env";
 import { SettingsRepository } from "../db/settings-repo";
-import { NoFeedbackError, RunConflictError } from "../lib/errors";
+import { NoFeedbackError, RunBusyError, RunConflictError } from "../lib/errors";
 import { log } from "../lib/logger";
-import { type RunSummary, startRun } from "../pipeline/runner";
+import { lastFullWeek, type RunSummary, startRun } from "../pipeline/runner";
 import { modeSetup, type Services } from "../pipeline/setup";
 import { BusyError, type JobRunner, runOutcome } from "./jobs";
 
@@ -134,6 +134,9 @@ export class WeeklyScheduler {
    */
   private launch(now: Date): TickResult {
     const caughtUp = previousSlot(this.slot, now).toISOString();
+    // The week comes from the slot, not from the clock, so a retry after midnight on Sunday still
+    // processes the week this slot was for.
+    const week = lastFullWeek(new Date(caughtUp));
     try {
       modeSetup("live", this.services.paths);
     } catch (error) {
@@ -148,9 +151,9 @@ export class WeeklyScheduler {
       this.jobs.start("scheduled-run", async () => {
         let summary: RunSummary;
         try {
-          summary = await this.run(this.services, { mode: "live" });
+          summary = await this.run(this.services, { mode: "live", week });
         } catch (error) {
-          this.afterFailedStart(caughtUp, error);
+          this.afterFailedStart(caughtUp, error, now);
           throw error;
         }
         this.markHandled(caughtUp);
@@ -162,7 +165,7 @@ export class WeeklyScheduler {
       }
       throw error;
     }
-    log.info("Weekly run started", { slot: caughtUp });
+    log.info("Weekly run started", { slot: caughtUp, week });
     return "started";
   }
 
@@ -172,12 +175,13 @@ export class WeeklyScheduler {
   }
 
   /** The run never started. Retry later if a source was down, otherwise this week is done. */
-  private afterFailedStart(slot: string, error: unknown): void {
+  private afterFailedStart(slot: string, error: unknown, startedAt: Date): void {
     const message = error instanceof Error ? error.message : String(error);
     // A quiet week, a week that already has a run, or a setting to fix: retrying wouldn't change it.
+    // Another week's run being busy (RunBusyError) passes, so that one is retried.
     const final =
       (error instanceof NoFeedbackError && !error.sourceFailed) ||
-      error instanceof RunConflictError ||
+      (error instanceof RunConflictError && !(error instanceof RunBusyError)) ||
       error instanceof ConfigError;
     const previous = this.pendingRetry();
     const attempts = (previous?.slot === slot ? previous.attempts : 0) + 1;
@@ -186,7 +190,8 @@ export class WeeklyScheduler {
       this.markHandled(slot);
       return;
     }
-    const at = new Date(Date.now() + Math.min(FIRST_RETRY_MS * 2 ** (attempts - 1), MAX_RETRY_MS));
+    // Counted from the tick that launched the attempt, so the schedule runs on its own clock.
+    const at = new Date(startedAt.getTime() + Math.min(FIRST_RETRY_MS * 2 ** (attempts - 1), MAX_RETRY_MS));
     this.settings.set(RETRY_KEY, JSON.stringify({ slot, attempts, at: at.toISOString() }));
     log.warn("Weekly run could not start; it will try again", {
       slot,

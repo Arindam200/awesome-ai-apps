@@ -28,32 +28,48 @@ export interface ParsedEmails {
 }
 
 export function parseEmailCsv(csv: string): ParsedEmails {
-  const records: { record: Record<string, string>; info: { lines: number } }[] = parse(csv, {
+  const records: { record: Record<string, string>; raw: string; info: { bytes: number } }[] = parse(csv, {
     columns: true,
     skip_empty_lines: true,
     bom: true,
     info: true,
+    raw: true,
   });
+  const lineAt = physicalLines(Buffer.from(csv));
   const rows: EmailRow[] = [];
   const rejected: ParsedEmails["rejected"] = [];
-  for (const { record, info } of records) {
+  for (const { record, raw, info } of records) {
     const parsed = EmailRowSchema.safeParse(record);
     if (parsed.success) {
       rows.push(parsed.data);
     } else {
-      rejected.push({
-        line: startLine(record, info.lines),
-        reason: parsed.error.issues[0]?.message ?? "invalid row",
-      });
+      // info.bytes is where the record ends; its raw text says where it began.
+      const line = lineAt(info.bytes - Buffer.byteLength(raw));
+      rejected.push({ line, reason: parsed.error.issues[0]?.message ?? "invalid row" });
     }
   }
   return { rows, rejected };
 }
 
-/** The parser reports the line a record ends on; a quoted multi-line field moves its start back. */
-function startLine(record: Record<string, string>, endLine: number): number {
-  const breaks = Object.values(record).reduce((sum, value) => sum + (value.match(/\n/g)?.length ?? 0), 0);
-  return endLine - breaks;
+/**
+ * The 1-based line a byte offset falls on, counting only LF (so CRLF counts once) and skipping the
+ * blank lines in front of a record. Offsets must be asked for in increasing order.
+ */
+function physicalLines(buf: Buffer): (offset: number) => number {
+  let scanned = 0;
+  let line = 1;
+  return (offset) => {
+    let start = offset;
+    while (buf[start] === 0x0a || buf[start] === 0x0d) {
+      start++;
+    }
+    for (; scanned < start; scanned++) {
+      if (buf[scanned] === 0x0a) {
+        line++;
+      }
+    }
+    return line;
+  };
 }
 
 export function mapEmailRow(row: EmailRow): RawFeedback {

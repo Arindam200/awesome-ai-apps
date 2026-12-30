@@ -17,10 +17,10 @@ import { shiftWeek, WeekIdSchema, weekOf } from "../domain/week";
 import { collectWeek } from "../ingest/collect";
 import { CustomerDirectory } from "../ingest/customers";
 import { loadHistoryWeek } from "../ingest/history";
-import { NoFeedbackError, RunConflictError } from "../lib/errors";
+import { NoFeedbackError, RunBusyError, RunConflictError } from "../lib/errors";
 import { log } from "../lib/logger";
 import type { PipelineContext } from "./context";
-import { assertDataset, datasetFor, modeSetup, type Services, sampleWeek } from "./setup";
+import { assertDataset, checkDataset, datasetFor, modeSetup, type Services, sampleWeek } from "./setup";
 import { pipelineTools, type WeeklyInput, weeklyWorkflow } from "./workflow";
 
 /** Items triaged at once; Token Factory handles this comfortably and it keeps the demo quick. */
@@ -78,7 +78,8 @@ export async function checkCanStart(services: Services, options: StartOptions): 
     throw new RunConflictError(`${week} holds a history week (the spike baseline). Pick another week.`);
   }
   assertNoActiveRun(services);
-  assertDataset(services.db, services.repos.runs.list(), datasetFor(options.mode));
+  // Only checked here; the dataset is recorded once feedback is actually stored (see startRun).
+  checkDataset(services.db, services.repos.runs.list(), datasetFor(options.mode));
   return week;
 }
 
@@ -93,7 +94,7 @@ function assertNoActiveRun(services: Services, except?: string, now = new Date()
       continue;
     }
     if (now.getTime() - services.repos.runs.lastActivity(run.runId).getTime() < STALE_RUN_MS) {
-      throw new RunConflictError(
+      throw new RunBusyError(
         `Run ${run.runId} for ${run.week} is still running. Try again when it finishes.`,
       );
     }
@@ -119,7 +120,7 @@ export function checkCanResume(services: Services, runId: string, now = new Date
   }
   assertNoActiveRun(services, runId, now);
   // A live run publishes to GITHUB_REPO: refuse if that now points at another repository.
-  assertDataset(services.db, services.repos.runs.list(), datasetFor(run.mode));
+  checkDataset(services.db, services.repos.runs.list(), datasetFor(run.mode));
 }
 
 /** Ingests one week and runs the full workflow on it. */
@@ -135,6 +136,10 @@ export async function startRun(services: Services, options: StartOptions): Promi
     sources = [{ name: "history", fetched: items.length, accepted: items.length, rejected: 0, error: null }];
   } else {
     const collected = await collectWeek(setup.connectors, week, directory);
+    if (collected.items.length > 0) {
+      // Recorded before the first feedback is stored, so stored feedback always has its dataset.
+      assertDataset(services.db, services.repos.runs.list(), datasetFor(options.mode));
+    }
     services.repos.feedback.insertNew(collected.items);
     sources = collected.sources;
   }
@@ -193,6 +198,8 @@ export async function decideDraft(
   if (run.status !== "paused" || !draft.approvalId) {
     throw new RunConflictError(`Run ${run.runId} is ${run.status}, not waiting for this draft`);
   }
+  // Checked before the decision is stored: a refused resume must leave the draft pending.
+  checkCanResume(services, run.runId);
   services.repos.tickets.decide(draftId, decision);
   return resumeRun(services, run.runId);
 }

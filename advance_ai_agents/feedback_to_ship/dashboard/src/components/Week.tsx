@@ -52,8 +52,10 @@ export function Week() {
     query.delete("run");
     query.delete("draft");
     window.history.replaceState(null, "", query.size > 0 ? `?${query}` : window.location.pathname);
-    // Whoever looks at the newest week moves along when the next one comes in.
-    setWeek(value === fallback ? null : value);
+    // Whoever looks at the newest week moves along when the next one comes in. "No week picked" is
+    // only used when every page reads it the same way (the radar's default and the newest run agree);
+    // after a backfill of an older week they differ, so the pick stays explicit.
+    setWeek(value === fallback && value === newest?.week ? null : value);
   };
   return (
     <>

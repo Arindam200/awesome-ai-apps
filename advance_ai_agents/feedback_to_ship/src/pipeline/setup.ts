@@ -119,22 +119,28 @@ function inferDataset(runs: readonly RunRecord[]): string | null {
 /**
  * One database holds one dataset. Themes, spike baselines and drafts are shared by every run in it, so
  * demo feedback (or another repository's) must never reach a live run or be published to GITHUB_REPO.
- * The first demo or live run records the dataset; a run for another one is refused with the fix.
+ * A run for another dataset is refused with the fix. Read-only: preflight checks use this.
  */
-export function assertDataset(db: Database, runs: readonly RunRecord[], dataset: string | null): void {
+export function checkDataset(db: Database, runs: readonly RunRecord[], dataset: string | null): void {
   if (dataset === null) {
     return;
   }
-  const settings = new SettingsRepository(db);
-  const stored = settings.get(DATASET_KEY) ?? inferDataset(runs);
+  const stored = new SettingsRepository(db).get(DATASET_KEY) ?? inferDataset(runs);
   if (stored === null || stored === dataset) {
-    settings.set(DATASET_KEY, dataset);
     return;
   }
   throw new ConfigError(
     `This database holds ${describeDataset(stored)}, so ${describeDataset(dataset)} can't be mixed into it. ` +
       `Point FEEDBACK_DB_PATH in .env at another file (for example "data/${dataset === "demo" ? "demo" : "live"}.db") and restart, or switch back.`,
   );
+}
+
+/** Checks the dataset and records it; called just before a run first stores feedback. */
+export function assertDataset(db: Database, runs: readonly RunRecord[], dataset: string | null): void {
+  checkDataset(db, runs, dataset);
+  if (dataset !== null) {
+    new SettingsRepository(db).set(DATASET_KEY, dataset);
+  }
 }
 
 /** Long-lived services shared by every run in this process. */

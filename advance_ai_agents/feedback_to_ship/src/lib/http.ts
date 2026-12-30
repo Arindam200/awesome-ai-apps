@@ -59,10 +59,13 @@ export function retryDelayMs(headers: Headers, attempt: number): number {
   return Math.min(500 * 2 ** attempt, MAX_BACKOFF_MS);
 }
 
-/** Strips the query string so tokens passed as parameters can never reach logs. */
-function safeUrl(url: string): string {
+/**
+ * Strips the query string so tokens passed as parameters can never reach logs, and hides the token
+ * that a Discord webhook URL carries in its path (/api/webhooks/<id>/<token>).
+ */
+export function safeUrl(url: string): string {
   const parsed = new URL(url);
-  return `${parsed.origin}${parsed.pathname}`;
+  return `${parsed.origin}${parsed.pathname.replace(/(\/webhooks\/\d+\/)[^/]+/, "$1[redacted]")}`;
 }
 
 export async function requestJson<T>(url: string, options: RequestOptions = {}): Promise<JsonResponse<T>> {
@@ -95,13 +98,19 @@ export async function requestJson<T>(url: string, options: RequestOptions = {}):
     }
 
     if (response.ok) {
-      const data = (
-        response.status === 204
-          ? null
-          : options.parse === "text"
-            ? await response.text()
-            : await response.json()
-      ) as T;
+      let text = "";
+      try {
+        text = response.status === 204 ? "" : await response.text();
+      } catch (error) {
+        // The connection dropped while the body was arriving: retried like any network failure
+        // (never for a POST, which is sent with maxRetries: 0). Malformed JSON below isn't retried.
+        if (attempt >= maxRetries) {
+          throw error;
+        }
+        await sleep(retryDelayMs(new Headers(), attempt));
+        continue;
+      }
+      const data = (response.status === 204 ? null : options.parse === "text" ? text : JSON.parse(text)) as T;
       return { data, headers: response.headers };
     }
     if (isRetryable(response.status) && attempt < maxRetries) {

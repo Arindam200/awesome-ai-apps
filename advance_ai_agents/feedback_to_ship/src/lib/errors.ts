@@ -5,7 +5,7 @@ export class NotFoundError extends Error {
 
 /** The action clashes with the current state (a run already active, a draft already decided). HTTP 409. */
 export class RunConflictError extends Error {
-  override readonly name = "RunConflictError";
+  override readonly name: string = "RunConflictError";
 }
 
 /**
@@ -24,4 +24,12 @@ export class NoFeedbackError extends Error {
         : `No feedback found for ${week}`,
     );
   }
+}
+
+/**
+ * Another week's run is working right now. Unlike other conflicts this one passes: the scheduler
+ * retries it, while a conflict with the target week itself means that week is already handled.
+ */
+export class RunBusyError extends RunConflictError {
+  override readonly name = "RunBusyError";
 }

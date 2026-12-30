@@ -49,27 +49,32 @@ export function useStore(): Store {
 export const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : "Something went wrong.";
 
-/** The refresh resolves to whether it loaded, so callers can try again after a failure. */
+/**
+ * The refresh resolves to whether its answer is now on screen, so callers can try again otherwise.
+ * "not_found" counts as an answer: it means there is nothing yet (e.g. no processed week after a
+ * failed first run), which the pages show as such.
+ */
 function useResource<T>(load: () => Promise<T>): [Resource<T>, () => Promise<boolean>] {
   const [resource, setResource] = useState<Resource<T>>({ data: null, error: null });
   const latest = useRef(0);
   const refresh = useCallback(async () => {
     const request = ++latest.current;
     let next: (old: Resource<T>) => Resource<T>;
-    let ok = true;
+    let settled = true;
     try {
       const data = await load();
       next = () => ({ data, error: null });
     } catch (error) {
-      ok = false;
       const failure = error instanceof ApiError ? error : new ApiError(errorMessage(error), "unknown");
+      settled = failure.code === "not_found";
       next = (old) => ({ data: old.data, error: failure });
     }
-    // A slow, older answer must not replace a newer one.
-    if (request === latest.current) {
-      setResource(next);
+    // A slow, older answer must not replace a newer one, and then it doesn't count as loaded either.
+    if (request !== latest.current) {
+      return false;
     }
-    return ok;
+    setResource(next);
+    return settled;
   }, [load]);
   return [resource, refresh];
 }
