@@ -42,14 +42,17 @@ export function scoreOf(output: unknown): number | null {
   return null;
 }
 
+/** The Future AGI check, or why it has no result this time (shown by `npm run eval`). */
+export type FutureAgiOutcome = { readonly check: EvalCheck } | { readonly skipped: string };
+
 export async function ticketGroundedness(
   repos: Repositories,
   week: string,
   keys: FutureAgiKeys,
-): Promise<EvalCheck | null> {
+): Promise<FutureAgiOutcome> {
   const drafts = repos.tickets.list().filter((draft) => draft.week === week);
   if (drafts.length === 0) {
-    return null;
+    return { skipped: "this run drafted no tickets to grade" };
   }
   const rows = drafts.map((draft) => {
     const stats = themeWeekStats(repos, draft.themeId, week);
@@ -82,10 +85,10 @@ export async function ticketGroundedness(
         status: result.status,
         reason: result.reasonCode,
       });
-      return null;
+      return { skipped: "Future AGI returned no readable scores (see the log)" };
     }
     const score = Math.round((scores.reduce((sum, s) => sum + s, 0) / scores.length) * 1000) / 1000;
-    return {
+    const check: EvalCheck = {
       id: "ticket-groundedness",
       label: "Ticket text faithful to feedback",
       score,
@@ -93,11 +96,11 @@ export async function ticketGroundedness(
       details: `Future AGI ${FUTURE_AGI_TEMPLATE} (${FUTURE_AGI_MODEL}) over ${scores.length} of ${drafts.length} drafts`,
       method: "future-agi",
     };
+    return { check };
   } catch (error) {
     // A Future AGI outage must not hide the code-graded results, so this check is skipped instead.
-    log.error("Future AGI evaluation failed; skipping it", {
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return null;
+    const message = error instanceof Error ? error.message : String(error);
+    log.error("Future AGI evaluation failed; skipping it", { error: message });
+    return { skipped: `the Future AGI request failed: ${message}` };
   }
 }

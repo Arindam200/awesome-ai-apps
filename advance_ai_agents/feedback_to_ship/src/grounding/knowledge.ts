@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { z } from "zod";
 import { GitHubIssueSchema, githubHeaders, nextPageUrl, repoApiUrl } from "../ingest/github";
 import { HttpError, requestJson } from "../lib/http";
-import { log } from "../lib/logger";
 import { TOOL_LABEL } from "../tickets/render";
 
 /** Something that may already cover a theme: an open issue or a section of the docs. */
@@ -15,6 +14,8 @@ export interface KnowledgeEntry {
   readonly text: string;
   /** What the judge reads: the whole issue, or the whole doc file the section belongs to. */
   readonly context: string;
+  /** Set on an open ticket this tool filed: the draft it came from (read from its hidden marker). */
+  readonly draftId?: string;
 }
 
 export interface KnowledgeSource {
@@ -24,7 +25,8 @@ export interface KnowledgeSource {
 
 const MAX_ENTRY_CHARS = 2_000;
 const MAX_CONTEXT_CHARS = 6_000;
-const MAX_PAGES = 10;
+/** Open issues read for grounding: up to 3,000. */
+const MAX_PAGES = 30;
 
 /** Splits a Markdown doc into one entry per `## ` section (the intro counts as its own section). */
 export function chunkMarkdown(
@@ -79,6 +81,29 @@ function isTrackedIssue(issue: z.infer<typeof GitHubIssueSchema>, feedbackLabel:
   return issue.pull_request === undefined && !labels.includes(feedbackLabel) && !labels.includes(TOOL_LABEL);
 }
 
+const DRAFT_MARKER = /<!-- feedback-to-ship:draft:(drf_[\w-]+) -->/;
+
+/**
+ * Open issues for grounding: the team's own, plus tickets this tool filed (tagged with their draft, so
+ * grounding can tell a ticket from an earlier week, which tracks the theme, from this week's own).
+ */
+function knowledgeIssues(issues: readonly z.infer<typeof GitHubIssueSchema>[], feedbackLabel: string) {
+  const entries: KnowledgeEntry[] = [];
+  for (const issue of issues) {
+    if (isTrackedIssue(issue, feedbackLabel)) {
+      entries.push(issueEntry(issue));
+      continue;
+    }
+    const draftId = labelNames(issue).includes(TOOL_LABEL)
+      ? DRAFT_MARKER.exec(issue.body ?? "")?.[1]
+      : undefined;
+    if (issue.pull_request === undefined && draftId) {
+      entries.push({ ...issueEntry(issue), draftId });
+    }
+  }
+  return entries;
+}
+
 /** Reads saved open issues and a local docs folder (offline demo). */
 export function createOfflineKnowledge(options: {
   issuesFile: string;
@@ -90,7 +115,7 @@ export function createOfflineKnowledge(options: {
     name: "offline sample",
     async load() {
       const issues = z.array(GitHubIssueSchema).parse(JSON.parse(await readFile(options.issuesFile, "utf8")));
-      const entries = issues.filter((i) => isTrackedIssue(i, options.feedbackLabel)).map(issueEntry);
+      const entries = knowledgeIssues(issues, options.feedbackLabel);
       const files = (await readdir(options.docsDir)).filter((name) => name.endsWith(".md")).sort();
       for (const file of files) {
         const markdown = await readFile(join(options.docsDir, file), "utf8");
@@ -133,15 +158,14 @@ export function createGitHubKnowledge(options: {
       for (let page = 0; url && page < MAX_PAGES; page++) {
         const response = await get(url);
         const issues = z.array(GitHubIssueSchema).parse(response.data);
-        entries.push(...issues.filter((i) => isTrackedIssue(i, options.feedbackLabel)).map(issueEntry));
+        entries.push(...knowledgeIssues(issues, options.feedbackLabel));
         url = nextPageUrl(response.headers.get("link"));
       }
       if (url) {
-        // Grounding still runs, but say plainly that later issues were not checked.
-        log.warn("Open issues truncated for grounding; later issues were not checked", {
-          repo: options.repo,
-          pages: MAX_PAGES,
-        });
+        // A theme checked against only some issues could be drafted again; stop instead (resumable).
+        throw new Error(
+          `${options.repo} has more than ${MAX_PAGES * 100} open issues; grounding can't check them all, so no tickets are drafted`,
+        );
       }
 
       const docsUrl = `${repoApiUrl(options.repo)}/contents/${options.docsPath.split("/").map(encodeURIComponent).join("/")}`;
@@ -157,20 +181,20 @@ export function createGitHubKnowledge(options: {
         for (const file of files.filter(
           (f) => f.type === "file" && f.name.endsWith(".md") && f.download_url,
         )) {
-          const raw = await (options.fetchImpl ?? fetch)(file.download_url as string, {
+          // Retried like every GitHub call; a file that still fails stops the step, because a missing
+          // doc could turn "answered in the docs" into a new ticket.
+          const { data: markdown } = await requestJson<string>(file.download_url as string, {
             headers: { authorization: headers.authorization ?? "" },
-            signal: AbortSignal.timeout(15_000),
+            parse: "text",
+            fetchImpl: options.fetchImpl,
           });
-          if (raw.ok) {
-            const markdown = await raw.text();
-            entries.push(
-              ...chunkMarkdown(
-                file.name,
-                markdown,
-                (anchor) => `${file.html_url}${anchor ? `#${anchor}` : ""}`,
-              ),
-            );
-          }
+          entries.push(
+            ...chunkMarkdown(
+              file.name,
+              markdown,
+              (anchor) => `${file.html_url}${anchor ? `#${anchor}` : ""}`,
+            ),
+          );
         }
       }
       return entries;

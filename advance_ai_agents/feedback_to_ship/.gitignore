@@ -6,3 +6,5 @@ data/*.db-*
 .omega/
 out/*
 !out/.gitkeep
+# The repo root ignores every lib/ folder (a Python packaging rule); this one is source code.
+!src/lib/

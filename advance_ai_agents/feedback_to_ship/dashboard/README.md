@@ -20,7 +20,7 @@ With the sample data, approving and rejecting only changes your browser tab, and
 
 ## Connect it to the pipeline
 
-1. In `advance_ai_agents/feedback_to_ship`, start the API with `npm run serve`.
+1. Set up the backend first: in `advance_ai_agents/feedback_to_ship`, run `npm install` and add your `NEBIUS_API_KEY` to `.env`. The [main README](../README.md#demo-run-nebius-key) has the steps. Then start the API with `npm run serve`.
 2. In `dashboard`, copy `.env.example` to `.env.local` and uncomment this line:
 
    ```bash

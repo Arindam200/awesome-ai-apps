@@ -15,7 +15,7 @@ import { checkCanResume, checkCanStart, decideDraft, resumeRun, startRun } from 
 import { modeSetup, type Services } from "../pipeline/setup";
 import type { ServerConfig } from "./config";
 import { InvalidRequestError, toApiError } from "./errors";
-import { JobRunner } from "./jobs";
+import { JobRunner, runOutcome } from "./jobs";
 
 const RunRequest = z
   .object({
@@ -142,8 +142,7 @@ export function createApi(services: Services, config: ServerConfig, jobs = new J
     modeSetup(options.mode, services.paths);
     const week = await checkCanStart(services, options);
     jobs.start("run", async () => {
-      const summary = await startRun(services, options).finally(refreshOut);
-      return { runId: summary.run.runId };
+      return runOutcome(await startRun(services, options).finally(refreshOut));
     });
     return c.json({ accepted: true, week, poll: "/api/jobs/current" }, 202);
   });
@@ -152,8 +151,7 @@ export function createApi(services: Services, config: ServerConfig, jobs = new J
     const body = ResumeRequest.parse(await jsonBody(c.req.raw));
     checkCanResume(services, body.runId);
     jobs.start("resume", async () => {
-      const summary = await resumeRun(services, body.runId).finally(refreshOut);
-      return { runId: summary.run.runId };
+      return runOutcome(await resumeRun(services, body.runId).finally(refreshOut));
     });
     return c.json({ accepted: true, runId: body.runId, poll: "/api/jobs/current" }, 202);
   });

@@ -10,16 +10,17 @@ import {
   workflowApprovalQueue,
   workflowRunRecord,
 } from "@future-agi/omega-core";
+import { inTransaction } from "../db/connection";
 import type { RunMode, RunRecord } from "../db/run-repo";
 import type { TicketDraftRecord } from "../db/ticket-repo";
 import { shiftWeek, WeekIdSchema, weekOf } from "../domain/week";
 import { collectWeek } from "../ingest/collect";
 import { CustomerDirectory } from "../ingest/customers";
 import { loadHistoryWeek } from "../ingest/history";
-import { RunConflictError } from "../lib/errors";
+import { NoFeedbackError, RunConflictError } from "../lib/errors";
 import { log } from "../lib/logger";
 import type { PipelineContext } from "./context";
-import { modeSetup, type Services, sampleWeek } from "./setup";
+import { assertDataset, datasetFor, modeSetup, type Services, sampleWeek } from "./setup";
 import { pipelineTools, type WeeklyInput, weeklyWorkflow } from "./workflow";
 
 /** Items triaged at once; Token Factory handles this comfortably and it keeps the demo quick. */
@@ -72,7 +73,31 @@ export async function checkCanStart(services: Services, options: StartOptions): 
         : `Resume it with: npm run cli -- resume ${active.runId}`;
     throw new RunConflictError(`Run ${active.runId} for ${week} is ${active.status}. ${next}`);
   }
+  // History weeks are the spike baseline; reading demo or live feedback into one would mix the two.
+  if (active?.mode === "history" && options.mode !== "history") {
+    throw new RunConflictError(`${week} holds a history week (the spike baseline). Pick another week.`);
+  }
+  assertNoActiveRun(services);
+  assertDataset(services.db, services.repos.runs.list(), datasetFor(options.mode));
   return week;
+}
+
+/**
+ * Themes are shared across weeks: a run for one week can update a theme another week's run is also
+ * updating. So only one run works at a time, in any process (the API serializes its own jobs; this also
+ * covers the CLI). A "running" run with no recent activity has crashed and doesn't count.
+ */
+function assertNoActiveRun(services: Services, except?: string, now = new Date()): void {
+  for (const run of services.repos.runs.list()) {
+    if (run.runId === except || run.status !== "running") {
+      continue;
+    }
+    if (now.getTime() - services.repos.runs.lastActivity(run.runId).getTime() < STALE_RUN_MS) {
+      throw new RunConflictError(
+        `Run ${run.runId} for ${run.week} is still running. Try again when it finishes.`,
+      );
+    }
+  }
 }
 
 /** Refuses to resume a run that doesn't exist, already completed, or has no saved progress. */
@@ -92,6 +117,9 @@ export function checkCanResume(services: Services, runId: string, now = new Date
   if (!services.repos.runs.loadProgress(runId)) {
     throw new RunConflictError(`Run ${runId} has no saved progress to resume from`);
   }
+  assertNoActiveRun(services, runId, now);
+  // A live run publishes to GITHUB_REPO: refuse if that now points at another repository.
+  assertDataset(services.db, services.repos.runs.list(), datasetFor(run.mode));
 }
 
 /** Ingests one week and runs the full workflow on it. */
@@ -113,21 +141,26 @@ export async function startRun(services: Services, options: StartOptions): Promi
 
   const items = services.repos.feedback.listByWeek(week).map((item) => ({ id: item.id }));
   if (items.length === 0) {
-    throw new Error(`No feedback found for ${week}`);
+    throw new NoFeedbackError(
+      week,
+      sources.some((source) => source.error !== null),
+    );
   }
   const runId = `run_${week}_${randomUUID().slice(0, 8)}`;
-  services.repos.runs.create({
-    runId,
-    week,
-    mode: options.mode,
-    createDrafts: options.mode !== "history",
-    itemsTotal: items.length,
-    sources,
+  const input: WeeklyInput = { runId, week, items };
+  // Together, so an interruption leaves either a resumable run or no run at all.
+  inTransaction(services.db, () => {
+    services.repos.runs.create({
+      runId,
+      week,
+      mode: options.mode,
+      createDrafts: options.mode !== "history",
+      itemsTotal: items.length,
+      sources,
+    });
+    services.repos.runs.saveProgress(runId, input, null);
   });
   log.info("Run started", { runId, week, mode: options.mode, items: items.length });
-
-  const input: WeeklyInput = { runId, week, items };
-  services.repos.runs.saveProgress(runId, input, null);
   return execute(services, runId, input, { crashAfter: options.crashAfter });
 }
 

@@ -230,11 +230,13 @@ export function layoutRadar(themes: readonly RadarTheme[], width: number): Radar
     );
   }
 
+  // The channel of each dot doesn't depend on the turn, so it is worked out once.
+  const channelsByNode = nodes.map((node) => channelsOf(node.theme, node.offsets.length));
   const turned = (turn: number): Cluster[] =>
-    nodes.map((node) => {
+    nodes.map((node, nodeIndex) => {
       const angle = node.angle + turn;
       const { x, y } = polar(angle, node.distance);
-      const channels = channelsOf(node.theme, node.offsets.length);
+      const channels = channelsByNode[nodeIndex] ?? [];
       return {
         theme: node.theme,
         x,

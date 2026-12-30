@@ -112,7 +112,9 @@ export function buildRadarFile(repos: Repositories, week?: string, now = new Dat
   if (!target) {
     return null;
   }
-  const weeks = repos.feedback.listWeeks();
+  // The week list and each theme's history use processed weeks too: feedback from a run that failed
+  // part-way is stored, but its themes are incomplete. The requested week is shown either way.
+  const weeks = [...new Set([...processed, target])].sort(compareWeeks);
   const themes = repos.themes
     .listWeek(target)
     .map((w) => toTheme(repos, w.themeId, target, weeks))

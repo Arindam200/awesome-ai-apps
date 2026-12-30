@@ -31,56 +31,81 @@ export interface WeeklyInput {
 /** Omega needs plain JSON back from tools. */
 const json = (value: unknown): JsonValue => JSON.parse(JSON.stringify(value)) as JsonValue;
 
-/** The pipeline steps as Omega tools, bound to one run's context. No model ever chooses these tools: the graph calls them. */
+/** How often a working step says it's alive; well under the runner's STALE_RUN_MS (5 minutes). */
+const HEARTBEAT_MS = 60_000;
+
+/**
+ * The pipeline steps as Omega tools, bound to one run's context. No model ever chooses these tools: the
+ * graph calls them.
+ *
+ * Every step is safe to repeat (stored triage is reused, themes skip assigned items, stats and grounding
+ * are overwritten, drafts are created once, publishing finds an existing ticket first), so each is marked
+ * idempotent: a run killed in the middle of a step re-runs that step on resume instead of being refused.
+ */
 export function pipelineTools(ctx: PipelineContext): ToolDefinition[] {
-  // Every step records a heartbeat, so another process can tell this run is alive and won't resume it.
-  const beat = <T>(work: () => T): T => {
+  // A heartbeat for the whole step, however long one model call takes, so another process can tell
+  // this run is alive and won't resume it at the same time.
+  const beat = async <T>(work: () => T | Promise<T>): Promise<JsonValue> => {
     ctx.repos.runs.heartbeat(ctx.runId);
-    return work();
+    const timer = setInterval(() => ctx.repos.runs.heartbeat(ctx.runId), HEARTBEAT_MS);
+    timer.unref();
+    try {
+      return json(await work());
+    } finally {
+      clearInterval(timer);
+    }
   };
+  const annotations = { idempotent: true } as const;
   const noInput = { type: "object", properties: {}, additionalProperties: false } as const;
   return [
     tool({
       name: "triage_item",
       description: "Classify one feedback item and verify its quote.",
       inputSchema: { itemId: "string" },
-      execute: async ({ itemId }: { itemId: string }) => json(await beat(() => triageItem(ctx, itemId))),
+      annotations,
+      execute: ({ itemId }: { itemId: string }) => beat(() => triageItem(ctx, itemId)),
     }),
     tool({
       name: "assign_themes",
       description: "Group this week's triaged items into themes.",
       inputSchema: noInput,
-      execute: async () => json(await beat(() => assignThemes(ctx))),
+      annotations,
+      execute: () => beat(() => assignThemes(ctx)),
     }),
     tool({
       name: "compute_trends",
       description: "Compare each theme with earlier weeks.",
       inputSchema: noInput,
-      execute: () => json(beat(() => computeTrends(ctx))),
+      annotations,
+      execute: () => beat(() => computeTrends(ctx)),
     }),
     tool({
       name: "ground_themes",
       description: "Check themes against open issues and docs.",
       inputSchema: noInput,
-      execute: async () => json(await beat(() => groundThemes(ctx))),
+      annotations,
+      execute: () => beat(() => groundThemes(ctx)),
     }),
     tool({
       name: "draft_tickets",
       description: "Draft tickets for P0 themes and new spikes.",
       inputSchema: noInput,
-      execute: async () => json(await beat(() => createDrafts(ctx))),
+      annotations,
+      execute: () => beat(() => createDrafts(ctx)),
     }),
     tool({
       name: "publish_ticket",
       description: "Publish an approved ticket draft.",
       inputSchema: { draftId: "string" },
-      execute: async ({ draftId }: { draftId: string }) => json(await beat(() => publishDraft(ctx, draftId))),
+      annotations,
+      execute: ({ draftId }: { draftId: string }) => beat(() => publishDraft(ctx, draftId)),
     }),
     tool({
       name: "reject_ticket",
       description: "Record a rejected ticket draft.",
       inputSchema: { draftId: "string" },
-      execute: ({ draftId }: { draftId: string }) => json(beat(() => rejectDraft(ctx, draftId))),
+      annotations,
+      execute: ({ draftId }: { draftId: string }) => beat(() => rejectDraft(ctx, draftId)),
     }),
   ];
 }

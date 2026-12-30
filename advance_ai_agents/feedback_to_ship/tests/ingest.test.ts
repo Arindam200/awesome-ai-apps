@@ -228,7 +228,7 @@ describe("email CSV", () => {
     assert.equal(rows[0]?.body, "Line one\nline two");
     assert.deepEqual(
       rejected.map((r) => r.line),
-      [3, 4],
+      [4, 5], // physical lines: the first row's quoted field spans lines 2 and 3
     );
     const firstRow = rows[0];
     assert.ok(firstRow);

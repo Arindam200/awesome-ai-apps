@@ -189,7 +189,8 @@ const drafts: Draft[] = labels.themes.flatMap((label, index) => {
   if (!label.ticket || !theme?.draftId) {
     return [];
   }
-  const reason = label.ticket.includes("p0") && !theme.isSpike ? "p0" : "spike";
+  // Same precedence as the pipeline's ticketReason: a P0 theme is a P0 ticket, spiking or not.
+  const reason = theme.urgency === "p0" ? "p0" : "spike";
   const ticket = renderTicket({ theme, week: liveWeek, reason, quotes: theme.quotes });
   return [
     {

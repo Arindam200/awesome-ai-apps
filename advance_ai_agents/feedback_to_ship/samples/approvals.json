@@ -7,10 +7,10 @@
       "runId": "run_2026-W51_01",
       "themeId": "thm_6ba9f12fea",
       "week": "2026-W51",
-      "reason": "spike",
+      "reason": "p0",
       "status": "PENDING",
-      "title": "Login times out on Safari",
-      "bodyMarkdown": "Flagged as a **spike**: far more people reported this than in earlier weeks.\n\n| Week | Reporters | Reports | Impact score | Trend | Plans | Channels |\n| --- | --- | --- | --- | --- | --- | --- |\n| 2026-W51 | 18 | 18 | 28 | 13.5x the 1.33/week baseline | 5 pro, 7 free, 6 unknown | github 9, discord 3, email 6 |\n\n### What users say\n\n> Login on Safari just spins and then times out.\n\n<sub>[discord](https://discord.com/channels/100000000000000001/100000000000000002/1582352534507356220) · pro plan · 2026-12-15</sub>\n\n> I can't sign in using Safari anymore, the button spins forever and nothing happens.\n\n<sub>[github](https://example.com/tickbento/issues/70) · pro plan · 2026-12-15</sub>\n\n> After entering 2FA code in Safari it just hangs and logs me out again.\n\n<sub>[github](https://example.com/tickbento/issues/86) · pro plan · 2026-12-17</sub>\n\n---\n<sub>Drafted by Feedback-to-Ship and approved by a person. Every quote was checked word for word against the original feedback.</sub>",
+      "title": "[P0] Login times out on Safari",
+      "bodyMarkdown": "Flagged as **P0**: at least one report describes data loss, a security problem or a full outage.\n\n| Week | Reporters | Reports | Impact score | Trend | Plans | Channels |\n| --- | --- | --- | --- | --- | --- | --- |\n| 2026-W51 | 18 | 18 | 28 | 13.5x the 1.33/week baseline | 5 pro, 7 free, 6 unknown | github 9, discord 3, email 6 |\n\n### What users say\n\n> Login on Safari just spins and then times out.\n\n<sub>[discord](https://discord.com/channels/100000000000000001/100000000000000002/1582352534507356220) · pro plan · 2026-12-15</sub>\n\n> I can't sign in using Safari anymore, the button spins forever and nothing happens.\n\n<sub>[github](https://example.com/tickbento/issues/70) · pro plan · 2026-12-15</sub>\n\n> After entering 2FA code in Safari it just hangs and logs me out again.\n\n<sub>[github](https://example.com/tickbento/issues/86) · pro plan · 2026-12-17</sub>\n\n---\n<sub>Drafted by Feedback-to-Ship and approved by a person. Every quote was checked word for word against the original feedback.</sub>",
       "labels": ["feedback-to-ship", "bug", "p0"],
       "quotes": [
         {

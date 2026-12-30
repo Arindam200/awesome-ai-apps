@@ -326,7 +326,7 @@ function Card({ cluster }: { cluster: Cluster }) {
       aria-hidden="true"
     >
       <strong>{theme.title}</strong>
-      <span className={theme.isSpike ? "hot" : undefined}>{peopleLine(theme)}</span>
+      <span className={theme.isSpike ? styles.hot : undefined}>{peopleLine(theme)}</span>
       {quote && <q>{quote.text}</q>}
     </div>
   );

@@ -18,4 +18,8 @@ export class SettingsRepository {
       )
       .run(key, value);
   }
+
+  delete(key: string): void {
+    this.db.prepare("DELETE FROM settings WHERE key = ?").run(key);
+  }
 }

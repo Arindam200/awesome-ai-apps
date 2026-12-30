@@ -1,10 +1,11 @@
 import { runDueOmegaDurableTaskSchedules } from "@future-agi/omega-core";
 import { ConfigError } from "../config/env";
 import { SettingsRepository } from "../db/settings-repo";
+import { NoFeedbackError, RunConflictError } from "../lib/errors";
 import { log } from "../lib/logger";
-import { startRun } from "../pipeline/runner";
+import { type RunSummary, startRun } from "../pipeline/runner";
 import { modeSetup, type Services } from "../pipeline/setup";
-import { BusyError, type JobRunner } from "./jobs";
+import { BusyError, type JobRunner, runOutcome } from "./jobs";
 
 /**
  * Starts the weekly live run on its own, using Omega's durable task schedule. The slot (weekday and
@@ -17,6 +18,11 @@ const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 const DAY_MS = 86_400_000;
 const LAST_RUN_KEY = "schedule.weekly.lastRunAt";
 const SLOT_KEY = "schedule.weekly.slot";
+/** A weekly run that couldn't start because a source failed: which slot, how often, and when next. */
+const RETRY_KEY = "schedule.weekly.retry";
+const MAX_ATTEMPTS = 8;
+const FIRST_RETRY_MS = 15 * 60_000;
+const MAX_RETRY_MS = 6 * 60 * 60_000;
 
 export interface WeeklySlot {
   /** 0 = Sunday ... 6 = Saturday (UTC). */
@@ -96,6 +102,11 @@ export class WeeklyScheduler {
     if (this.settings.get(SLOT_KEY) !== slotKey || !this.settings.get(LAST_RUN_KEY)) {
       this.settings.set(SLOT_KEY, slotKey);
       this.settings.set(LAST_RUN_KEY, previousSlot(this.slot, now).toISOString());
+      this.settings.delete(RETRY_KEY);
+    }
+    const retry = this.pendingRetry();
+    if (retry && now < new Date(retry.at)) {
+      return "not-due";
     }
     const lastRunAt = this.settings.get(LAST_RUN_KEY) ?? previousSlot(this.slot, now).toISOString();
 
@@ -116,9 +127,10 @@ export class WeeklyScheduler {
   }
 
   /**
-   * Starts the run for the last full week. The schedule then jumps to the slot's latest occurrence, so
-   * after a multi-week outage it runs once and catches up, instead of starting the same week again on
-   * every tick. Missed weeks can still be processed by hand with `run --live --week <week>`.
+   * Starts the run for the last full week. The slot counts as handled only once the week has a run
+   * (resumable if it fails later) or nothing could change the outcome; a source that was down gets
+   * bounded retries. The schedule then jumps to the slot's latest occurrence, so after a multi-week
+   * outage it runs once and catches up. Missed weeks can still be run by hand with `run --live --week`.
    */
   private launch(now: Date): TickResult {
     const caughtUp = previousSlot(this.slot, now).toISOString();
@@ -129,13 +141,20 @@ export class WeeklyScheduler {
       log.warn("Weekly run skipped: live mode is not configured", {
         error: error instanceof Error ? error.message : String(error),
       });
-      this.settings.set(LAST_RUN_KEY, caughtUp);
+      this.markHandled(caughtUp);
       return "skipped";
     }
     try {
       this.jobs.start("scheduled-run", async () => {
-        const summary = await this.run(this.services, { mode: "live" });
-        return { runId: summary.run.runId };
+        let summary: RunSummary;
+        try {
+          summary = await this.run(this.services, { mode: "live" });
+        } catch (error) {
+          this.afterFailedStart(caughtUp, error);
+          throw error;
+        }
+        this.markHandled(caughtUp);
+        return runOutcome(summary);
       });
     } catch (error) {
       if (error instanceof BusyError) {
@@ -143,8 +162,49 @@ export class WeeklyScheduler {
       }
       throw error;
     }
-    this.settings.set(LAST_RUN_KEY, caughtUp);
     log.info("Weekly run started", { slot: caughtUp });
     return "started";
+  }
+
+  private markHandled(slot: string): void {
+    this.settings.set(LAST_RUN_KEY, slot);
+    this.settings.delete(RETRY_KEY);
+  }
+
+  /** The run never started. Retry later if a source was down, otherwise this week is done. */
+  private afterFailedStart(slot: string, error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error);
+    // A quiet week, a week that already has a run, or a setting to fix: retrying wouldn't change it.
+    const final =
+      (error instanceof NoFeedbackError && !error.sourceFailed) ||
+      error instanceof RunConflictError ||
+      error instanceof ConfigError;
+    const previous = this.pendingRetry();
+    const attempts = (previous?.slot === slot ? previous.attempts : 0) + 1;
+    if (final || attempts >= MAX_ATTEMPTS) {
+      log.warn("Weekly run not started; this week is skipped", { slot, attempts, error: message });
+      this.markHandled(slot);
+      return;
+    }
+    const at = new Date(Date.now() + Math.min(FIRST_RETRY_MS * 2 ** (attempts - 1), MAX_RETRY_MS));
+    this.settings.set(RETRY_KEY, JSON.stringify({ slot, attempts, at: at.toISOString() }));
+    log.warn("Weekly run could not start; it will try again", {
+      slot,
+      attempts,
+      retryAt: at,
+      error: message,
+    });
+  }
+
+  private pendingRetry(): { slot: string; attempts: number; at: string } | null {
+    const stored = this.settings.get(RETRY_KEY);
+    if (!stored) {
+      return null;
+    }
+    try {
+      return JSON.parse(stored) as { slot: string; attempts: number; at: string };
+    } catch {
+      return null;
+    }
   }
 }

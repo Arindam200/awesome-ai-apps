@@ -41,9 +41,7 @@ async function main(): Promise<void> {
       print(`  n/a        ${label.padEnd(44)} nothing to judge in this run`);
     }
     if (futureAgiSkipped) {
-      print(
-        "\n  Future AGI check skipped: set FI_API_KEY and FI_SECRET_KEY to grade ticket text with turing_flash.",
-      );
+      print(`\n  Future AGI check skipped: ${futureAgiSkipped}.`);
     }
     print("\nWrote out/evals.json");
     if (values.strict && passed < file.checks.length) {

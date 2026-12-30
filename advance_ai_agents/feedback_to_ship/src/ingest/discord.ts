@@ -5,7 +5,9 @@ import type { FeedbackConnector, RawFeedback } from "./types";
 
 /**
  * Reads one Discord channel through the REST API (no gateway connection, no bot process). The bot
- * only needs View Channel and Read Message History on that channel.
+ * needs View Channel and Read Message History on that channel, and the Message Content intent turned on
+ * in the Developer Portal (Bot → Privileged Gateway Intents; Discord asks bots in 100+ servers to apply
+ * for it). Without that intent Discord sends every message with empty text.
  */
 
 const API_ROOT = "https://discord.com/api/v10";
@@ -94,6 +96,7 @@ export function createDiscordConnector(options: DiscordConnectorOptions): Feedba
       // Messages come newest first. Start right at the end of the week (a snowflake for that instant),
       // so newer traffic never uses up the page budget, then page back until we pass its start.
       const items: RawFeedback[] = [];
+      let blank = 0;
       let before = snowflakeAt(end);
       let complete = false;
       for (let page = 0; page < MAX_PAGES; page++) {
@@ -102,8 +105,17 @@ export function createDiscordConnector(options: DiscordConnectorOptions): Feedba
         const messages = z.array(DiscordMessageSchema).parse((await get<unknown>(url)).data);
         for (const message of messages) {
           const created = new Date(message.timestamp);
-          if (created >= start && created < end && isUserFeedback(message)) {
+          if (created < start || created >= end) {
+            continue;
+          }
+          if (isUserFeedback(message)) {
             items.push(mapDiscordMessage(message, location));
+          } else if (
+            USER_MESSAGE_TYPES.has(message.type) &&
+            !(message.author.bot && !message.webhook_id) &&
+            message.content.trim() === ""
+          ) {
+            blank++;
           }
         }
         const oldest = messages.at(-1);
@@ -116,6 +128,13 @@ export function createDiscordConnector(options: DiscordConnectorOptions): Feedba
       if (!complete) {
         throw new Error(
           `Discord feedback for ${week} is incomplete: stopped after ${MAX_PAGES} pages of messages`,
+        );
+      }
+      // Messages arrived but none had text: the bot can't read message content, so say so instead of
+      // reporting a quiet week. (A few image-only messages among real ones are normal.)
+      if (items.length === 0 && blank > 0) {
+        throw new Error(
+          `Discord returned ${blank} message(s) for ${week} with no text. Turn on the Message Content intent for the bot (Developer Portal → Bot → Privileged Gateway Intents) and run again.`,
         );
       }
       return items.reverse();

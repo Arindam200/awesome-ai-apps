@@ -112,10 +112,13 @@ export class ThemeRepository {
       );
   }
 
-  updateCentroid(themeId: string, centroid: readonly number[], memberCount: number): void {
+  /** New members joined from `week`; an older week (e.g. history loaded later) moves "first seen" back. */
+  updateCentroid(themeId: string, centroid: readonly number[], memberCount: number, week: string): void {
     this.db
-      .prepare("UPDATE themes SET centroid = ?, member_count = ? WHERE theme_id = ?")
-      .run(encodeVector(centroid), memberCount, themeId);
+      .prepare(
+        "UPDATE themes SET centroid = ?, member_count = ?, first_seen_week = MIN(first_seen_week, ?) WHERE theme_id = ?",
+      )
+      .run(encodeVector(centroid), memberCount, week, themeId);
   }
 
   rename(themeId: string, title: string): void {

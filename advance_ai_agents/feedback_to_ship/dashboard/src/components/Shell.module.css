@@ -181,8 +181,15 @@
   display: none;
 }
 
+/* Hidden from sight only: screen readers still need the page name, not just its status. */
 :global([data-rail="on"]) .side .label {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 :global([data-rail="on"]) .side .tools {

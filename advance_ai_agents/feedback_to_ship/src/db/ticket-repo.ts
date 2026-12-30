@@ -134,6 +134,14 @@ export class TicketRepository {
     return row ? fromRow(row) : null;
   }
 
+  /** Every draft ever made for a theme, oldest week first. */
+  listByTheme(themeId: string): TicketDraftRecord[] {
+    const rows = this.db
+      .prepare("SELECT * FROM ticket_drafts WHERE theme_id = ? ORDER BY week, created_at")
+      .all(themeId) as unknown as DraftRow[];
+    return rows.map(fromRow);
+  }
+
   listByRun(runId: string): TicketDraftRecord[] {
     const rows = this.db
       .prepare("SELECT * FROM ticket_drafts WHERE run_id = ? ORDER BY created_at, draft_id")

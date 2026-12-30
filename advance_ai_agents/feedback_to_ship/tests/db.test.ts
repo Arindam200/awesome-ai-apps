@@ -44,14 +44,18 @@ describe("database", () => {
 
   it("rolls back a failed transaction", () => {
     const db = openDatabase(":memory:");
-    const repo = new FeedbackRepository(db);
-    assert.throws(() =>
-      inTransaction(db, () => {
-        repo.insertNew([item("gh-9")]);
-        throw new Error("boom");
-      }),
+    db.exec("CREATE TABLE scratch (x INTEGER)");
+    const count = () => (db.prepare("SELECT COUNT(*) AS n FROM scratch").get() as { n: number }).n;
+    assert.throws(
+      () =>
+        inTransaction(db, () => {
+          db.prepare("INSERT INTO scratch (x) VALUES (1)").run();
+          assert.equal(count(), 1, "the write happened inside the transaction");
+          throw new Error("boom");
+        }),
+      /boom/,
     );
-    assert.equal(repo.getById("gh-9"), null);
+    assert.equal(count(), 0);
     db.close();
   });
 });

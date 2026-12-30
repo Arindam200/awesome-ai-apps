@@ -42,7 +42,9 @@ function Queue({ all }: { all: readonly Draft[] }) {
 
   // Biggest impact first. Tickets from a week that isn't loaded keep their order, after the others.
   const impact = (draft: Draft) =>
-    radar.data?.themes.find((theme) => theme.themeId === draft.themeId)?.weightedImpact ?? 0;
+    (radar.data?.week === draft.week
+      ? radar.data.themes.find((theme) => theme.themeId === draft.themeId)?.weightedImpact
+      : undefined) ?? 0;
   const pending = drafts.filter((draft) => draft.status === "PENDING").sort((a, b) => impact(b) - impact(a));
   const decided = drafts.filter((draft) => draft.status !== "PENDING");
   const find = (id: string | null) => drafts.find((draft) => draft.draftId === id);

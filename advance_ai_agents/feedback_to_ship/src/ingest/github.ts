@@ -37,13 +37,15 @@ const DESCRIPTION_HEADING = /^###[ \t]*What happened\?[ \t]*\n+/i;
  * description, without the form's headings. Bodies written without the form are returned unchanged.
  */
 export function parseIssueForm(body: string): { email: string | null; description: string } {
-  const match = ACCOUNT_EMAIL_SECTION.exec(body);
+  // Issues created through the API or on Windows can use CRLF; the headings must still be found.
+  const text = body.replace(/\r\n?/g, "\n");
+  const match = ACCOUNT_EMAIL_SECTION.exec(text);
   if (!match) {
     return { email: null, description: body };
   }
   const value = (match[1] ?? "").trim();
   const email = value && value.toLowerCase() !== NO_RESPONSE && value.includes("@") ? value : null;
-  const description = body
+  const description = text
     .replace(match[0], "")
     .trim()
     .replace(DESCRIPTION_HEADING, "")

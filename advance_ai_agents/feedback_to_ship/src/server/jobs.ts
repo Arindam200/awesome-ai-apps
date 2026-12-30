@@ -1,4 +1,5 @@
 import { log } from "../lib/logger";
+import type { RunSummary } from "../pipeline/runner";
 
 /** What the pipeline is doing right now, for the dashboard's progress indicator. */
 export interface JobStatus {
@@ -15,6 +16,20 @@ export interface JobStatus {
 
 export class BusyError extends Error {
   override readonly name = "BusyError";
+}
+
+/**
+ * The job result for a run: a run that ended "failed" makes the job fail too, so the dashboard shows
+ * why. A paused run (waiting for approval) is a success.
+ */
+export function runOutcome(summary: RunSummary): { runId: string } {
+  const { run } = summary;
+  if (run.status === "failed") {
+    throw new Error(
+      `Run ${run.runId} failed: ${run.error ?? "unknown error"}. It can be resumed from the Runs page.`,
+    );
+  }
+  return { runId: run.runId };
 }
 
 /**

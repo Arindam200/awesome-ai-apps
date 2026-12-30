@@ -31,7 +31,16 @@ export interface RunView {
  */
 export function pickRun(repos: Repositories, runId?: string): RunRecord {
   if (runId) {
-    return repos.runs.require(runId);
+    const run = repos.runs.require(runId);
+    // Results are stored per week: after a newer run of the same week, the older run's own inputs
+    // can't be told apart any more, so grading it would mix in the newer run's feedback.
+    const latest = repos.runs.latestForWeek(run.week);
+    if (latest && latest.runId !== run.runId) {
+      throw new Error(
+        `${run.runId} was replaced by a newer run for ${run.week} (${latest.runId}); evaluate that one.`,
+      );
+    }
+    return run;
   }
   const run = repos.runs
     .list()

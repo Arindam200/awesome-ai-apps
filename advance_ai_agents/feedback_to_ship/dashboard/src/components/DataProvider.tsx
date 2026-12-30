@@ -27,7 +27,8 @@ interface Store {
   readonly job: string | null;
   /** Why the last background job failed. */
   readonly jobError: string | null;
-  reload(): Promise<void>;
+  /** Resolves to true when everything loaded. */
+  reload(): Promise<boolean>;
   /** These throw an ApiError whose message can be shown as is. */
   decide(draftId: string, decision: Decision): Promise<void>;
   startRun(live: boolean): Promise<void>;
@@ -48,16 +49,19 @@ export function useStore(): Store {
 export const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : "Something went wrong.";
 
-function useResource<T>(load: () => Promise<T>): [Resource<T>, () => Promise<void>] {
+/** The refresh resolves to whether it loaded, so callers can try again after a failure. */
+function useResource<T>(load: () => Promise<T>): [Resource<T>, () => Promise<boolean>] {
   const [resource, setResource] = useState<Resource<T>>({ data: null, error: null });
   const latest = useRef(0);
   const refresh = useCallback(async () => {
     const request = ++latest.current;
     let next: (old: Resource<T>) => Resource<T>;
+    let ok = true;
     try {
       const data = await load();
       next = () => ({ data, error: null });
     } catch (error) {
+      ok = false;
       const failure = error instanceof ApiError ? error : new ApiError(errorMessage(error), "unknown");
       next = (old) => ({ data: old.data, error: failure });
     }
@@ -65,6 +69,7 @@ function useResource<T>(load: () => Promise<T>): [Resource<T>, () => Promise<voi
     if (request === latest.current) {
       setResource(next);
     }
+    return ok;
   }, [load]);
   return [resource, refresh];
 }
@@ -77,11 +82,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [evals, refreshEvals] = useResource(api.evals);
   const [job, setJob] = useState<string | null>(null);
   const [jobError, setJobError] = useState<string | null>(null);
-  // Counts the jobs this tab started, so a status check sent before one of them can't cancel it.
-  const jobStarts = useRef(0);
 
+  /** Reloads everything; true only when every part loaded. */
   const reload = useCallback(async () => {
-    await Promise.all([refreshRuns(), refreshRadar(), refreshApprovals(), refreshEvals()]);
+    const results = await Promise.all([refreshRuns(), refreshRadar(), refreshApprovals(), refreshEvals()]);
+    return results.every(Boolean);
   }, [refreshRuns, refreshRadar, refreshApprovals, refreshEvals]);
 
   // First load, and again whenever another week is picked.
@@ -99,18 +104,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (!isLive) {
       return;
     }
+    // This only starts following a job. Ending it is the poller's work, so the final error and the
+    // finished results are never skipped.
     const check = async () => {
-      const started = jobStarts.current;
-      let status: Awaited<ReturnType<typeof api.job>>;
-      try {
-        status = await api.job();
-      } catch {
-        // No answer says nothing about the job: keep what is shown until the next check.
-        return;
-      }
-      // A job started while this check was on its way is newer than its answer.
-      if (started === jobStarts.current) {
-        setJob(status.current?.kind ?? null);
+      const status = await api.job().catch(() => null);
+      const kind = status?.current?.kind;
+      if (kind) {
+        setJob(kind);
       }
     };
     const onVisible = () => {
@@ -132,6 +132,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
     let failures = 0;
+    const retry = () => {
+      timer = setTimeout(poll, Math.min(POLL_MS * 2 ** failures, 30_000));
+    };
     const poll = async () => {
       try {
         const status = await api.job();
@@ -160,10 +163,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (failures >= 3) {
           setJobError(errorMessage(error));
         }
-        timer = setTimeout(poll, Math.min(POLL_MS * 2 ** failures, 30_000));
+        retry();
         return;
       }
-      await reload();
+      // The job is over. Keep following it until its results have loaded, so none are missed.
+      const loaded = await reload();
+      if (stopped) {
+        return;
+      }
+      if (!loaded) {
+        failures++;
+        retry();
+        return;
+      }
       setJob(null);
     };
     timer = setTimeout(poll, 600);
@@ -187,13 +199,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const startRun = useCallback(async (live: boolean) => {
     setJobError(null);
     await api.startRun(live);
-    jobStarts.current++;
     setJob("run");
   }, []);
   const resumeRun = useCallback(async (runId: string) => {
     setJobError(null);
     await api.resumeRun(runId);
-    jobStarts.current++;
     setJob("resume");
   }, []);
   const runEvals = useCallback(async () => {

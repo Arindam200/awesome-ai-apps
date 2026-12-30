@@ -28,18 +28,32 @@ export interface ParsedEmails {
 }
 
 export function parseEmailCsv(csv: string): ParsedEmails {
-  const records: unknown[] = parse(csv, { columns: true, skip_empty_lines: true, bom: true });
+  const records: { record: Record<string, string>; info: { lines: number } }[] = parse(csv, {
+    columns: true,
+    skip_empty_lines: true,
+    bom: true,
+    info: true,
+  });
   const rows: EmailRow[] = [];
   const rejected: ParsedEmails["rejected"] = [];
-  records.forEach((record, index) => {
+  for (const { record, info } of records) {
     const parsed = EmailRowSchema.safeParse(record);
     if (parsed.success) {
       rows.push(parsed.data);
     } else {
-      rejected.push({ line: index + 2, reason: parsed.error.issues[0]?.message ?? "invalid row" });
+      rejected.push({
+        line: startLine(record, info.lines),
+        reason: parsed.error.issues[0]?.message ?? "invalid row",
+      });
     }
-  });
+  }
   return { rows, rejected };
+}
+
+/** The parser reports the line a record ends on; a quoted multi-line field moves its start back. */
+function startLine(record: Record<string, string>, endLine: number): number {
+  const breaks = Object.values(record).reduce((sum, value) => sum + (value.match(/\n/g)?.length ?? 0), 0);
+  return endLine - breaks;
 }
 
 export function mapEmailRow(row: EmailRow): RawFeedback {

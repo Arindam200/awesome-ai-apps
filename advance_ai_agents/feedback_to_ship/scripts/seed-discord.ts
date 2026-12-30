@@ -19,6 +19,8 @@ import { requestJson } from "../src/lib/http";
 
 const API_ROOT = "https://discord.com/api/v10";
 const SEND_DELAY_MS = 2_500;
+/** History read for the duplicate check: up to 10,000 messages. */
+const MAX_HISTORY_PAGES = 100;
 const WEBHOOK_URL = /^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/;
 
 const SampleSchema = z.object({ messages: z.array(DiscordMessageSchema) });
@@ -51,18 +53,33 @@ async function main(): Promise<void> {
     throw new ConfigError("DISCORD_WEBHOOK_URL posts to a different channel than DISCORD_CHANNEL_ID.");
   }
 
-  const existing = new Set(
-    z
-      .array(DiscordMessageSchema)
-      .parse(
-        (
-          await requestJson<unknown>(`${API_ROOT}/channels/${env.DISCORD_CHANNEL_ID}/messages?limit=100`, {
-            headers: botHeaders,
-          })
-        ).data,
-      )
-      .map((message) => key(message.author.username, message.content)),
-  );
+  // Read the channel's whole history (newest first, page by page) so no sample message is posted twice.
+  const existing = new Set<string>();
+  let before: string | null = null;
+  let complete = false;
+  for (let page = 0; page < MAX_HISTORY_PAGES; page++) {
+    const params = new URLSearchParams({ limit: "100", ...(before ? { before } : {}) });
+    const messages = z.array(DiscordMessageSchema).parse(
+      (
+        await requestJson<unknown>(`${API_ROOT}/channels/${env.DISCORD_CHANNEL_ID}/messages?${params}`, {
+          headers: botHeaders,
+        })
+      ).data,
+    );
+    for (const message of messages) {
+      existing.add(key(message.author.username, message.content));
+    }
+    if (messages.length < 100) {
+      complete = true;
+      break;
+    }
+    before = messages.at(-1)?.id ?? null;
+  }
+  if (!complete) {
+    throw new Error(
+      `The channel has more than ${MAX_HISTORY_PAGES * 100} messages, so the duplicate check is incomplete; nothing was posted.`,
+    );
+  }
 
   const sampleFile = join(import.meta.dirname, "..", "data", "live-week", "discord-messages.json");
   const sample = SampleSchema.parse(JSON.parse(await readFile(sampleFile, "utf8")));

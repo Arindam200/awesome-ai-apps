@@ -51,13 +51,21 @@ async function main(): Promise<void> {
   const headers = githubHeaders(env.GITHUB_TOKEN);
   const get = (url: string) => requestJson<unknown>(url, { headers });
 
-  // 1. Labels
-  const existingLabels = new Set(
-    z
-      .array(z.object({ name: z.string() }))
-      .parse((await get(`${base}/labels?per_page=100`)).data)
-      .map((label) => label.name.toLowerCase()),
-  );
+  // 1. Labels (every page: a label missed here would be created again and GitHub would refuse it)
+  const existingLabels = new Set<string>();
+  let labelsUrl: string | null = `${base}/labels?per_page=100`;
+  for (let page = 0; labelsUrl && page < MAX_PAGES; page++) {
+    const response: { data: unknown; headers: Headers } = await get(labelsUrl);
+    for (const label of z.array(z.object({ name: z.string() })).parse(response.data)) {
+      existingLabels.add(label.name.toLowerCase());
+    }
+    labelsUrl = nextPageUrl(response.headers.get("link"));
+  }
+  if (labelsUrl) {
+    throw new Error(
+      `More than ${MAX_PAGES * 100} labels in ${env.GITHUB_REPO}; stopping before creating any.`,
+    );
+  }
   for (const label of LABELS.filter((l) => !existingLabels.has(l.name.toLowerCase()))) {
     console.log(`${dryRun ? "[dry run] would create" : "create"} label ${label.name}`);
     if (!dryRun) {
@@ -83,6 +91,12 @@ async function main(): Promise<void> {
       existing.add(key(issue));
     }
     url = nextPageUrl(response.headers.get("link"));
+  }
+  if (url) {
+    // An issue past the scanned pages would be created a second time; stop instead.
+    throw new Error(
+      `${env.GITHUB_REPO} has more than ${MAX_PAGES * 100} issues, so the duplicate check is incomplete; no issues were created.`,
+    );
   }
 
   let created = 0;

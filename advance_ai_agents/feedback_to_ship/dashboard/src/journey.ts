@@ -24,8 +24,20 @@ const ALMOST = 0.7;
 /**
  * Every week makes the same trip: its reports are read, grouped into themes, the urgent ones become
  * tickets, and approved tickets go to GitHub. This works out how far a run has come on that trip.
+ * `drafts` is null when the tickets couldn't be loaded: those stops then say so instead of "none".
  */
-export function journeyOf(run: Run | undefined, radar: RadarFile | null, drafts: readonly Draft[]): Journey {
+export function journeyOf(run: Run | undefined, radar: RadarFile | null, drafts: readonly Draft[] | null): Journey {
+  if (drafts === null) {
+    return {
+      stops: [
+        reports(run, radar),
+        themes(run, radar, false),
+        { name: "Tickets", note: "couldn't load", tone: "hot" },
+        { name: "GitHub", note: "" },
+      ],
+      at: position(run, 0, 0),
+    };
+  }
   const tickets = run ? drafts.filter((draft) => draft.runId === run.runId) : [];
   const having = (status: Draft["status"]) => tickets.filter((draft) => draft.status === status).length;
   const waiting = having("PENDING");

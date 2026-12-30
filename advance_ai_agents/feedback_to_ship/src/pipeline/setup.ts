@@ -10,7 +10,7 @@ import { createModelClient, type ModelClient } from "../ai/models";
 import { ConfigError, type GitHubEnv, loadDiscordEnv, loadGitHubEnv, loadModelEnv } from "../config/env";
 import { type Database, openDatabase } from "../db/connection";
 import { EmbeddingCache } from "../db/embedding-cache";
-import type { RunMode } from "../db/run-repo";
+import type { RunMode, RunRecord } from "../db/run-repo";
 import { SettingsRepository } from "../db/settings-repo";
 import { weekOf } from "../domain/week";
 import { createGitHubKnowledge, createOfflineKnowledge, type KnowledgeSource } from "../grounding/knowledge";
@@ -84,6 +84,57 @@ export function assertEmbeddingModel(settings: SettingsRepository, model: string
         "Switch back, or point FEEDBACK_DB_PATH at a new database file to start fresh with the new model.",
     );
   }
+}
+
+const DATASET_KEY = "dataset";
+
+/**
+ * Which feedback a run reads: "demo" for the bundled example week, or "github:owner/repo" for a live
+ * repository. History runs only load the spike baseline, so they belong to whichever dataset they join.
+ */
+export function datasetFor(mode: RunMode): string | null {
+  if (mode === "history") {
+    return null;
+  }
+  return mode === "offline" ? "demo" : `github:${loadGitHubEnv().GITHUB_REPO.toLowerCase()}`;
+}
+
+const describeDataset = (dataset: string) =>
+  dataset === "demo" ? "the demo data" : `live feedback from ${dataset.slice("github:".length)}`;
+
+/** A database from before the dataset was recorded: take it from the newest demo or live run. */
+function inferDataset(runs: readonly RunRecord[]): string | null {
+  for (const run of runs) {
+    if (run.mode === "offline") {
+      return "demo";
+    }
+    const github = run.mode === "live" ? run.sources.find((s) => s.name.startsWith("GitHub ")) : undefined;
+    if (github) {
+      return `github:${github.name.slice("GitHub ".length).toLowerCase()}`;
+    }
+  }
+  return null;
+}
+
+/**
+ * One database holds one dataset. Themes, spike baselines and drafts are shared by every run in it, so
+ * demo feedback (or another repository's) must never reach a live run or be published to GITHUB_REPO.
+ * The first demo or live run records the dataset; a run for another one is refused with the fix.
+ */
+export function assertDataset(db: Database, runs: readonly RunRecord[], dataset: string | null): void {
+  if (dataset === null) {
+    return;
+  }
+  const settings = new SettingsRepository(db);
+  const stored = settings.get(DATASET_KEY) ?? inferDataset(runs);
+  if (stored === null || stored === dataset) {
+    settings.set(DATASET_KEY, dataset);
+    return;
+  }
+  throw new ConfigError(
+    `This database holds ${describeDataset(stored)}, so ${describeDataset(dataset)} can't be mixed into it. ` +
+      `Point FEEDBACK_DB_PATH in .env at another file (for example "data/${dataset === "demo" ? "demo" : "live"}.db") and restart, or switch back.`,
+  );
 }
 
 /** Long-lived services shared by every run in this process. */

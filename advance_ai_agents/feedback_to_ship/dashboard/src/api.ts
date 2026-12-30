@@ -43,23 +43,99 @@ export class ApiError extends Error {
 
 export const api: Api = API_URL ? httpApi(API_URL) : sampleApi();
 
+/**
+ * An API started with API_TOKEN answers 401 until requests carry that token. It is asked for once, at
+ * runtime, and kept for this browser tab only: it is never built into the page.
+ */
+const TOKEN_KEY = "feedback-to-ship:api-token";
+
+function storedToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storeToken(token: string | null): void {
+  try {
+    if (token) {
+      sessionStorage.setItem(TOKEN_KEY, token);
+    } else {
+      sessionStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    // Storage can be blocked; the token then lasts until the page is reloaded.
+  }
+}
+
 function httpApi(base: string): Api {
-  async function request<T>(path: string, body?: object): Promise<T> {
-    let response: Response;
+  let token: string | null = null;
+  let tokenLoaded = false;
+  // Several requests can be refused at once; they share one question.
+  let asking: Promise<string | null> | null = null;
+
+  const currentToken = (): string | null => {
+    if (!tokenLoaded) {
+      tokenLoaded = true;
+      token = storedToken();
+    }
+    return token;
+  };
+  const askForToken = (): Promise<string | null> => {
+    asking ??= Promise.resolve()
+      .then(() =>
+        typeof window === "undefined"
+          ? null
+          : window.prompt("This API needs its access token (API_TOKEN in the backend's .env).")?.trim() || null,
+      )
+      .finally(() => {
+        asking = null;
+      });
+    return asking;
+  };
+
+  async function send(path: string, body: object | undefined, auth: string | null): Promise<Response> {
+    const headers: Record<string, string> = {};
+    if (body) {
+      headers["content-type"] = "application/json";
+    }
+    if (auth) {
+      headers.authorization = `Bearer ${auth}`;
+    }
     try {
-      response = await fetch(
-        base + path,
-        body && {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
-        },
-      );
+      return await fetch(base + path, {
+        method: body ? "POST" : "GET",
+        headers,
+        body: body && JSON.stringify(body),
+      });
     } catch {
       throw new ApiError(
         `Can't reach the API at ${base}. Start it with "npm run serve" in the project root, then try again.`,
         "unreachable",
       );
+    }
+  }
+
+  async function request<T>(path: string, body?: object): Promise<T> {
+    const sentWith = currentToken();
+    let response = await send(path, body, sentWith);
+    if (response.status === 401) {
+      // Another request may already have got a new token; otherwise ask once, then retry once.
+      const next = token && token !== sentWith ? token : await askForToken();
+      if (next) {
+        token = next;
+        storeToken(next);
+        response = await send(path, body, next);
+      }
+      if (response.status === 401) {
+        token = null;
+        storeToken(null);
+        throw new ApiError(
+          "This API needs a valid access token (API_TOKEN in the backend's .env). Try again to enter it.",
+          "unauthorized",
+        );
+      }
     }
     const data = await response.json().catch(() => null);
     if (!response.ok) {
@@ -95,6 +171,7 @@ function sampleApi(): Api {
   let loaded: Promise<Samples> | null = null;
 
   const load = (): Promise<Samples> => {
+    // A failed load is not kept, so the next call tries again.
     loaded ??= Promise.all([
       import("../../samples/runs.json"),
       import("../../samples/radar.json"),
@@ -108,6 +185,10 @@ function sampleApi(): Api {
           approvals: approvals.default,
           evals: evals.default,
         }) as Samples,
+      (error: unknown) => {
+        loaded = null;
+        throw error;
+      },
     );
     return loaded;
   };

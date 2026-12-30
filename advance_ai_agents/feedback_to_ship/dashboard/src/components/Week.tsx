@@ -12,7 +12,16 @@ export function Week() {
   const { runs, approvals, week: picked, setWeek } = useStore();
   const menu = useRef<HTMLDivElement>(null);
   const all = runs.data?.runs ?? [];
-  const week = (picked && all.find((run) => run.week === picked)?.week) || all[0]?.week;
+  // With no week picked, the API serves the latest processed calendar week. That is the newest run's
+  // week, unless the newest run is still being read (shown as is) or is a backfill of an older week.
+  const newest = all[0];
+  const latestProcessed = all
+    .filter(isProcessed)
+    .map((run) => run.week)
+    .sort()
+    .at(-1);
+  const fallback = newest && !isProcessed(newest) ? newest.week : (latestProcessed ?? newest?.week);
+  const week = (picked && all.find((run) => run.week === picked)?.week) || fallback;
   if (!week) {
     return isPending(runs) ? <Bone width={216} height={34} className={styles.loading} /> : null;
   }
@@ -44,7 +53,7 @@ export function Week() {
     query.delete("draft");
     window.history.replaceState(null, "", query.size > 0 ? `?${query}` : window.location.pathname);
     // Whoever looks at the newest week moves along when the next one comes in.
-    setWeek(value === weeks[0] ? null : value);
+    setWeek(value === fallback ? null : value);
   };
   return (
     <>

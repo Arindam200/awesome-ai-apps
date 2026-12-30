@@ -12,8 +12,9 @@ export function escapeUserText(text: string): string {
 
 /** Renders user text as a Markdown blockquote, one `> ` per line so it can't escape the quote. */
 export function blockquote(text: string): string {
+  // Every line break counts, including a bare CR, which CommonMark also treats as a new line.
   return escapeUserText(text)
-    .split("\n")
+    .split(/\r\n|\r|\n/)
     .map((line) => (line.trim() ? `> ${line}` : ">"))
     .join("\n");
 }

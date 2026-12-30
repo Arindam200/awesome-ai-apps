@@ -98,19 +98,21 @@ const listOf = (parts: [number, string][]) =>
 function NextStep({ theme, drafts }: Pick<Props, "theme" | "drafts">) {
   if (theme.draftId) {
     const draft = drafts.find((item) => item.draftId === theme.draftId);
-    const pending = !draft || draft.status === "PENDING";
+    // Until the tickets have loaded, the draft's status isn't known: say only that there is one.
     return (
       <div className={`card ${styles.next}`}>
         <Icon name="ticket" />
         <p>
-          {pending
-            ? "A ticket is drafted and waiting for you."
-            : draft.status === "REJECTED"
-              ? "The ticket for this was rejected."
-              : "The ticket for this was approved."}
+          {!draft
+            ? "A ticket was drafted for this."
+            : draft.status === "PENDING"
+              ? "A ticket is drafted and waiting for you."
+              : draft.status === "REJECTED"
+                ? "The ticket for this was rejected."
+                : "The ticket for this was approved."}
         </p>
         <Link href={`/approvals?draft=${encodeURIComponent(theme.draftId)}`} className="button">
-          {pending ? "Review ticket" : "See ticket"}
+          {draft?.status === "PENDING" ? "Review ticket" : "See ticket"}
         </Link>
       </div>
     );

@@ -33,7 +33,9 @@ export function Ticket({ draft, edited, onEdit, onDecide, onNext }: Props) {
   const foot = useRef<HTMLElement>(null);
   const pending = draft.status === "PENDING";
   const body = (pending ? edited : null) ?? draft.bodyMarkdown;
-  const onRadar = radar.data?.themes.some((theme) => theme.themeId === draft.themeId);
+  // Theme ids last across weeks, but the radar describes one week: only that week's drafts are on it.
+  const onRadar =
+    radar.data?.week === draft.week && radar.data.themes.some((theme) => theme.themeId === draft.themeId);
 
   const views: [View, ReactNode][] = [
     ["preview", "Ticket"],
@@ -103,6 +105,8 @@ export function Ticket({ draft, edited, onEdit, onDecide, onNext }: Props) {
           <Decide
             draft={draft}
             editedBody={edited?.trim() && edited !== draft.bodyMarkdown ? edited : undefined}
+            // An emptied text would be posted as the original one, so it can't be approved.
+            emptyEdit={edited !== null && edited.trim() === ""}
             onDecide={onDecide}
             onTooLate={() => setTooLate(true)}
             // The buttons change with every step; this keeps the keyboard in the same place.
@@ -119,7 +123,10 @@ export function Ticket({ draft, edited, onEdit, onDecide, onNext }: Props) {
 /** Why the pipeline drafted this ticket, with the numbers behind it when that week is loaded. */
 export function Reason({ draft }: { draft: Draft }) {
   const { radar } = useStore();
-  const theme = radar.data?.themes.find((item) => item.themeId === draft.themeId);
+  const theme =
+    radar.data?.week === draft.week
+      ? radar.data.themes.find((item) => item.themeId === draft.themeId)
+      : undefined;
   return (
     <>
       <span className="hot">
@@ -274,12 +281,14 @@ function Body({ markdown }: { markdown: string }) {
 function Decide({
   draft,
   editedBody,
+  emptyEdit,
   onDecide,
   onTooLate,
   onStep,
 }: {
   draft: Draft;
   editedBody: string | undefined;
+  emptyEdit: boolean;
   onDecide(): void;
   onTooLate(): void;
   onStep(): void;
@@ -314,9 +323,9 @@ function Decide({
   if (step === "choose") {
     return (
       <div className={styles.bar}>
-        {error ? (
+        {error || emptyEdit ? (
           <p className="error" role="alert">
-            {error}
+            {error ?? "The ticket text is empty. Write it again or undo your edits."}
           </p>
         ) : (
           <p className={styles.hint}>
@@ -332,7 +341,7 @@ function Decide({
           type="button"
           className="button primary"
           onClick={() => setStep("approve")}
-          disabled={job !== null}
+          disabled={job !== null || emptyEdit}
         >
           Approve
         </button>
@@ -381,7 +390,12 @@ function Decide({
       <button type="button" className="button" onClick={back} disabled={sending}>
         Cancel
       </button>
-      <button type="submit" className="button primary" disabled={sending} autoFocus={approving}>
+      <button
+        type="submit"
+        className="button primary"
+        disabled={sending || (approving && emptyEdit)}
+        autoFocus={approving}
+      >
         {approving
           ? sending
             ? "Posting…"

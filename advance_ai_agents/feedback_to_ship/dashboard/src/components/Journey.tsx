@@ -26,8 +26,9 @@ const STOPS: readonly { href: string; title: string; icon: IconName; width: numb
 export function Journey() {
   const { runs, radar, approvals, week } = useStore();
   const run = (week && runs.data?.runs.find((item) => item.week === week)) || runs.data?.runs[0];
-  const { stops, at } = journeyOf(run, radar.data, approvals.data?.drafts ?? []);
   const loading = isPending(runs) || isPending(radar) || isPending(approvals);
+  // A failed approvals request is not the same as a week without tickets.
+  const { stops, at } = journeyOf(run, radar.data, approvals.data?.drafts ?? (approvals.error ? null : []));
   const here = loading ? null : Math.floor(at);
   return (
     <nav

@@ -7,7 +7,20 @@ import { z } from "zod";
 export const WEEK_ID_PATTERN = /^(\d{4})-W(\d{2})$/;
 const DAY_MS = 86_400_000;
 
-export const WeekIdSchema = z.string().regex(WEEK_ID_PATTERN, "expected an ISO week like 2026-W51");
+export const WeekIdSchema = z
+  .string()
+  .regex(WEEK_ID_PATTERN, "expected an ISO week like 2026-W51")
+  .refine((value) => isRealWeek(value), "this week doesn't exist in its ISO year");
+
+/** 2026-W53 exists, 2027-W53 and 2026-W00 don't. */
+function isRealWeek(weekId: string): boolean {
+  try {
+    parseWeekId(weekId);
+    return true;
+  } catch {
+    return false;
+  }
+}
 export type WeekId = z.infer<typeof WeekIdSchema>;
 
 export interface WeekRange {

@@ -56,7 +56,9 @@ function best(
  */
 export async function groundThemes(ctx: PipelineContext): Promise<GroundingResult> {
   const knowledge = await ctx.knowledge.load();
-  const issues = knowledge.filter((entry) => entry.kind === "issue");
+  // Tickets this tool filed are matched by their draft, not by similarity (see openEarlierTicket).
+  const filed = knowledge.filter((entry) => entry.draftId !== undefined);
+  const issues = knowledge.filter((entry) => entry.kind === "issue" && entry.draftId === undefined);
   const docs = knowledge.filter((entry) => entry.kind === "doc");
   const issueVectors = await ctx.embedder.embed(issues.map((entry) => entry.text));
   const docVectors = await ctx.embedder.embed(docs.map((entry) => entry.text));
@@ -65,6 +67,17 @@ export async function groundThemes(ctx: PipelineContext): Promise<GroundingResul
   for (const themeWeek of ctx.repos.themes.listWeek(ctx.week)) {
     const theme = ctx.repos.themes.getTheme(themeWeek.themeId);
     if (!theme || theme.category === "praise") {
+      continue;
+    }
+    const earlier = openEarlierTicket(ctx, theme.themeId, filed);
+    if (earlier) {
+      result.checked++;
+      result.tracked++;
+      ctx.repos.themes.setGrounding(theme.themeId, ctx.week, "ALREADY_TRACKED", {
+        kind: "issue",
+        title: earlier.title,
+        url: earlier.url,
+      });
       continue;
     }
     const stats = themeWeekStats(ctx.repos, theme.themeId, ctx.week);
@@ -111,6 +124,25 @@ export async function groundThemes(ctx: PipelineContext): Promise<GroundingResul
     ctx.repos.themes.setGrounding(theme.themeId, ctx.week, status, ref);
   }
   return result;
+}
+
+/**
+ * A ticket this tool filed for the same theme in an earlier week that is still open: the theme is
+ * tracked, so it isn't filed again. This week's own ticket doesn't count, so an approved draft whose
+ * publishing was interrupted is still reconciled by the drafts step.
+ */
+function openEarlierTicket(
+  ctx: PipelineContext,
+  themeId: string,
+  filed: readonly KnowledgeEntry[],
+): KnowledgeEntry | null {
+  const earlierDrafts = new Set(
+    ctx.repos.tickets
+      .listByTheme(themeId)
+      .filter((draft) => draft.week < ctx.week)
+      .map((draft) => draft.draftId),
+  );
+  return filed.find((entry) => entry.draftId !== undefined && earlierDrafts.has(entry.draftId)) ?? null;
 }
 
 async function judge(ctx: PipelineContext, reports: string, entry: KnowledgeEntry): Promise<boolean> {

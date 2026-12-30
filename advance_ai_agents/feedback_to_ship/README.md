@@ -69,13 +69,14 @@ Add these to `.env`, restart `npm run serve`, then choose **Real feedback** in *
 ```bash
 GITHUB_TOKEN="..."              # fine-grained token for that repo: Issues read and write, Contents read
 GITHUB_REPO="owner/repo"
+FEEDBACK_DB_PATH="data/live.db" # live data gets its own database, apart from the demo
 ```
 
-Only issues with the `feedback` label are read, and a live run covers the last full week (Monday to Sunday, UTC). Everything else is optional:
+Only issues with the `feedback` label are read, and a live run covers the last full week (Monday to Sunday, UTC). Each database holds one dataset (the demo, or one repo), so demo feedback never ends up in your real tickets. Everything else is optional:
 
 | Setting | What it adds |
 |---|---|
-| `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID` | Reads a Discord channel. The bot needs View Channel and Read Message History. |
+| `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID` | Reads a Discord channel. The bot needs View Channel and Read Message History, and the **Message Content** intent turned on in the Discord Developer Portal (Bot → Privileged Gateway Intents). |
 | `EMAIL_CSV_PATH` | Reads a support-email export (CSV) |
 | `FI_API_KEY`, `FI_SECRET_KEY` | Sends a trace of every run to [Future AGI](https://app.futureagi.com) and adds Future AGI's grading to the evals |
 | `WEEKLY_RUN="mon 09:00"` | Starts the live run by itself every Monday at 09:00 UTC, while `npm run serve` is running |
@@ -117,7 +118,7 @@ Where Omega and Future AGI come in:
 
 - **Omega** runs these steps as a workflow. If a run stops halfway, it resumes where it left off, and no report is paid for twice. The approval step is part of the workflow, so nothing can be posted without a person saying yes.
 - **Future AGI** shows each run as a trace: every step, model call and token count. Prompt and reply text stay out of traces unless you set `OMEGA_FI_CAPTURE_CONTENT=true`.
-- **Evals** (`npm run eval`) score a run with code checks, plus a Future AGI check that every ticket sticks to what users actually said.
+- **Evals** (`npm run eval`) score a run with code checks, plus a Future AGI check that each ticket's title and summaries stick to what users actually said.
 
 **Impact** counts people by plan: enterprise 10, pro 3, everyone else 1. A brand-new repo has no past weeks to compare with, so at first only big new problems count as spikes. This gets sharper as weeks build up.
 
@@ -144,7 +145,11 @@ These scripts fill a repo and a Discord channel of your own with the example fee
 ```bash
 npm run demo:seed-github     # creates the labels and example issues in GITHUB_REPO
 npm run demo:seed-discord    # posts the example messages through DISCORD_WEBHOOK_URL
+npm run cli -- seed-history  # optional: the 3 example weeks as a spike baseline
+npm run cli -- run --live --week 2026-W53   # replace with the week you seeded in
 ```
+
+GitHub and Discord date the seeded feedback to the moment you post it, so it belongs to the current week. A live run reads the last full week by default, which is why the command names the week. The dashboard's **Real feedback** button can't pick a week, so use the command line for this.
 
 </details>
 

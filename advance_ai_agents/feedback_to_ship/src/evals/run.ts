@@ -15,7 +15,8 @@ export interface EvalOutcome {
   readonly file: EvalsFile;
   /** Checks with nothing to judge in this run. */
   readonly notApplicable: string[];
-  readonly futureAgiSkipped: boolean;
+  /** Why the Future AGI check has no result (missing keys, no drafts, a failed request), or null. */
+  readonly futureAgiSkipped: string | null;
 }
 
 /**
@@ -31,14 +32,18 @@ export async function evaluateRun(
   const run = pickRun(repos, runId);
   const { checks, notApplicable } = runCodeChecks(buildRunView(repos, labels, run));
 
-  const futureAgiSkipped = !hasFutureAgiKeys();
-  if (!futureAgiSkipped) {
-    const fiCheck = await ticketGroundedness(repos, run.week, {
+  let futureAgiSkipped: string | null =
+    "set FI_API_KEY and FI_SECRET_KEY to grade ticket text with turing_flash";
+  if (hasFutureAgiKeys()) {
+    const outcome = await ticketGroundedness(repos, run.week, {
       apiKey: process.env.FI_API_KEY ?? "",
       secretKey: process.env.FI_SECRET_KEY ?? "",
     });
-    if (fiCheck) {
-      checks.push(fiCheck);
+    if ("check" in outcome) {
+      checks.push(outcome.check);
+      futureAgiSkipped = null;
+    } else {
+      futureAgiSkipped = outcome.skipped;
     }
   }
 

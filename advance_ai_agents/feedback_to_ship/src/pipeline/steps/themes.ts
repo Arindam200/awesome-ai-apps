@@ -114,7 +114,7 @@ export async function assignThemes(ctx: PipelineContext): Promise<ThemeAssignmen
       if (cluster.isNew) {
         ctx.repos.themes.createTheme(cluster);
       } else {
-        ctx.repos.themes.updateCentroid(cluster.themeId, cluster.centroid, cluster.memberCount);
+        ctx.repos.themes.updateCentroid(cluster.themeId, cluster.centroid, cluster.memberCount, ctx.week);
       }
       for (const member of cluster.added) {
         ctx.repos.themes.addMember(member.itemId, cluster.themeId, ctx.week, member.similarity);
