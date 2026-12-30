@@ -77,6 +77,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [evals, refreshEvals] = useResource(api.evals);
   const [job, setJob] = useState<string | null>(null);
   const [jobError, setJobError] = useState<string | null>(null);
+  // Counts the jobs this tab started, so a status check sent before one of them can't cancel it.
+  const jobStarts = useRef(0);
 
   const reload = useCallback(async () => {
     await Promise.all([refreshRuns(), refreshRadar(), refreshApprovals(), refreshEvals()]);
@@ -98,8 +100,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
       return;
     }
     const check = async () => {
-      const status = await api.job().catch(() => null);
-      setJob(status?.current?.kind ?? null);
+      const started = jobStarts.current;
+      let status: Awaited<ReturnType<typeof api.job>>;
+      try {
+        status = await api.job();
+      } catch {
+        // No answer says nothing about the job: keep what is shown until the next check.
+        return;
+      }
+      // A job started while this check was on its way is newer than its answer.
+      if (started === jobStarts.current) {
+        setJob(status.current?.kind ?? null);
+      }
     };
     const onVisible = () => {
       if (document.visibilityState === "visible") {
@@ -119,11 +131,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
+    let failures = 0;
     const poll = async () => {
       try {
         const status = await api.job();
         if (stopped) {
           return;
+        }
+        if (failures > 0) {
+          failures = 0;
+          setJobError(null);
         }
         if (status.busy) {
           await refreshRuns();
@@ -137,7 +154,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (stopped) {
           return;
         }
-        setJobError(errorMessage(error));
+        // A missed status check doesn't mean the job ended: keep following it, waiting longer each
+        // time, and say so once the API has been unreachable for a while.
+        failures++;
+        if (failures >= 3) {
+          setJobError(errorMessage(error));
+        }
+        timer = setTimeout(poll, Math.min(POLL_MS * 2 ** failures, 30_000));
+        return;
       }
       await reload();
       setJob(null);
@@ -163,11 +187,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const startRun = useCallback(async (live: boolean) => {
     setJobError(null);
     await api.startRun(live);
+    jobStarts.current++;
     setJob("run");
   }, []);
   const resumeRun = useCallback(async (runId: string) => {
     setJobError(null);
     await api.resumeRun(runId);
+    jobStarts.current++;
     setJob("resume");
   }, []);
   const runEvals = useCallback(async () => {

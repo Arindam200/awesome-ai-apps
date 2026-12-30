@@ -9,15 +9,21 @@ import styles from "./Week.module.css";
 
 /** The week everything on the page is about, as a button that opens a list of the others. */
 export function Week() {
-  const { runs, week: picked, setWeek } = useStore();
+  const { runs, approvals, week: picked, setWeek } = useStore();
   const menu = useRef<HTMLDivElement>(null);
   const all = runs.data?.runs ?? [];
   const week = (picked && all.find((run) => run.week === picked)?.week) || all[0]?.week;
   if (!week) {
     return isPending(runs) ? <Bone width={216} height={34} className={styles.loading} /> : null;
   }
-  // The newest week, even while it is being read, and every week that is done.
-  const done = all.filter((run, index) => index === 0 || isProcessed(run));
+  // The newest week, even while it is being read, and every week that is done. A run that failed while
+  // posting approved tickets stays too: its themes exist, and its tickets still need attention.
+  const unposted = new Set(
+    approvals.data?.drafts.filter((draft) => draft.status === "APPROVED").map((draft) => draft.runId),
+  );
+  const done = all.filter(
+    (run, index) => index === 0 || isProcessed(run) || (run.status === "failed" && unposted.has(run.runId)),
+  );
   const weeks = [...new Set(done.map((run) => run.week))];
 
   const name = (
