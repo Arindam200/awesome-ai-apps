@@ -1,0 +1,120 @@
+/*
+ * The light is fixed to the window, not to each bar, so it runs over the whole page as one. It is twice as wide
+ * as the window and moves by its own width, which makes the end of a round the start of the next.
+ */
+.bone {
+  display: block;
+  max-width: 100%;
+  border-radius: 5px;
+  background:
+    linear-gradient(100deg, var(--bone) 42%, var(--bone-lit) 50%, var(--bone) 58%) fixed 0 0 / 200vw 100vh;
+  animation: light 2s linear infinite;
+}
+
+@keyframes light {
+  to {
+    background-position-x: 200vw;
+  }
+}
+
+/* As high as the line of text it stands for. */
+.line {
+  display: flex;
+  align-items: center;
+}
+
+.dot {
+  flex: none;
+  justify-self: center;
+  border-radius: 50%;
+}
+
+.middle {
+  display: grid;
+  place-items: center;
+}
+
+.end {
+  margin-left: auto;
+}
+
+/* ---- Buttons and labels ---- */
+
+.banner {
+  flex-wrap: nowrap;
+}
+
+.action {
+  flex: none;
+  border-radius: 8px;
+}
+
+.banner .action {
+  margin-left: auto;
+}
+
+.pill {
+  border-radius: 99px;
+}
+
+/* ---- The box with facts in a ticket ---- */
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin: 16px 0 22px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.foot {
+  padding: 10px var(--pad);
+}
+
+/* ---- The weeks as columns, and the ring of scores ---- */
+
+.column {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  height: 100%;
+  min-height: 260px;
+  cursor: default;
+}
+
+.column:hover {
+  background: none;
+}
+
+.bar {
+  align-self: end;
+  width: 100%;
+  max-width: 88px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+}
+
+.band {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  mask: radial-gradient(closest-side, transparent 69%, #000 69.4%);
+}
+
+@media (max-width: 560px) {
+  /* The button is below the title, as wide as the page. */
+  .banner {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .banner .action {
+    flex: 1 0 100%;
+    margin: 0;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, auto);
+  }
+}

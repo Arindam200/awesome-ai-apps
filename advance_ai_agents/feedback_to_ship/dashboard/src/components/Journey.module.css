@@ -1,0 +1,193 @@
+/*
+ * A panel like the ones under it. The stops fill it from one side to the other, and the lines between them share
+ * the space that is left, so all three are equally long.
+ */
+.journey {
+  flex: none;
+  margin: 18px var(--edge) 0;
+  container-type: inline-size;
+}
+
+.stops {
+  display: flex;
+  padding: 10px var(--pad);
+}
+
+.stops li {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+.stops li:last-child {
+  flex: none;
+}
+
+.stops a {
+  display: grid;
+  grid-template-columns: var(--icon) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--icon-gap);
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  height: 21px;
+}
+
+[data-ahead] .mark {
+  opacity: 0.6;
+}
+
+/* Bigger than an icon, around the same middle. */
+.ship {
+  flex: none;
+  margin: -4px;
+  transform-origin: 50% 90%;
+  animation: float 5s ease-in-out infinite;
+}
+
+.journey[data-stuck] .ship {
+  animation: none;
+  transform: rotate(-9deg);
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-1px) rotate(2deg);
+  }
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 21px;
+  white-space: nowrap;
+}
+
+.stops a:hover .name {
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+}
+
+[data-ahead] .name {
+  color: var(--muted);
+}
+
+/* From a name to the next icon, level with both and with the same space at each end. */
+.line {
+  --space: 16px;
+  min-width: 12px;
+  height: 2px;
+  margin: 0 var(--space) 0 calc(var(--space) - var(--icon-gap));
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--line);
+}
+
+.line::before {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(var(--sailed));
+  transform-origin: 0 50%;
+  transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+  content: "";
+}
+
+/* Keeps its line while it is empty, so the page doesn't jump when the data arrives. */
+.note {
+  grid-column: 2 / -1;
+  min-height: 19px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+
+/* It may be longer than the name; that must not make the line after it longer too. */
+.stops li:not(:last-child) .note {
+  contain: inline-size;
+}
+
+.note[data-tone="hot"] {
+  color: var(--critical);
+}
+
+.note[data-tone="waiting"] {
+  color: var(--waiting);
+}
+
+.note[data-tone="good"] {
+  color: var(--good);
+}
+
+/* ---- Less room: the words go under the icons, and the lines run from icon to icon ---- */
+
+@container (max-width: 760px) {
+  .stops li:not(:last-child) {
+    flex: 1 1 0;
+  }
+
+  .stops a {
+    grid-template-columns: var(--icon) minmax(0, 1fr);
+  }
+
+  .mark {
+    margin-bottom: 5px;
+  }
+
+  .line {
+    --space: 10px;
+    grid-row: 1;
+    grid-column: 2;
+    margin-bottom: 5px;
+  }
+
+  .name,
+  .note {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 640px) {
+  .stops {
+    --pad: 12px;
+  }
+
+  .name {
+    font-size: 13.5px;
+  }
+
+  .note {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+    line-height: 16px;
+  }
+}
+
+@container (max-width: 380px) {
+  .stops {
+    --pad: 10px;
+  }
+
+  .more {
+    display: none;
+  }
+}
+
+@container (max-width: 330px) {
+  .stops {
+    --pad: 7px;
+  }
+
+  .name {
+    font-size: 12.5px;
+  }
+}

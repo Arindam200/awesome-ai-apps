@@ -1,0 +1,180 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th {
+  padding: 9px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: right;
+}
+
+/* Above the titles, not above the dots. */
+.table th:first-child {
+  padding-left: var(--words);
+  text-align: left;
+}
+
+.table th:nth-child(2) {
+  width: 52px;
+}
+
+.table th:nth-child(3),
+.table th:nth-child(4) {
+  width: 66px;
+}
+
+.table thead td {
+  width: calc(26px + var(--pad));
+}
+
+.table tbody > tr > td {
+  height: 60px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  vertical-align: middle;
+}
+
+.table tbody > tr > td:first-child {
+  padding: 9px 12px 9px var(--pad);
+  text-align: left;
+}
+
+.table tbody tr:not(.more) {
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+.table tbody tr:not(.more):hover,
+.table tr[data-hovered] {
+  background: var(--raised);
+}
+
+/* The dot is in the middle of the space an icon takes up elsewhere, so all titles start at the same place. */
+.theme {
+  display: grid;
+  grid-template-columns: var(--icon) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--icon-gap);
+}
+
+/* The same three tones as the dots on the radar. */
+.dot {
+  justify-self: center;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, var(--dot-light), var(--dot-dark) 85%);
+}
+
+.dot[data-urgency="p2"] {
+  background: radial-gradient(circle at 34% 30%, var(--dot-quiet-light), var(--dot-quiet-dark) 85%);
+}
+
+.dot[data-urgency="p0"] {
+  background: radial-gradient(circle at 34% 30%, var(--dot-hot-light), var(--dot-hot-dark) 85%);
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 550;
+  line-height: 1.4;
+  text-decoration: none;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.waiting {
+  color: var(--waiting);
+}
+
+.people,
+.impact {
+  font-variant-numeric: tabular-nums;
+}
+
+.people {
+  font-weight: 550;
+}
+
+.table td.impact {
+  color: var(--muted);
+}
+
+/* Says that a row opens. Its tip is where the panel's words end. */
+.open svg {
+  display: block;
+  margin: 0 calc(var(--pad) - 4px) 0 auto;
+  color: var(--muted);
+  transition:
+    color 0.12s,
+    transform 0.2s;
+}
+
+tr:hover > .open svg,
+tr[data-hovered] > .open svg {
+  color: var(--text);
+  transform: translateX(2px);
+}
+
+/* It has a cell less than the others, so the line is on the row. */
+.table tbody > .more {
+  border-top: 1px solid var(--line);
+}
+
+.table tbody > .more > td:first-child {
+  height: 44px;
+  padding-block: 0;
+  border: 0;
+}
+
+.more button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding-left: calc(var(--words) - var(--pad));
+  color: var(--muted);
+}
+
+.more button:hover {
+  color: var(--text);
+}
+
+.more svg {
+  transition: transform 0.2s;
+}
+
+.more [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* On phones the order of the list already says what has the most impact. */
+@media (max-width: 480px) {
+  .table th:nth-child(2) {
+    width: 46px;
+  }
+
+  .table th:nth-child(3) {
+    width: 56px;
+  }
+
+  .table thead td {
+    width: calc(18px + var(--pad));
+  }
+
+  .impact {
+    display: none;
+  }
+
+  .title {
+    -webkit-line-clamp: 4;
+  }
+}

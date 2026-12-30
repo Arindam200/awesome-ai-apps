@@ -1,0 +1,101 @@
+/* One line: the week and its dates. */
+.week {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 13px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: 550;
+}
+
+.dates {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pick {
+  padding-right: 10px;
+  anchor-name: --week;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.pick:hover,
+.pick:has(+ :popover-open) {
+  border-color: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+
+.pick svg:last-child {
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+
+.pick:has(+ :popover-open) svg:last-child {
+  transform: rotate(180deg);
+}
+
+.weeks {
+  min-width: 240px;
+  max-height: min(340px, 60dvh);
+  padding: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+/* Browsers without anchor positioning show it in the middle of the page instead. */
+@supports (position-area: bottom) {
+  .weeks {
+    position-anchor: --week;
+    position-area: bottom span-left;
+    inset: auto;
+    margin: 8px 0;
+  }
+}
+
+.weeks button {
+  display: flex;
+  justify-content: space-between;
+  gap: 28px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+.weeks button:hover,
+.weeks button[aria-current] {
+  background: var(--raised);
+}
+
+.weeks span {
+  color: var(--muted);
+}
+
+.loading {
+  border-radius: 8px;
+}
+
+/* Next to the heading there is only room for the week itself. */
+@media (max-width: 380px) {
+  .week .dates {
+    display: none;
+  }
+
+  .loading {
+    max-width: 138px;
+  }
+}

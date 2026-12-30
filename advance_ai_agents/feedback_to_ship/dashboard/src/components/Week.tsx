@@ -1,0 +1,69 @@
+"use client";
+
+import { useRef } from "react";
+import { isProcessed, weekDates, weekName } from "@/format";
+import { isPending, useStore } from "./DataProvider";
+import { Arrow, Icon } from "./Icon";
+import { Bone } from "./Skeleton";
+import styles from "./Week.module.css";
+
+/** The week everything on the page is about, as a button that opens a list of the others. */
+export function Week() {
+  const { runs, week: picked, setWeek } = useStore();
+  const menu = useRef<HTMLDivElement>(null);
+  const all = runs.data?.runs ?? [];
+  const week = (picked && all.find((run) => run.week === picked)?.week) || all[0]?.week;
+  if (!week) {
+    return isPending(runs) ? <Bone width={216} height={34} className={styles.loading} /> : null;
+  }
+  // The newest week, even while it is being read, and every week that is done.
+  const done = all.filter((run, index) => index === 0 || isProcessed(run));
+  const weeks = [...new Set(done.map((run) => run.week))];
+
+  const name = (
+    <>
+      <Icon name="calendar" size={18} />
+      <span className={styles.name}>{weekName(week)}</span>
+      <span className={styles.dates}>{weekDates(week)}</span>
+    </>
+  );
+  if (weeks.length < 2) {
+    return <p className={styles.week}>{name}</p>;
+  }
+  const pick = (value: string) => {
+    menu.current?.hidePopover();
+    // A run or a ticket that is open belongs to the week before.
+    const query = new URLSearchParams(window.location.search);
+    query.delete("run");
+    query.delete("draft");
+    window.history.replaceState(null, "", query.size > 0 ? `?${query}` : window.location.pathname);
+    // Whoever looks at the newest week moves along when the next one comes in.
+    setWeek(value === weeks[0] ? null : value);
+  };
+  return (
+    <>
+      <button
+        type="button"
+        className={`${styles.week} ${styles.pick}`}
+        popoverTarget="weeks"
+        title="Show another week"
+      >
+        {name}
+        <Arrow to="down" />
+      </button>
+      <div id="weeks" popover="auto" ref={menu} className={styles.weeks}>
+        {weeks.map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-current={value === week ? "true" : undefined}
+            onClick={() => pick(value)}
+          >
+            {weekName(value)}
+            <span>{weekDates(value)}</span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}

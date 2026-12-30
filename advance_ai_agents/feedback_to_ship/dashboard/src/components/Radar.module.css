@@ -1,0 +1,343 @@
+/* The card of a theme may reach over the edge of the panel. */
+.panel {
+  overflow: visible;
+}
+
+/* In the middle of the panel; next to a list longer than the screen, it stays in view instead. */
+.stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  max-height: 100dvh;
+  padding: var(--pad);
+}
+
+.radar {
+  position: relative;
+  width: 100%;
+  max-width: min(660px, calc(100dvh - 160px));
+  min-width: min(100%, 420px);
+  aspect-ratio: 1;
+}
+
+/* The field stops where the category band starts: 272 of 320. It clips the turning beam to a circle. */
+.field {
+  position: absolute;
+  inset: 7.5%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--link) 7%, transparent), transparent 72%);
+}
+
+.sweep {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    transparent 70%,
+    color-mix(in srgb, var(--link) 5%, transparent) 84%,
+    color-mix(in srgb, var(--link) 17%, transparent) 97%,
+    transparent
+  );
+  animation: sweep linear infinite;
+}
+
+@keyframes sweep {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.grid {
+  fill: none;
+  stroke: var(--line);
+}
+
+.ring {
+  opacity: 0.75;
+}
+
+.slice {
+  fill: var(--muted);
+  font-size: 14px;
+  transition: fill 0.2s;
+}
+
+.slice[data-active] {
+  fill: var(--text);
+}
+
+/* ---- Dots ---- */
+
+.cluster {
+  transition: opacity 0.25s;
+  animation: lit linear infinite;
+}
+
+@keyframes lit {
+  0% {
+    opacity: 1;
+  }
+  22%,
+  100% {
+    opacity: 0.8;
+  }
+}
+
+.svg[data-focus] .cluster {
+  opacity: 0.22;
+  animation: none;
+}
+
+.svg[data-focus] .cluster[data-focused] {
+  opacity: 1;
+}
+
+.cluster circle {
+  transition: opacity 0.25s;
+}
+
+.cluster circle[data-faded] {
+  opacity: 0.12;
+}
+
+.gather {
+  animation: gather 1.1s cubic-bezier(0.22, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes gather {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+.halo {
+  fill: none;
+  stroke: var(--text);
+  stroke-opacity: 0.45;
+}
+
+.pulse {
+  fill: none;
+  stroke: var(--critical);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 3s ease-out infinite;
+}
+
+.late {
+  animation-delay: 1.5s;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(var(--grow));
+  }
+}
+
+/* ---- On top of the drawing ---- */
+
+.ship {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.hit {
+  position: absolute;
+  width: max(var(--reach), 28px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.name,
+.card {
+  position: absolute;
+  width: max-content;
+  z-index: 2;
+  display: grid;
+  pointer-events: none;
+}
+
+.name strong,
+.card strong {
+  font-weight: 550;
+}
+
+/* Names wait until the dots have settled. */
+.radar[data-gather] .name {
+  animation: appear 0.5s 1.2s ease-out backwards;
+}
+
+.name {
+  text-shadow:
+    0 0 6px var(--surface),
+    0 0 12px var(--surface);
+  transition: opacity 0.2s;
+}
+
+.name strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.name span {
+  color: var(--critical);
+  white-space: nowrap;
+}
+
+.name[data-quiet] {
+  opacity: 0.25;
+}
+
+.name[data-side="right"] {
+  transform: translate(0, -50%);
+}
+
+.name[data-side="left"] {
+  transform: translate(-100%, -50%);
+  text-align: right;
+}
+
+.name[data-side="below"] {
+  transform: translate(-50%, 0);
+  text-align: center;
+}
+
+.name[data-side="above"] {
+  transform: translate(-50%, -100%);
+  text-align: center;
+}
+
+.card {
+  gap: 2px;
+  width: 260px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  animation: appear 0.16s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.card span {
+  color: var(--muted);
+}
+
+.card .hot {
+  color: var(--critical);
+}
+
+.card q {
+  display: -webkit-box;
+  margin-top: 8px;
+  overflow: hidden;
+  color: var(--soft);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.card[data-x="right"] {
+  margin-left: var(--clear);
+}
+
+.card[data-x="left"] {
+  margin-left: calc(var(--clear) * -1);
+  translate: -100% 0;
+}
+
+.card[data-y="above"] {
+  transform: translateY(calc(-100% + 24px));
+}
+
+.card[data-y="below"] {
+  transform: translateY(-24px);
+}
+
+/* ---- The channels, in the head of the panel ---- */
+
+.channels {
+  display: flex;
+  gap: 6px;
+}
+
+.channel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 12.5px;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.channel:hover,
+.channel[aria-pressed="true"] {
+  border-color: var(--muted);
+  color: var(--text);
+}
+
+.channel[aria-pressed="true"] {
+  background: var(--raised);
+}
+
+@media (max-width: 1236px) {
+  .stage {
+    position: static;
+    max-height: none;
+  }
+
+  .radar {
+    max-width: 560px;
+  }
+}
+
+/* The logos say enough. */
+@media (max-width: 560px) {
+  .slice {
+    font-size: 20px;
+  }
+
+  .channelName {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sweep,
+  .pulse {
+    display: none;
+  }
+}

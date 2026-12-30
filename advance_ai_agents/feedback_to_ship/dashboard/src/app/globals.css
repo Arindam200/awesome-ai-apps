@@ -1,0 +1,672 @@
+/* Blue for everything you can act on, thin lines, silver icons, and red and amber
+   only where something needs attention. */
+:root {
+  color-scheme: dark;
+  --bg: #11161c;
+  --side-bg: #151b22;
+  --panel: #181f27;
+  --raised: #212a34;
+  --line: #2b3541;
+  --text: #e7ebf0;
+  --soft: #c5cdd6;
+  --muted: #9aa6b4;
+  --accent: #1d63ed;
+  --on-accent: #ffffff;
+  --link: #7badff;
+  --focus: #7badff;
+
+  --critical: #f0736b;
+  --waiting: #e3ae45;
+  --good: #45b89d;
+
+  /* The same three as a wash behind text. */
+  --critical-wash: var(--critical);
+  --waiting-wash: var(--waiting);
+  --good-wash: var(--good);
+
+  --shadow: 0 18px 44px -14px rgb(0 0 0 / 0.6);
+
+  /* What is behind the text; the radar and the chart paint with it. */
+  --surface: var(--bg);
+
+  /* Report dots: light and dark side of each, like small balls. */
+  --dot-light: #a9c7ff;
+  --dot-dark: #2f6ff0;
+  --dot-quiet-light: #98a3b1;
+  --dot-quiet-dark: #4c5765;
+  --dot-hot-light: #ffb1aa;
+  --dot-hot-dark: #dd4a41;
+
+  /* The ship, from the lit front to the dark stern. */
+  --steel-1: #d3e2ff;
+  --steel-2: #a4c4ff;
+  --steel-3: #5f97fb;
+  --steel-4: #2f6ff0;
+  --steel-5: #1d55cf;
+
+  /* The icons: frosted silver with dark details. Top and bottom of each part, and the light on its rim. */
+  --glass-metal-1: rgb(227 227 227 / 0.6);
+  --glass-metal-2: rgb(187 187 192 / 0.6);
+  --glass-metal-edge: #ffffff;
+  --glass-mark-1: #575757;
+  --glass-mark-2: #151515;
+  --glass-lid-1: #575757;
+  --glass-lid-2: #151515;
+  --glass-blue-1: #a4c4ff;
+  --glass-blue-2: #3b79f3;
+  --glass-blue-edge: #d3e2ff;
+  --glass-blue-mark-1: #1f3f7d;
+  --glass-blue-mark-2: #0b1c40;
+  --glass-good-1: rgb(123 227 176 / 0.9);
+  --glass-good-2: rgb(47 158 110 / 0.9);
+  --glass-waiting-1: rgb(255 217 138 / 0.9);
+  --glass-waiting-2: rgb(217 154 30 / 0.9);
+  --glass-critical-1: rgb(255 159 151 / 0.9);
+  --glass-critical-2: rgb(216 70 61 / 0.9);
+  --glass-busy-1: rgb(191 219 254 / 0.9);
+  --glass-busy-2: rgb(79 148 245 / 0.9);
+  --glass-tint-edge: #ffffff;
+  --github: #ffffff;
+
+  /* The bars that stand for words while they load, and the light that runs over them. */
+  --bone: #252f3a;
+  --bone-lit: #364352;
+
+  --sans: var(--font-geist), "Geist", ui-sans-serif, system-ui, sans-serif;
+  --mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+
+  /*
+   * The measures everything lines up on. `--edge` is from the side of the page to the panels, `--gap` between
+   * panels, `--pad` inside them. Titles and rows start with an icon; the words after it start at `--words`.
+   */
+  --edge: max(36px, 50% - 624px);
+  --gap: 18px;
+  --pad: 18px;
+  --icon: 18px;
+  --icon-gap: 10px;
+  --words: calc(var(--pad) + var(--icon) + var(--icon-gap));
+  --radius: 10px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --side-bg: #f6f7f9;
+  --panel: #ffffff;
+  --raised: #f2f5f9;
+  --line: #e1e5eb;
+  --text: #17191e;
+  --soft: #3a4250;
+  --muted: #5d6777;
+  --accent: #1d63ed;
+  --on-accent: #ffffff;
+  --link: #1a5adf;
+  --focus: #1d63ed;
+  --critical: #c4312b;
+  --waiting: #8a5a00;
+  --good: #1c7567;
+  --critical-wash: #ee4b43;
+  --waiting-wash: #f5a80f;
+  --good-wash: #16a385;
+  --shadow: 0 18px 44px -20px rgb(15 20 30 / 0.35);
+
+  --dot-light: #6ea1ff;
+  --dot-dark: #1753cf;
+  --dot-quiet-light: #c3cad5;
+  --dot-quiet-dark: #8a94a4;
+  --dot-hot-light: #ff938b;
+  --dot-hot-dark: #c93733;
+
+  --steel-1: #5a94ff;
+  --steel-2: #3d7df8;
+  --steel-3: #1d63ed;
+  --steel-4: #1650c4;
+  --steel-5: #0f3d9c;
+
+  /* On white: solid steel with white details. */
+  --glass-metal-1: #8b97ab;
+  --glass-metal-2: #556174;
+  --glass-metal-edge: #a5b0c2;
+  --glass-mark-1: #ffffff;
+  --glass-mark-2: #f1f4f9;
+  --glass-lid-1: #3d4756;
+  --glass-lid-2: #1f262f;
+  --glass-blue-1: #4d8bff;
+  --glass-blue-2: #1650c4;
+  --glass-blue-edge: #7aa9ff;
+  --glass-blue-mark-1: #ffffff;
+  --glass-blue-mark-2: #f1f4f9;
+  --glass-good-1: #38b283;
+  --glass-good-2: #14775a;
+  --glass-waiting-1: #eaa62c;
+  --glass-waiting-2: #b06f00;
+  --glass-critical-1: #f1685f;
+  --glass-critical-2: #c4312b;
+  --glass-busy-1: #5a94ff;
+  --glass-busy-2: #1650c4;
+  --glass-tint-edge: #ffffff00;
+  --github: #181717;
+
+  --bone: #e6eaf0;
+  --bone-lit: #f6f8fb;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--bg);
+  font: 400 14.5px / 1.5 var(--sans);
+  /* Geist joins "--" into a dash, which would misprint text such as --port. */
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+p,
+figure,
+blockquote,
+dl,
+dd,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+h2 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+h3 {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-color: var(--text);
+}
+
+button,
+input,
+textarea,
+select {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible),
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* ---- Icons: silver glass, drawn for dark. Light mode turns the neutral ones to steel. ---- */
+
+.icon {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+  overflow: visible;
+}
+
+/* Future AGI's logo is silver on black; on light it is the same logo in dark steel. */
+[data-theme="light"] .future-agi {
+  filter: invert(1);
+}
+
+/* Registered so it can animate: the fade where a table scrolls sideways. */
+@property --edge-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* ---- Page layout ---- */
+
+/* Four columns, right under the four stops of the strip at the top. Every panel starts at one of them. */
+.page {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.page > * {
+  grid-column: 1 / -1;
+}
+
+/* Side by side, two panels are equally high. */
+.page > .left {
+  grid-row: 2;
+  grid-column: 1 / 3;
+}
+
+/* The data takes the place of its skeleton softly. */
+.page:not([data-loading]) {
+  animation: appear 0.3s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.page > .right {
+  grid-row: 2;
+  grid-column: 3 / 5;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.stack > :last-child {
+  flex: 1;
+}
+
+/* ---- Banner: the news of the page, and the button to act on it ---- */
+
+.banner {
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.banner[data-tone="hot"] {
+  --tone: var(--critical-wash);
+}
+
+.banner[data-tone="waiting"] {
+  --tone: var(--waiting-wash);
+}
+
+.banner[data-tone="good"] {
+  --tone: var(--good-wash);
+}
+
+.banner[data-tone] {
+  border-color: color-mix(in srgb, var(--tone) 40%, transparent);
+}
+
+.banner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--icon-gap);
+  min-height: 56px;
+  padding: 10px var(--pad);
+  background: var(--raised);
+}
+
+.banner[data-tone] .banner-head {
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+}
+
+.banner h2 {
+  flex: 1 1 0;
+  font-size: 17px;
+  line-height: 1.35;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What went wrong with a button goes below the title. The API's messages can have several lines. */
+.banner-head > p {
+  flex: 0 0 100%;
+  order: 1;
+  padding-left: calc(var(--words) - var(--pad));
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.banner-text {
+  padding: 11px var(--pad) 12px var(--words);
+  color: var(--soft);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* ---- Panels ---- */
+
+.panel {
+  --surface: var(--panel);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--icon-gap);
+  min-height: 52px;
+  padding: 9px var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-head h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.panel-aside {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* The names of the columns below, or of a group of rows. */
+.panel-sub {
+  padding: 9px var(--pad);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.panel-foot {
+  margin-top: auto;
+  padding: 10px var(--pad);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+  color: var(--muted);
+  background: var(--raised);
+  font-size: 12.5px;
+}
+
+/* A box inside a panel. */
+.card {
+  --pad: 14px;
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* A row: an icon, the words, and a value on the right, with a line between rows. */
+.rows > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--icon) minmax(0, 1fr) auto;
+  gap: 0 var(--icon-gap);
+  width: 100%;
+  padding: 12px var(--pad);
+  text-align: left;
+}
+
+/* The icon goes with the first line of the words. */
+.row > .icon {
+  margin-top: 2px;
+}
+
+.row-title {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.row-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  padding: 16px var(--pad) 18px var(--words);
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+/* Facts: the name on the left, the value on the right. */
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 11px var(--pad);
+}
+
+.facts > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.facts dt {
+  flex: none;
+  color: var(--muted);
+}
+
+.facts dd {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Shared pieces ---- */
+
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--panel);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    filter 0.15s;
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+.button:disabled {
+  opacity: 0.55;
+}
+
+.button.primary {
+  border-color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.button.primary:hover:not(:disabled) {
+  border-color: var(--accent);
+  filter: brightness(1.09);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.chip[data-tone="hot"] {
+  --tone: var(--critical);
+}
+
+.chip[data-tone="waiting"] {
+  --tone: var(--waiting);
+}
+
+.chip[data-tone] {
+  border-color: color-mix(in srgb, var(--tone) 40%, transparent);
+  color: color-mix(in srgb, var(--tone) 82%, var(--text));
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--icon-gap);
+}
+
+.hot {
+  color: var(--critical);
+}
+
+.error {
+  color: var(--critical);
+}
+
+.notice {
+  color: var(--soft);
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+.numbers {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- No scrollbars. Everything still scrolls with the wheel, by touch and with the keyboard. ---- */
+
+* {
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+/* The theme switch draws its own circular reveal. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Without room for two panels side by side, they go below each other. */
+@media (max-width: 1236px) {
+  .page > .left,
+  .page > .right {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 876px) {
+  :root {
+    --edge: 16px;
+    --gap: 14px;
+    --pad: 16px;
+  }
+}
+
+/* The buttons go below the title. */
+@media (max-width: 560px) {
+  .banner h2 {
+    flex-basis: calc(100% - var(--icon) - var(--icon-gap));
+  }
+
+  .banner .button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
