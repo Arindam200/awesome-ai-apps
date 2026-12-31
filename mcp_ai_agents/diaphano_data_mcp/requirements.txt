@@ -1,0 +1,3 @@
+# Required only for `--mcp` stdio server mode.
+# CLI smoke-test mode (`python agent.py`) uses Python's standard library only.
+mcp>=1.2.0,<2
