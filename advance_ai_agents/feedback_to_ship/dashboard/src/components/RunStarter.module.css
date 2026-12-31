@@ -1,0 +1,46 @@
+.trigger {
+  anchor-name: --start-run;
+}
+
+.menu {
+  width: 320px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+/* Browsers without anchor positioning show it in the middle of the page instead. */
+@supports (position-area: bottom) {
+  .menu {
+    position-anchor: --start-run;
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-inline;
+    inset: auto;
+    margin: 8px 0;
+  }
+}
+
+.menu button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 7px;
+  text-align: left;
+}
+
+.menu button:hover {
+  background: var(--raised);
+}
+
+.menu strong {
+  font-weight: 500;
+}
+
+.menu span {
+  color: var(--muted);
+  font-size: 13px;
+}

@@ -1,0 +1,363 @@
+.ticket {
+  grid-row: 2;
+  scroll-margin-top: 14px;
+}
+
+:global(.page) > .ticket {
+  grid-column: 2 / 5;
+}
+
+.theme {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: -4px;
+  text-decoration: none;
+}
+
+.ticket .theme {
+  color: var(--link);
+}
+
+/* ---- Ticket / Quotes / Edit, and the labels ---- */
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px var(--pad);
+  border-bottom: 1px solid var(--line);
+  background: var(--raised);
+}
+
+.views {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+}
+
+.views button {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  transition: color 0.15s;
+}
+
+.views button:hover {
+  color: var(--text);
+}
+
+.views button[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.amount {
+  margin-left: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.undo {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.undo:hover {
+  color: var(--text);
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.body {
+  flex: 1;
+  min-height: 260px;
+  padding: 18px var(--pad) 22px;
+}
+
+.editor {
+  display: block;
+  width: 100%;
+  min-height: 380px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--soft);
+  background: var(--bg);
+  font: 13px / 1.65 var(--mono);
+  resize: vertical;
+}
+
+/* ---- The Markdown ---- */
+
+.markdown {
+  color: var(--soft);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.markdown > * + * {
+  margin-top: 16px;
+}
+
+.markdown strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.markdown :is(h1, h2, h3, h4) {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.markdown > * + :is(h1, h2, h3, h4) {
+  margin-top: 24px;
+}
+
+.markdown :is(h1, h2, h3, h4) + * {
+  margin-top: 10px;
+}
+
+.markdown blockquote {
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+  color: var(--text);
+}
+
+/* The quotes of the ticket, as rows. */
+.markdown .quotes {
+  padding: 0;
+  list-style: none;
+}
+
+.quotes blockquote {
+  padding: 0;
+  border: 0;
+}
+
+.quotes blockquote + p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.markdown a {
+  color: var(--link);
+  text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+}
+
+/* Small print at the end of the ticket. */
+.markdown hr {
+  margin: 22px 0 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.markdown hr + p {
+  margin-top: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 22px;
+  list-style: revert;
+}
+
+.markdown code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--raised);
+  font: 0.88em var(--mono);
+}
+
+.markdown pre {
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+/* The ticket's facts: the name above the value, four next to each other and as wide as they need to be. */
+.markdown dl {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 14px 18px;
+  padding: 12px 14px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  line-height: 1.45;
+}
+
+.markdown dt {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.markdown dd {
+  color: var(--text);
+  font-weight: 500;
+  text-wrap: pretty;
+}
+
+/* A wide table scrolls sideways. The fade says there is more, and goes away at the end. */
+.table {
+  overflow-x: auto;
+  mask-image: linear-gradient(to left, transparent, #000 var(--edge-fade));
+  animation: edge linear;
+  animation-timeline: scroll(self inline);
+}
+
+@keyframes edge {
+  from {
+    --edge-fade: 44px;
+  }
+  to {
+    --edge-fade: 0px;
+  }
+}
+
+.table table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: normal;
+}
+
+.table th,
+.table td {
+  padding: 8px 18px 8px 0;
+  text-align: left;
+  text-wrap: balance;
+  vertical-align: top;
+}
+
+.table td {
+  border-top: 1px solid var(--line);
+}
+
+.table td:first-child {
+  white-space: nowrap;
+}
+
+.table th {
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ---- Decision ---- */
+
+.foot {
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid var(--line);
+  background: var(--raised);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  padding: 11px var(--pad);
+  color: var(--muted);
+}
+
+.bar > p {
+  flex: 1;
+  min-width: 0;
+}
+
+.bar .question,
+.decided {
+  color: var(--text);
+}
+
+.decided span {
+  color: var(--muted);
+}
+
+.note {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--panel);
+}
+
+.note::placeholder {
+  color: var(--muted);
+}
+
+@media (max-width: 1236px) {
+  .ticket {
+    grid-row: auto;
+  }
+
+  :global(.page) > .ticket {
+    grid-column: 1 / -1;
+  }
+
+  .markdown dl {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    justify-content: stretch;
+  }
+}
+
+@media (max-width: 876px) {
+  .foot {
+    bottom: calc(65px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 560px) {
+  .labels {
+    margin-left: 0;
+  }
+
+  .markdown dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bar {
+    flex-wrap: wrap;
+  }
+
+  .bar > p,
+  .note {
+    flex-basis: 100%;
+  }
+
+  /* The next step says the same. */
+  .bar .hint {
+    display: none;
+  }
+
+  .bar :global(.button) {
+    flex: 1;
+  }
+}

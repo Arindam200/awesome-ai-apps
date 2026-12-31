@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-19T09:00:00.000Z",
+  "runs": [
+    {
+      "runId": "run_2026-W51_01",
+      "week": "2026-W51",
+      "status": "paused",
+      "startedAt": "2026-12-19T08:40:00.000Z",
+      "finishedAt": null,
+      "items": {
+        "total": 47,
+        "done": 47,
+        "failed": 0
+      },
+      "tokens": {
+        "input": 11985,
+        "output": 4042
+      },
+      "costUsd": 0,
+      "sources": [
+        {
+          "name": "GitHub sample D:\\NewThing\\awesome-ai-apps\\advance_ai_agents\\feedback_to_ship\\data\\live-week\\github-issues.json",
+          "fetched": 15,
+          "accepted": 15,
+          "rejected": 0,
+          "error": null
+        },
+        {
+          "name": "Discord sample D:\\NewThing\\awesome-ai-apps\\advance_ai_agents\\feedback_to_ship\\data\\live-week\\discord-messages.json",
+          "fetched": 16,
+          "accepted": 16,
+          "rejected": 0,
+          "error": null
+        },
+        {
+          "name": "email CSV D:\\NewThing\\awesome-ai-apps\\advance_ai_agents\\feedback_to_ship\\data\\support-email.csv",
+          "fetched": 16,
+          "accepted": 16,
+          "rejected": 0,
+          "error": null
+        }
+      ],
+      "waitingOn": ["drf_0001", "drf_0004"],
+      "traceUrl": null,
+      "error": null
+    },
+    {
+      "runId": "run_2026-W50_01",
+      "week": "2026-W50",
+      "status": "completed",
+      "startedAt": "2026-12-19T08:30:00.000Z",
+      "finishedAt": "2026-12-19T08:32:30.000Z",
+      "items": {
+        "total": 17,
+        "done": 17,
+        "failed": 0
+      },
+      "tokens": {
+        "input": 4335,
+        "output": 1462
+      },
+      "costUsd": 0,
+      "sources": [
+        {
+          "name": "history",
+          "fetched": 17,
+          "accepted": 17,
+          "rejected": 0,
+          "error": null
+        }
+      ],
+      "waitingOn": [],
+      "traceUrl": null,
+      "error": null
+    },
+    {
+      "runId": "run_2026-W49_01",
+      "week": "2026-W49",
+      "status": "completed",
+      "startedAt": "2026-12-19T08:20:00.000Z",
+      "finishedAt": "2026-12-19T08:22:30.000Z",
+      "items": {
+        "total": 21,
+        "done": 21,
+        "failed": 0
+      },
+      "tokens": {
+        "input": 5355,
+        "output": 1806
+      },
+      "costUsd": 0,
+      "sources": [
+        {
+          "name": "history",
+          "fetched": 21,
+          "accepted": 21,
+          "rejected": 0,
+          "error": null
+        }
+      ],
+      "waitingOn": [],
+      "traceUrl": null,
+      "error": null
+    },
+    {
+      "runId": "run_2026-W48_01",
+      "week": "2026-W48",
+      "status": "completed",
+      "startedAt": "2026-12-19T08:10:00.000Z",
+      "finishedAt": "2026-12-19T08:12:30.000Z",
+      "items": {
+        "total": 15,
+        "done": 15,
+        "failed": 0
+      },
+      "tokens": {
+        "input": 3825,
+        "output": 1290
+      },
+      "costUsd": 0,
+      "sources": [
+        {
+          "name": "history",
+          "fetched": 15,
+          "accepted": 15,
+          "rejected": 0,
+          "error": null
+        }
+      ],
+      "waitingOn": [],
+      "traceUrl": null,
+      "error": null
+    }
+  ]
+}

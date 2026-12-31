@@ -1,0 +1,31 @@
+{
+  "name": "feedback-to-ship-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Weekly feedback radar and ticket approvals for Feedback-to-Ship.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "next dev --port 5173",
+    "build": "next build",
+    "start": "next start --port 5173",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/build-icons.mjs"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "runeicons": "^0.1.0",
+    "typescript": "^5.9.3"
+  }
+}

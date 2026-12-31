@@ -1,0 +1,125 @@
+/* ---- In the list ---- */
+
+.spark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 30px;
+}
+
+.spark i {
+  width: 7px;
+  height: max(3px, calc(var(--size) * 100%));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--muted) 62%, transparent);
+}
+
+.spark i[data-empty] {
+  height: 3px;
+  background: var(--line);
+}
+
+.spark i:last-child:not([data-empty]) {
+  background: var(--link);
+}
+
+.spark[data-hot] i:last-child {
+  background: var(--critical);
+}
+
+/* ---- In the detail view ---- */
+
+.chart {
+  --plot: 128px;
+}
+
+/* The space on the left is for the "usual" label, so it never sits on a bar. */
+.plot,
+.axis {
+  display: flex;
+  gap: 8px;
+  padding-left: 78px;
+}
+
+.plot {
+  position: relative;
+  align-items: flex-end;
+  height: calc(var(--plot) + 24px);
+  border-bottom: 1px solid var(--line);
+}
+
+.column {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+
+/* In front of the "usual" line, which would otherwise run through the number. */
+.column span {
+  position: relative;
+  z-index: 2;
+  padding: 0 5px;
+  background: var(--surface);
+}
+
+.column i {
+  width: 100%;
+  max-width: 64px;
+  height: max(2px, calc(var(--size) * var(--plot)));
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+  transform-origin: bottom;
+  animation: grow 0.5s cubic-bezier(0.22, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.column:last-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.column:last-child i {
+  background: linear-gradient(var(--dot-light), var(--dot-dark));
+}
+
+.chart[data-hot] .column:last-child i {
+  background: linear-gradient(var(--critical), var(--dot-hot-dark));
+}
+
+.usual {
+  position: absolute;
+  bottom: calc(var(--size) * var(--plot));
+  left: 0;
+  right: 0;
+  z-index: 1;
+  border-top: 1px dashed color-mix(in srgb, var(--text) 45%, transparent);
+}
+
+.usual span {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  color: var(--soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.axis {
+  padding-top: 8px;
+}
+
+.axis span {
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}

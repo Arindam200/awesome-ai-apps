@@ -1,0 +1,94 @@
+.checks li {
+  transition: background-color 0.12s;
+}
+
+.checks li[data-hovered] {
+  background: var(--raised);
+}
+
+.grader {
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  color: var(--soft);
+}
+
+.score {
+  font-weight: 550;
+}
+
+/* ---- Ring ---- */
+
+/* In the middle of the panel; next to a list longer than the screen, it stays in view instead. */
+.stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  max-height: 100dvh;
+  padding: var(--pad);
+}
+
+.ring {
+  position: relative;
+  width: 100%;
+  max-width: min(500px, calc(100dvh - 160px));
+  min-width: min(100%, 320px);
+}
+
+.ring svg {
+  display: block;
+  width: 100%;
+}
+
+.arc {
+  pointer-events: bounding-box;
+  transition: opacity 0.2s;
+  animation: light 0.5s ease-out backwards;
+}
+
+@keyframes light {
+  from {
+    opacity: 0;
+  }
+}
+
+.ring svg[data-focus] .arc:not([data-focused]) {
+  opacity: 0.25;
+}
+
+.missed {
+  fill: color-mix(in srgb, var(--muted) 38%, var(--surface));
+}
+
+.middle {
+  position: absolute;
+  inset: 0 24%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted);
+  text-align: center;
+  pointer-events: none;
+}
+
+.middle strong {
+  color: var(--text);
+  font-size: clamp(40px, 4vw, 60px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+@media (max-width: 1236px) {
+  .stage {
+    position: static;
+    max-height: none;
+  }
+
+  .ring {
+    max-width: 380px;
+  }
+}

@@ -1,0 +1,31 @@
+account_id,company,plan,email,github,discord
+acct_001,Northwind Logistics,enterprise,maya.chen@northwind-logistics.example,maya_chen-dev,maya_chen
+acct_002,Bluefin Health,enterprise,omar.haddad@bluefin-health.example,,omar_haddad
+acct_003,Kestrel Bank,enterprise,lena.fischer@kestrel-bank.example,lena_fischer-dev,
+acct_004,Orbit Media,enterprise,raj.patel@orbit-media.example,,raj_patel
+acct_005,Juniper Retail,pro,sofia.rossi@juniper-retail.example,sofia_rossi-dev,sofia_rossi
+acct_006,Cobalt Studio,pro,dev.okafor@cobalt-studio.example,dev_okafor-dev,dev_okafor
+acct_007,Tidewater Labs,pro,amara.nwosu@tidewater-labs.example,,amara_nwosu
+acct_008,Pinecrest Legal,pro,jonas.berg@pinecrest-legal.example,,
+acct_009,Granite Robotics,pro,kai.tanaka@granite-robotics.example,kai_tanaka-dev,kai_tanaka
+acct_010,Lumen Analytics,pro,priya.iyer@lumen-analytics.example,priya_iyer-dev,
+acct_011,Harbor Coffee,pro,tom.walsh@harbor-coffee.example,,tom_walsh
+acct_012,Fable Games,pro,yuki.mori@fable-games.example,yuki_mori-dev,yuki_mori
+acct_013,Atlas Freight,pro,carlos.mendez@atlas-freight.example,,carlos_mendez
+acct_014,Quill Publishing,free,nina.petrov@quill-publishing.example,,nina_petrov
+acct_015,Sparrow Design,free,liam.obrien@sparrow-design.example,liam_obrien-dev,liam_obrien
+acct_016,Maple Tutors,free,chloe.martin@maple-tutors.example,,chloe_martin
+acct_017,Zephyr Bikes,free,ali.rahman@zephyr-bikes.example,ali_rahman-dev,ali_rahman
+acct_018,Ember Bakery,free,grace.kim@ember-bakery.example,,grace_kim
+acct_019,Vertex Climbing,free,noah.schmidt@vertex-climbing.example,noah_schmidt-dev,
+acct_020,Moss & Fern,free,isla.brown@moss-and-fern.example,,isla_brown
+acct_021,Comet Labs,free,arjun.nair@comet-labs.example,arjun_nair-dev,arjun_nair
+acct_022,Willow Yoga,free,emma.dubois@willow-yoga.example,,emma_dubois
+acct_023,Rivet Makers,free,felix.wagner@rivet-makers.example,felix_wagner-dev,felix_wagner
+acct_024,Saffron Kitchen,free,zara.ahmed@saffron-kitchen.example,,zara_ahmed
+acct_025,Nimbus Weather,free,oscar.lund@nimbus-weather.example,oscar_lund-dev,oscar_lund
+acct_026,Bramble Books,free,mia.costa@bramble-books.example,,mia_costa
+acct_027,Delta Rowing,free,ethan.clark@delta-rowing.example,ethan_clark-dev,
+acct_028,Opal Jewelry,free,hana.sato@opal-jewelry.example,,hana_sato
+acct_029,Pixel Pals,free,leo.garcia@pixel-pals.example,leo_garcia-dev,leo_garcia
+acct_030,Echo Podcasts,free,ruby.adams@echo-podcasts.example,,ruby_adams

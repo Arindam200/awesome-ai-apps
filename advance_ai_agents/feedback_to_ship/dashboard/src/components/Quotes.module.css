@@ -1,0 +1,30 @@
+.words {
+  min-width: 0;
+}
+
+.words blockquote {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.original {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 4px;
+  margin-left: 14px;
+  color: var(--link);
+  font-size: 13px;
+  line-height: 22px;
+  text-decoration: none;
+}
+
+.original:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .original {
+    margin-left: 6px;
+  }
+}

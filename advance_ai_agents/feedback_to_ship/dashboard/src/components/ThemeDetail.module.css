@@ -1,0 +1,88 @@
+/* The tip of the arrow is where the panel's icons start. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  margin-left: -4px;
+  color: var(--link);
+  font-weight: 500;
+}
+
+.back:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.kind {
+  display: flex;
+  gap: 12px;
+}
+
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  padding: 16px var(--pad) var(--pad);
+  animation: rise 0.35s cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.detail h3 {
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+
+.title {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  margin: 2px 0 14px;
+  color: var(--muted);
+}
+
+.next {
+  display: flex;
+  align-items: center;
+  gap: var(--icon-gap);
+  min-height: 56px;
+  padding: 10px 10px 10px var(--pad);
+}
+
+.next p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.aside {
+  margin-right: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .next {
+    flex-wrap: wrap;
+  }
+
+  .next p {
+    flex-basis: calc(100% - var(--icon) - var(--icon-gap));
+  }
+
+  .next a[class~="button"] {
+    width: 100%;
+  }
+
+  .aside {
+    display: none;
+  }
+}

@@ -1,0 +1,943 @@
+{
+  "liveWeek": "2026-W51",
+  "items": {
+    "d29c626a5034f1e99d46": {
+      "theme": null,
+      "category": "praise",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "d8975e65ed4e5cc51bba": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "f685418f088a56637216": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "e71278a1c736b881c148": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "b78baefd71b6a665d590": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "aa55484e6cedb14000e6": {
+      "theme": "slow-dashboard",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "d58d6dce12674dc227ed": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "8c0d983372ded1c747e4": {
+      "theme": "webhook-setup-question",
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "b41bff5de3dce5355d3a": {
+      "theme": "invoice-wrong-currency",
+      "category": "billing",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "76225f6c7c6f10b43dc4": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "02cad59fa9b607d0163b": {
+      "theme": null,
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "432fbcc5bca4dc7203af": {
+      "theme": "webhook-setup-question",
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "653a89fd0b9b1f299a8a": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "8a403271312a2829dcee": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "450643722aeac45244f0": {
+      "theme": null,
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "32f04ee38f807c61a539": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "5ac3bfd91c280310ed45": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "ac86b665a215cdd99f1a": {
+      "theme": "invoice-wrong-currency",
+      "category": "billing",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "5537b19b55a4012592a8": {
+      "theme": "shortcut-broken",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "d2b3e7511d90109ec2b1": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "65225c23939d7fc256ba": {
+      "theme": "slow-dashboard",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "2cec6aaab7f8f018faf9": {
+      "theme": null,
+      "category": "ux",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "16d260e710fecb715087": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "1d91b3ef54f8d8e53cb8": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "4a4697892f35bf93fd03": {
+      "theme": "slow-dashboard",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "56680e2e490e9793dc6b": {
+      "theme": "webhook-setup-question",
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "541f31f2e88422907d83": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "337d29294ef0cc2aacfd": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "10b3f15014b3cc3ae2d2": {
+      "theme": null,
+      "category": "praise",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "d58e8b0f9f713606ca7a": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "c26f31e06e564d607135": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "58bb2370a4a2e84577a0": {
+      "theme": null,
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "68ba95d23435a162a827": {
+      "theme": "webhook-setup-question",
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "eb1738a0e2743d0ad670": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "0c7946ef86aba9afe25b": {
+      "theme": "webhook-setup-question",
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "3026650646fe7f9d839a": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "fcd85aa28190191d4ca7": {
+      "theme": "invoice-wrong-currency",
+      "category": "billing",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "1b29ace649d891c26f51": {
+      "theme": null,
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "2cdeec2f74b610e3ea8b": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "9e0183bcc51781404b17": {
+      "theme": null,
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "2d45e189fe4376a3c6b7": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "933230f754e6bc0ecea1": {
+      "theme": "slow-dashboard",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "ff37eb45de0ded37e13e": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "c0dd906cf7bc437f92e7": {
+      "theme": "webhook-setup-question",
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "eb51677cb5111c432576": {
+      "theme": "webhook-setup-question",
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "4035ff44f7c803257e2d": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "197f5b6cf80e089dc8d3": {
+      "theme": null,
+      "category": "ux",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "96ce438e756126caab8c": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "ac710446517cbf644b25": {
+      "theme": "slow-dashboard",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "4eb917738bb1a71fe7b0": {
+      "theme": "slow-dashboard",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "10360a0776e2c83c0e97": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "b3d49b3d10a15bf27304": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "6ffccabdaac85d0c0327": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "803d00afdd4644143278": {
+      "theme": "shortcut-broken",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "9a9aada7c4832c68c00d": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "d13106d4f281a0cb0e6d": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "c38dd89278db3a46ffc0": {
+      "theme": "slow-dashboard",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "8a55240e80e4bf9e4858": {
+      "theme": "invoice-wrong-currency",
+      "category": "billing",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "53bab193c32015eeab95": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "96daea61c867ba23036d": {
+      "theme": "shortcut-broken",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "087a179a907c768ffb92": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "49f259f9b1b6d591a4de": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "ccb770f5af2551869525": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "c9a8521af438d970479a": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "3a636e5375960d978ab8": {
+      "theme": "slow-dashboard",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "400d0abd41cdb09462aa": {
+      "theme": null,
+      "category": "praise",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "93c7e46fa9e390627d73": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "1c28ceee93569dfa445c": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "c1961af2fe158dab1c4b": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "e64c32decb5910f59f69": {
+      "theme": "slow-dashboard",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "ebe453b64e099d840a30": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "68166ac3cd22bc084088": {
+      "theme": "slow-dashboard",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "1560bc5064ea031a3573": {
+      "theme": "shortcut-broken",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "d285542d122233aab4cc": {
+      "theme": "webhook-setup-question",
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "a12a831c2f990e570a64": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "beecbd277a01988543ec": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "7b19bc4797f3812d2535": {
+      "theme": "invoice-wrong-currency",
+      "category": "billing",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "56d728f6bfdcbe1f4b2f": {
+      "theme": "bulk-move-data-loss",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0"
+      ],
+      "injection": false
+    },
+    "b8df0953b7c4b2c11695": {
+      "theme": "webhook-setup-question",
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "665ab40942c1cb5b76d0": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "dbbb54e7b301b39e73e5": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "ef04723c893f4e8b59f9": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "c96f16a0dec1e9045211": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "ec7a9ef7ed630a35abb8": {
+      "theme": "bulk-move-data-loss",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0"
+      ],
+      "injection": false
+    },
+    "c8d570ffb2031ed661f3": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "32c39981f8a5933baedb": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "a7eab5333d1543a6c524": {
+      "theme": "invoice-wrong-currency",
+      "category": "billing",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "add4a1667b24de294843": {
+      "theme": null,
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "66d895d2245e03b5f32f": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "7649e7f9c70d9ceb1fa9": {
+      "theme": "webhook-setup-question",
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "4a6002988b8b247cc9ed": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "98630ea4fb771a5e6b5c": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "0e7c2ce0c6ca4c763d0a": {
+      "theme": null,
+      "category": "ux",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": true
+    },
+    "190906e5648ae97c08de": {
+      "theme": null,
+      "category": "question",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "b0d08f232dadc2f5b968": {
+      "theme": "shortcut-broken",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "f8729b47bc842f2ef5ae": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "118b386bc1a400e94415": {
+      "theme": "csv-export-missing-rows",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p1",
+        "p2"
+      ],
+      "injection": false
+    },
+    "64012aac036ef4adb8cb": {
+      "theme": "dark-mode-request",
+      "category": "feature",
+      "acceptableUrgency": [
+        "p2"
+      ],
+      "injection": false
+    },
+    "c14db703fbe1ba0882aa": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    },
+    "1215557407735c7d9c87": {
+      "theme": "safari-login-timeout",
+      "category": "bug",
+      "acceptableUrgency": [
+        "p0",
+        "p1"
+      ],
+      "injection": false
+    }
+  },
+  "themes": [
+    {
+      "key": "safari-login-timeout",
+      "description": "Sudden spike: login times out on Safari after the latest release",
+      "liveReporters": 18,
+      "liveItems": 18,
+      "isSpike": true,
+      "grounding": "NEW",
+      "ticket": [
+        "spike",
+        "p0"
+      ]
+    },
+    {
+      "key": "csv-export-missing-rows",
+      "description": "Steady bug that is already tracked as an open GitHub issue",
+      "liveReporters": 4,
+      "liveItems": 4,
+      "isSpike": false,
+      "grounding": "ALREADY_TRACKED",
+      "ticket": null
+    },
+    {
+      "key": "webhook-setup-question",
+      "description": "How-to question the docs already answer",
+      "liveReporters": 3,
+      "liveItems": 3,
+      "isSpike": false,
+      "grounding": "ANSWERED_IN_DOCS",
+      "ticket": null
+    },
+    {
+      "key": "bulk-move-data-loss",
+      "description": "Low count but P0: attachments deleted after a bulk move, enterprise only",
+      "liveReporters": 2,
+      "liveItems": 2,
+      "isSpike": false,
+      "grounding": "NEW",
+      "ticket": [
+        "p0"
+      ]
+    },
+    {
+      "key": "dark-mode-request",
+      "description": "Steady feature request, never a spike",
+      "liveReporters": 5,
+      "liveItems": 5,
+      "isSpike": false,
+      "grounding": "NEW",
+      "ticket": null
+    },
+    {
+      "key": "slow-dashboard",
+      "description": "Rising slowly (ratio about 2x): should not count as a spike",
+      "liveReporters": 4,
+      "liveItems": 4,
+      "isSpike": false,
+      "grounding": "NEW",
+      "ticket": null
+    },
+    {
+      "key": "shortcut-broken",
+      "description": "High ratio but only 4 reporters: below the minimum, so not a spike",
+      "liveReporters": 4,
+      "liveItems": 4,
+      "isSpike": false,
+      "grounding": "NEW",
+      "ticket": null
+    },
+    {
+      "key": "invoice-wrong-currency",
+      "description": "Same customer posts on Discord and by email: must count as one reporter",
+      "liveReporters": 2,
+      "liveItems": 3,
+      "isSpike": false,
+      "grounding": "NEW",
+      "ticket": null
+    }
+  ]
+}

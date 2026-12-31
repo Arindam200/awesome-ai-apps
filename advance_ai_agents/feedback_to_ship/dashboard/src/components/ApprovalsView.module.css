@@ -1,0 +1,58 @@
+/* The first of the page's four columns; the ticket has the other three. */
+.queue {
+  grid-row: 2;
+}
+
+:global(.page) > .queue {
+  grid-column: 1 / 2;
+}
+
+/* Stays in view next to a long ticket, and scrolls by itself when the queue is long. */
+.lists {
+  position: sticky;
+  top: 0;
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+
+.row {
+  transition: background-color 0.12s;
+}
+
+.row:hover {
+  background: color-mix(in srgb, var(--raised) 60%, transparent);
+}
+
+.row[aria-current] {
+  background: var(--raised);
+}
+
+/* The panel cuts off everything outside of it. */
+.row:focus-visible {
+  outline-offset: -2px;
+}
+
+.title {
+  display: block;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.decided {
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 1236px) {
+  .queue {
+    grid-row: auto;
+  }
+
+  :global(.page) > .queue {
+    grid-column: 1 / -1;
+  }
+
+  .lists {
+    position: static;
+    max-height: none;
+  }
+}
