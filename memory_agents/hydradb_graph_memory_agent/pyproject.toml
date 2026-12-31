@@ -1,0 +1,21 @@
+[project]
+name = "hydradb-graph-memory-agent"
+version = "0.1.0"
+description = "Project assistant that keeps memory as a typed graph in a local HydraDB node"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "openai>=1.97.0",
+    "neo4j>=5.26.0,<6",
+    "python-dotenv>=1.1.1",
+    "rich>=14.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3.0"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["graph_store"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

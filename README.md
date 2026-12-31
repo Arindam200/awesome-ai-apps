@@ -130,7 +130,7 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 | [🪶 Simple Agents](#-simple-agents) | Single-purpose agents for everyday tasks: finance, calendars, browser automation, SQL | 21 |
 | [🎙️ Voice Agents](#️-voice-agents) | Real-time voice assistants with LiveKit, Pipecat, Gradium, Deepgram and PolyAI | 10 |
 | [🗂️ MCP Agents](#️-mcp-agents) | MCP tool integrations and A2A agent collaboration | 16 |
-| [🧠 Memory Agents](#-memory-agents) | Agents that remember users and context across sessions | 13 |
+| [🧠 Memory Agents](#-memory-agents) | Agents that remember users and context across sessions | 15 |
 | [📚 RAG Applications](#-rag-applications) | Retrieval, reranking, GraphRAG, OCR and citation checking | 20 |
 | [🔬 Advanced Agents](#-advanced-agents) | Multi-agent pipelines and production-shaped end-to-end workflows | 48 |
 | [🧬 Fine-Tuning](#-fine-tuning) | LoRA fine-tuning, distillation and deployment of open models | 6 |
@@ -230,7 +230,7 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 
 ### 🧠 Memory Agents
 
-**Agents with advanced memory capabilities for context retention and personalization.** _14 projects_
+**Agents with advanced memory capabilities for context retention and personalization.** _15 projects_
 
 - [AI Research Consultant with Long-Term Memory](memory_agents/ai_consultant_agent/): AI-powered consulting agent using **Memori v3** as a long-term memory fabric and **ExaAI** for research
 - [arXiv Researcher Agent with Memori](memory_agents/arxiv_researcher_agent_with_memori): Research assistant using OpenAI Agents and GibsonAI Memori
@@ -239,6 +239,7 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 - [Brand Reputation Monitor](memory_agents/brand_reputation_monitor): AI-powered brand reputation monitoring with news analysis and sentiment tracking
 - [Customer Support Voice Agent](memory_agents/customer_support_voice_agent): Voice-enabled customer support assistant with Memori v3 and Firecrawl for knowledge base management
 - [Engineering Content Agent](memory_agents/engineering_content_agent): Chat-first Agno app that turns HN demand, DEV.to supply gaps, and Weaviate Engram memory into a developer trend digest plus DevRel talk and blog ideation via Nebius
+- [HydraDB Graph Memory Agent](memory_agents/hydradb_graph_memory_agent): Project assistant that keeps memory as a typed knowledge graph in a local HydraDB container and answers by walking relations, using Nebius Token Factory
 - [Job Search Agent](memory_agents/job_search_agent): Job search agent with memory for preference tracking
 - [Mnemoverse Memory Agent](memory_agents/mnemoverse_memory_agent): Project assistant whose recall is re-ranked by outcome feedback, using the Mnemoverse Python SDK and Nebius Token Factory
 - [Persistent Memory Agent (Agno)](memory_agents/agno_memory_agent): Agno-based agent with persistent memory capabilities
