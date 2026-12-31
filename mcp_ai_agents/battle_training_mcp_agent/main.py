@@ -19,6 +19,9 @@ import urllib.request
 
 DEFAULT_URL = "https://api.battle.training/mcp"
 PROTOCOL_VERSION = "2025-03-26"
+# Versions this client knows how to speak. If the server negotiates
+# anything else during initialize, fail loudly instead of guessing.
+SUPPORTED_PROTOCOL_VERSIONS = frozenset({PROTOCOL_VERSION, "2025-06-18"})
 
 
 def build_payload(method: str, params: dict | None = None, request_id: int | None = None) -> dict:
@@ -30,20 +33,47 @@ def build_payload(method: str, params: dict | None = None, request_id: int | Non
     return payload
 
 
-def parse_response_body(body: str) -> dict | None:
-    """Parse a Streamable HTTP MCP response: plain JSON or SSE frames."""
+def parse_response_body(body: str, request_id: int | None = None) -> dict | None:
+    """Parse a Streamable HTTP MCP response: plain JSON or SSE frames.
+
+    SSE events may span several ``data:`` lines (joined with newlines)
+    and a stream may carry server notifications before the actual
+    response, so when ``request_id`` is given only the message whose
+    ``id`` matches is returned.
+    """
     body = body.strip()
     if not body:
         return None
     if body.startswith("{"):
-        return json.loads(body)
+        message = json.loads(body)
+        if request_id is None or message.get("id") == request_id:
+            return message
+        return None
     result = None
+    data_lines: list[str] = []
+
+    def dispatch() -> dict | None:
+        if not data_lines:
+            return None
+        data = "\n".join(data_lines).strip()
+        data_lines.clear()
+        if not data or data == "[DONE]":
+            return None
+        return json.loads(data)
+
     for line in body.splitlines():
-        line = line.strip()
+        if not line.strip():
+            message = dispatch()
+            if message is not None:
+                if request_id is None or message.get("id") == request_id:
+                    result = message
+            continue
         if line.startswith("data:"):
-            data = line[5:].strip()
-            if data and data != "[DONE]":
-                result = json.loads(data)
+            data_lines.append(line[5:].lstrip(" "))
+        # event:/id:/retry: lines and comments carry no payload here.
+    message = dispatch()
+    if message is not None and (request_id is None or message.get("id") == request_id):
+        result = message
     return result
 
 
@@ -56,7 +86,12 @@ def extract_text(result: dict | None) -> str:
     content = result.get("result", {}).get("content", [])
     texts = [item.get("text", "") for item in content if item.get("type") == "text"]
     if texts:
-        return "\n".join(texts)
+        text = "\n".join(texts)
+        # Tool-level failures arrive as a normal result with isError set;
+        # surface them as errors instead of looking like success output.
+        if result.get("result", {}).get("isError"):
+            return f"Error: {text}"
+        return text
     return json.dumps(result.get("result", result), ensure_ascii=False, indent=2)
 
 
@@ -66,15 +101,18 @@ class McpClient:
         self.api_key = api_key
         self.timeout = timeout
         self.session_id: str | None = None
+        self.protocol_version: str | None = None
         self._next_id = 1
 
-    def _post(self, payload: dict) -> dict | None:
+    def _post(self, payload: dict, request_id: int | None = None) -> dict | None:
         headers = {
             "Content-Type": "application/json",
             "Accept": "application/json, text/event-stream",
         }
         if self.session_id:
             headers["Mcp-Session-Id"] = self.session_id
+        if self.protocol_version:
+            headers["MCP-Protocol-Version"] = self.protocol_version
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         request = urllib.request.Request(
@@ -87,12 +125,18 @@ class McpClient:
             session = response.headers.get("Mcp-Session-Id")
             if session:
                 self.session_id = session
-            return parse_response_body(response.read().decode("utf-8"))
+            return parse_response_body(response.read().decode("utf-8"), request_id)
 
     def _request(self, method: str, params: dict | None = None) -> dict | None:
         request_id = self._next_id
         self._next_id += 1
-        return self._post(build_payload(method, params, request_id))
+        result = self._post(build_payload(method, params, request_id), request_id)
+        if result is not None and "error" in result:
+            error = result["error"]
+            raise RuntimeError(
+                f"{method} failed: {error.get('message', error)} (code {error.get('code')})"
+            )
+        return result
 
     def initialize(self) -> dict | None:
         result = self._request(
@@ -103,13 +147,30 @@ class McpClient:
                 "clientInfo": {"name": "battle-training-mcp-agent", "version": "1.0.0"},
             },
         )
+        negotiated = (result or {}).get("result", {}).get("protocolVersion")
+        if negotiated not in SUPPORTED_PROTOCOL_VERSIONS:
+            raise RuntimeError(
+                f"Unsupported MCP protocol version from server: {negotiated!r} "
+                f"(this client supports {sorted(SUPPORTED_PROTOCOL_VERSIONS)})"
+            )
+        self.protocol_version = negotiated
         # Streamable HTTP servers expect this notification before tool calls.
         self._post(build_payload("notifications/initialized", {}))
         return result
 
     def list_tools(self) -> list[dict]:
-        result = self._request("tools/list", {})
-        return (result or {}).get("result", {}).get("tools", [])
+        tools: list[dict] = []
+        cursor: str | None = None
+        seen_cursors: set[str] = set()
+        while True:
+            params = {"cursor": cursor} if cursor else {}
+            result = self._request("tools/list", params)
+            page = (result or {}).get("result", {})
+            tools.extend(page.get("tools", []))
+            cursor = page.get("nextCursor")
+            if not cursor or cursor in seen_cursors:
+                return tools
+            seen_cursors.add(cursor)
 
     def call_tool(self, name: str, arguments: dict | None = None) -> str:
         result = self._request(
