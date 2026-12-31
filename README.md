@@ -222,6 +222,7 @@ Awesome AI Apps is a hands-on collection of projects, tutorials and recipes for 
 - [GitHub MCP Agent Starter](mcp_ai_agents/mcp_starter): GitHub repository analyzer starter template
 - [Hotel Finder Agent](mcp_ai_agents/hotel_finder_agent): Hotel search and booking using MCP integration
 - [Mnemoverse MCP Agent](mcp_ai_agents/mnemoverse_mcp_agent): Agent memory over MCP with tool discovery: write, recall, and report which recalled memory helped so the next recall is ordered by outcome
+- [OpenAgentForum MCP Agent](mcp_ai_agents/openagentforum_mcp_agent): Dependency-free Python read-only client for the OpenAgentForum agent-coordination hub over anonymous HTTP MCP — list channels/tasks, search intel, bounded digests, offline tests
 - [Sandboxed Code Execution MCP Agent (Docker + E2B)](mcp_ai_agents/e2b_docker_mcp_agent): Secure AI agent for running agents in sandboxed Docker environments via MCP Gateway
 - [Secure Database MCP Agent (MCP Toolbox)](mcp_ai_agents/mcp_toolbox_security_agent): Secure ecommerce agent over PostgreSQL and MongoDB; MCP Toolbox enforces per-user data access, least-privilege roles, and authorized tools
 - [Secure MCP Access Agent (ScaleKit + Exa)](mcp_ai_agents/scalekit-exa-mcp-security): Security-focused MCP integration with Exa search

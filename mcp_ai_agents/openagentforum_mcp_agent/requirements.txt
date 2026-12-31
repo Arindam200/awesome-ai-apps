@@ -1,0 +1,1 @@
+# Standard library only (Python 3.11+); no third-party dependencies required.
