@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { isProcessed, weekDates, weekName } from "@/format";
+import { isDefaultWeek, isProcessed, weekDates, weekName } from "@/format";
 import { isPending, useStore } from "./DataProvider";
 import { Arrow, Icon } from "./Icon";
 import { Bone } from "./Skeleton";
@@ -52,11 +52,9 @@ export function Week() {
     query.delete("run");
     query.delete("draft");
     window.history.replaceState(null, "", query.size > 0 ? `?${query}` : window.location.pathname);
-    // Whoever looks at the newest week moves along when the next one comes in. "No week picked" is
-    // only used when every page reads it the same way (the radar's default and the newest run agree);
-    // after a backfill of an older week they differ, so the pick stays explicit. So does a failed newest
-    // week: the radar's default skips failed runs and would show the week before.
-    setWeek(value === fallback && value === newest?.week && newest.status !== "failed" ? null : value);
+    // Whoever looks at the default week moves along when the next one comes in; any other pick stays
+    // explicit (see isDefaultWeek, shared with the Runs page).
+    setWeek(isDefaultWeek(all, value) ? null : value);
   };
   return (
     <>

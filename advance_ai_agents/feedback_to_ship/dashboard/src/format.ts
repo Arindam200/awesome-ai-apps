@@ -101,6 +101,24 @@ export const RUN_STATUS: Record<RunStatus, { label: string; icon: "ok" | "waitin
 /** True once a run has read its whole week, so the week has themes to show. */
 export const isProcessed = (run: Run): boolean => run.status === "paused" || run.status === "completed";
 
+/**
+ * Whether "no week picked" (null) shows this week on every page. The radar reads null as the latest
+ * processed calendar week; the Journey, Runs and Evals read it as the newest run's week. Only when both
+ * are this week may a pick be stored as null; otherwise (a backfill of an older week, or a failed newest
+ * run, which the radar's default skips) it stays explicit. A newest run still being read counts as
+ * default, so the page moves along with it.
+ */
+export function isDefaultWeek(runs: readonly Run[], week: string): boolean {
+  const newest = runs[0];
+  if (!newest || newest.week !== week || newest.status === "failed") {
+    return false;
+  }
+  if (!isProcessed(newest)) {
+    return true;
+  }
+  return runs.filter(isProcessed).map((run) => run.week).sort().at(-1) === week;
+}
+
 /** What a run is up to, in a few words. */
 export function runHeadline(run: Run): string {
   const week = weekName(run.week);
