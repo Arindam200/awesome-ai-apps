@@ -54,8 +54,9 @@ export function Week() {
     window.history.replaceState(null, "", query.size > 0 ? `?${query}` : window.location.pathname);
     // Whoever looks at the newest week moves along when the next one comes in. "No week picked" is
     // only used when every page reads it the same way (the radar's default and the newest run agree);
-    // after a backfill of an older week they differ, so the pick stays explicit.
-    setWeek(value === fallback && value === newest?.week ? null : value);
+    // after a backfill of an older week they differ, so the pick stays explicit. So does a failed newest
+    // week: the radar's default skips failed runs and would show the week before.
+    setWeek(value === fallback && value === newest?.week && newest.status !== "failed" ? null : value);
   };
   return (
     <>

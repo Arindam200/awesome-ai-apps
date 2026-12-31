@@ -19,6 +19,14 @@ export class SettingsRepository {
       .run(key, value);
   }
 
+  /** Stores the value only if the key has none yet (one atomic statement), then returns what is stored. */
+  setIfAbsent(key: string, value: string): string | null {
+    this.db
+      .prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING")
+      .run(key, value);
+    return this.get(key);
+  }
+
   delete(key: string): void {
     this.db.prepare("DELETE FROM settings WHERE key = ?").run(key);
   }

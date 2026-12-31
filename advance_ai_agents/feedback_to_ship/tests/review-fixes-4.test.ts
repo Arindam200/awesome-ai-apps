@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
+import { openDatabase } from "../src/db/connection";
+import type { RunRecord } from "../src/db/run-repo";
 import { SettingsRepository } from "../src/db/settings-repo";
 import { parseEmailCsv } from "../src/ingest/email-csv";
 import { RunBusyError } from "../src/lib/errors";
 import { HttpError, requestJson } from "../src/lib/http";
 import { checkCanStart, decideDraft, startRun } from "../src/pipeline/runner";
+import { assertDataset, checkDataset } from "../src/pipeline/setup";
 import { JobRunner } from "../src/server/jobs";
 import { WeeklyScheduler } from "../src/server/scheduler";
 import { testServices } from "./helpers/fakes";
@@ -146,6 +152,39 @@ describe("weekly schedule retries", () => {
       assert.deepEqual(weeks, ["2026-W50", "2026-W50"]);
     } finally {
       services.close();
+    }
+  });
+});
+
+describe("dataset claims", () => {
+  const run = (mode: "offline" | "live", source: string) =>
+    ({ runId: `r-${mode}`, mode, sources: [{ name: source }] }) as unknown as RunRecord;
+
+  it("refuses an older database that already mixes demo and live data", () => {
+    const db = openDatabase(":memory:");
+    const runs = [
+      run("live", "GitHub Acme/App"),
+      run("offline", "GitHub sample data/live-week/github-issues.json"),
+    ];
+    assert.throws(() => checkDataset(db, runs, "github:acme/app"), /already mixes/);
+    assert.throws(() => assertDataset(db, runs, "demo"), /already mixes/);
+    db.close();
+  });
+
+  it("lets only the first of two processes claim an empty database", () => {
+    const file = join(mkdtempSync(join(tmpdir(), "fts-claim-")), "engine.db");
+    const first = openDatabase(file);
+    const second = openDatabase(file);
+    try {
+      // Both connections see an unbound database; the claims are atomic, so the second one loses.
+      checkDataset(first, [], "demo");
+      checkDataset(second, [], "github:acme/app");
+      assertDataset(first, [], "demo");
+      assert.throws(() => assertDataset(second, [], "github:acme/app"), /holds the demo data/);
+      assert.equal(new SettingsRepository(second).get("dataset"), "demo");
+    } finally {
+      first.close();
+      second.close();
     }
   });
 });

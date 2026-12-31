@@ -41,14 +41,16 @@ function Runs({ runs }: { runs: readonly Run[] }) {
   const opened = runs.find((item) => item.runId === runId);
   const run = opened ?? runs.find((item) => item.week === week) ?? runs[0];
 
-  // Opening a run also moves the rest of the page to its week.
+  // Opening a run also moves the rest of the page to its week. A failed newest week is kept explicit:
+  // the radar's default skips failed runs and would show the week before.
   const openedWeek = opened?.week;
   const newest = runs[0]?.week;
+  const newestFailed = runs[0]?.status === "failed";
   useEffect(() => {
     if (openedWeek) {
-      setWeek(openedWeek === newest ? null : openedWeek);
+      setWeek(openedWeek === newest && !newestFailed ? null : openedWeek);
     }
-  }, [openedWeek, newest, setWeek]);
+  }, [openedWeek, newest, newestFailed, setWeek]);
 
   if (!run) {
     return (

@@ -102,18 +102,28 @@ export function datasetFor(mode: RunMode): string | null {
 const describeDataset = (dataset: string) =>
   dataset === "demo" ? "the demo data" : `live feedback from ${dataset.slice("github:".length)}`;
 
-/** A database from before the dataset was recorded: take it from the newest demo or live run. */
+/**
+ * A database from before the dataset was recorded: take it from its demo and live runs, all of them.
+ * One that already mixes datasets can't be made safe, so it is refused.
+ */
 function inferDataset(runs: readonly RunRecord[]): string | null {
+  const found = new Set<string>();
   for (const run of runs) {
     if (run.mode === "offline") {
-      return "demo";
+      found.add("demo");
     }
     const github = run.mode === "live" ? run.sources.find((s) => s.name.startsWith("GitHub ")) : undefined;
     if (github) {
-      return `github:${github.name.slice("GitHub ".length).toLowerCase()}`;
+      found.add(`github:${github.name.slice("GitHub ".length).toLowerCase()}`);
     }
   }
-  return null;
+  if (found.size > 1) {
+    throw new ConfigError(
+      `This database already mixes ${[...found].map(describeDataset).join(" and ")} from before datasets were kept apart. ` +
+        'Point FEEDBACK_DB_PATH in .env at a new file (for example "data/live.db") and restart.',
+    );
+  }
+  return [...found][0] ?? null;
 }
 
 /**
@@ -135,11 +145,15 @@ export function checkDataset(db: Database, runs: readonly RunRecord[], dataset: 
   );
 }
 
-/** Checks the dataset and records it; called just before a run first stores feedback. */
+/**
+ * Checks the dataset and claims it; called just before a run first stores feedback. The claim is one
+ * atomic insert-if-absent, so if two processes race for an empty database, only the first claim
+ * sticks and the other run is refused.
+ */
 export function assertDataset(db: Database, runs: readonly RunRecord[], dataset: string | null): void {
   checkDataset(db, runs, dataset);
-  if (dataset !== null) {
-    new SettingsRepository(db).set(DATASET_KEY, dataset);
+  if (dataset !== null && new SettingsRepository(db).setIfAbsent(DATASET_KEY, dataset) !== dataset) {
+    checkDataset(db, runs, dataset); // another process claimed it first: throws with the fix
   }
 }
 
