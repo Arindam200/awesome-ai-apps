@@ -131,7 +131,14 @@ class McpClient:
         request_id = self._next_id
         self._next_id += 1
         result = self._post(build_payload(method, params, request_id), request_id)
-        if result is not None and "error" in result:
+        if result is None:
+            # A request must get a response with its own id back; an empty
+            # body or only unrelated notifications is a failure, not an
+            # empty success the caller would silently act on.
+            raise RuntimeError(
+                f"{method} failed: no response matching request id {request_id}"
+            )
+        if "error" in result:
             error = result["error"]
             raise RuntimeError(
                 f"{method} failed: {error.get('message', error)} (code {error.get('code')})"

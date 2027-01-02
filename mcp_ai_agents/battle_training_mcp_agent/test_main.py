@@ -59,6 +59,12 @@ class ClientTests(unittest.TestCase):
         client._request = lambda method, params=None: pages.pop(0)
         self.assertEqual([t["name"] for t in client.list_tools()], ["a", "b"])
 
+    def test_request_without_matching_response_raises(self):
+        client = McpClient("https://example.invalid/mcp")
+        client._post = lambda payload, request_id=None: None
+        with self.assertRaisesRegex(RuntimeError, "no response matching request id"):
+            client._request("tools/list", {})
+
     def test_initialize_rejects_unsupported_protocol_version(self):
         client = McpClient("https://example.invalid/mcp")
         client._request = lambda method, params=None: {
